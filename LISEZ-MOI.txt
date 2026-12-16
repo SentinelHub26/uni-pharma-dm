@@ -1,0 +1,63 @@
+UNI PHARMA – APPLICATION DU DÉLÉGUÉ MÉDICAL (version autonome)
+==============================================================
+
+Cette application fonctionne sans Claude et sans compte, sur Android et iPhone.
+Une fois ouverte une première fois avec du réseau, elle marche HORS CONNEXION.
+Les données sont enregistrées sur le téléphone.
+
+1. METTRE L'APPLICATION EN LIGNE (une seule fois, sur un ordinateur)
+--------------------------------------------------------------------
+L'application doit être mise sur un site web en HTTPS. Méthode gratuite conseillée : GitHub Pages.
+
+  a. Créer un compte gratuit sur https://github.com
+  b. Bouton « + » en haut à droite > « New repository »
+     - Nom : uni-pharma-dm   - cocher « Public »   - « Create repository »
+  c. Cliquer sur « uploading an existing file », puis glisser TOUT le contenu
+     de ce dossier (index.html, sw.js, manifest.webmanifest, xlsx.full.min.js,
+     les images .png et le dossier fonts). « Commit changes ».
+  d. Onglet « Settings » > « Pages » > Source : « Deploy from a branch »,
+     Branch : « main », dossier « / (root) » > « Save ».
+  e. Après 1 à 2 minutes, l'adresse s'affiche, du type :
+        https://VOTRE-NOM.github.io/uni-pharma-dm/
+     C'est le lien à envoyer aux délégués (WhatsApp, SMS, QR code).
+
+  Autre solution : https://app.netlify.com/drop (créer un compte gratuit,
+  puis glisser le dossier entier dans la page).
+
+  Accès protégé : à la première ouverture, l'application demande le CODE
+  D'ACCÈS UNI PHARMA (communiqué séparément, ne pas l'écrire dans ce dépôt).
+  Les listes de produits, prix, structures et professionnels sont chiffrées
+  avec ce code : sans lui, elles sont illisibles dans la version publiée.
+  Pour changer le code, demander une nouvelle publication (le code est
+  ensuite redemandé une fois sur chaque téléphone).
+
+  Chaque délégué peut ajouter un CODE PIN personnel (onglet Plus > Sécurité),
+  demandé à chaque ouverture. PIN oublié : bouton « PIN oublié ? » puis code
+  d'accès.
+
+2. INSTALLER SUR LE TÉLÉPHONE
+-----------------------------
+  Android (Chrome) : ouvrir le lien > bouton « Installer » dans l'onglet Plus,
+                     ou menu ⋮ > « Installer l'application ».
+  iPhone (Safari)  : ouvrir le lien > bouton Partager > « Sur l'écran d'accueil ».
+  L'icône UNI PHARMA apparaît : l'application s'ouvre en plein écran.
+
+3. SAUVEGARDER LES DONNÉES (important)
+--------------------------------------
+Les données sont sur le téléphone uniquement. Si le téléphone est perdu ou si
+l'application est supprimée, elles sont perdues.
+  - Onglet Plus > « Sauvegarder mes données » : crée un fichier .json.
+    L'envoyer par WhatsApp ou e-mail (par exemple chaque vendredi).
+  - Sur un nouveau téléphone : Plus > « Restaurer une sauvegarde ».
+  - Pour le responsable : Rapports > « Exporter en Excel » ou « Copier le rapport ».
+
+Reprendre les données saisies dans la version Claude : dans la version Claude,
+Plus > « Sauvegarder mes données », puis dans cette version, Plus > « Restaurer
+une sauvegarde ».
+
+4. METTRE À JOUR L'APPLICATION
+------------------------------
+Remplacer index.html sur le site, et dans sw.js changer
+  const CACHE = 'unipharma-dm-v3';   en   'unipharma-dm-v4'   (puis v5, etc.)
+Les téléphones reçoivent la nouvelle version à la prochaine ouverture avec réseau.
+Les données saisies sont conservées.
