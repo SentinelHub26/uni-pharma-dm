@@ -300,7 +300,7 @@ function compute(type,k){
   ob.vis+=num(s.ov??d.vis);ob.pres+=num(s.op??d.pres);ob.presc+=num(s.opr??d.presc);ob.str+=num(s.ost??d.str);ob.cde+=num(s.oc??d.cde);ob.val+=num(s.ovc??d.val);ob.coll+=num(s.oco??d.coll);
   let j=s.jt!=null&&s.jt!==''?num(s.jt):joursAuto(w).length;
   const e=j*c.forfait;jours+=j;eng+=e;
-  const nbW=weeksOf('mois',w.y+'-'+pad(w.m)).length;bud+=num((c.budget||[])[w.m-1])/(nbW||4);
+  const nbW=weeksOf('mois',w.y+'-'+pad(w.m)).length;bud+=budMois(w.y,w.m,c.forfait)/(nbW||4);
   const stt=e?(s.statutRemb||'À soumettre'):'';
   if(['Soumis','Approuvé','Remboursé','Rejeté'].includes(stt))soum+=e;if(['Approuvé','Remboursé'].includes(stt))appr+=e;
   const r=s.montRemb!=null&&s.montRemb!==''?num(s.montRemb):stt==='Remboursé'?e:0;remb+=stt==='Rejeté'?0:r;
@@ -655,8 +655,9 @@ function vSet(){
  <div class="f"><label>Alerte péremption (jours)</label><input id="s_per" inputmode="numeric" value="${c.alertePerem}"></div>
  <div class="grp">Objectifs hebdomadaires par défaut</div>
  <div class="g2">${[['vis','Visites'],['pres','Présentations'],['presc','Nouv. prescripteurs'],['str','Nouv. structures'],['cde','Nb commandes'],['val','Valeur commandes (BIF)'],['coll','Activités collectives']].map(([k,n])=>`<div class="f"><label>${n}</label><input data-ob="${k}" inputmode="numeric" value="${c.obj[k]}"></div>`).join('')}</div>
- <div class="grp">Budget transport autorisé par mois (BIF)</div>
- <div class="g2">${MOIS.map((m,i)=>`<div class="f"><label>${m[0].toUpperCase()+m.slice(1)}</label><input data-bu="${i}" inputmode="numeric" value="${num(c.budget[i])}"></div>`).join('')}</div>
+ <div class="grp">Budget transport autorisé par mois (BIF) – ${new Date().getFullYear()}</div>
+ <p class="note" style="margin-top:0">Calculé automatiquement : forfait transport / jour × jours ouvrables du mois (lundi à vendredi, jours fériés exclus). Il suit chaque modification du forfait.</p>
+ <div class="g2">${MOIS.map((m,i)=>{const y=new Date().getFullYear();return `<div class="f"><label>${m[0].toUpperCase()+m.slice(1)} <span style="font-weight:400">(${joursOuvrMois(y,i+1)} j)</span></label><input data-bu="${i}" readonly tabindex="-1" style="background:var(--s2)" value="${fmt(budMois(y,i+1,c.forfait))}"></div>`}).join('')}</div>
  ${A?'':'<p class="note">Seuls votre nom et votre adresse e-mail sont modifiables ; le reste est fixé par l’administrateur.</p>'}<button class="btn w" id="s_save">Enregistrer</button></div>
  ${STANDALONE?`<div class="sec">Sécurité</div><div class="card"><p class="note" style="margin-top:0">${window.PIN&&PIN.isSet()?'Un code PIN protège l’ouverture de l’application sur ce téléphone (demandé aussi après 5 minutes en arrière-plan).':'Ajoutez un code PIN personnel : il sera demandé à chaque ouverture de l’application sur ce téléphone.'}</p><div class="row">${window.PIN&&PIN.isSet()?'<button class="btn g" id="pinchg">Changer le PIN</button><button class="btn g" id="pindel">Retirer le PIN</button><button class="btn" id="pinlock">Verrouiller maintenant</button>':'<button class="btn" id="pinset">Définir un code PIN</button>'}</div></div>`:''}
  <div class="sec">Listes déroulantes</div><div class="card"><p class="note" style="margin-top:0">Ajoutez ou supprimez les options des menus (types de visite, provinces, objections, besoins, fonctions…). Les options utilisées dans les calculs sont protégées.</p><button class="btn w" id="lists">Gérer les listes déroulantes</button></div>
@@ -908,8 +909,9 @@ function bindView(){
  const cd=$('#chgadm');if(cd)cd.onclick=()=>changeCode('admin');
  const bo=$('#bkon');if(bo)bo.onclick=()=>openOnlineBackups();
  const rx=$('#refx');if(rx)rx.onclick=()=>{const data=JSON.stringify({app:'uni-pharma-ref',v:1,date:new Date().toISOString(),prd:all('prd'),str:all('str'),pro:all('pro'),cfg:st.recs.cfg||null});saveFile('Referentiel UNI PHARMA '+today()+'.json',new Blob([data],{type:'application/json'}),'Référentiel exporté')};
- const ss=$('#s_save');if(ss)ss.onclick=()=>{const c=Object.assign({},st.recs.cfg||{id:'cfg',t:'cfg'});c.delegue=$('#s_del').value.trim()||SEED.params.delegue;c.myEmail=($('#s_me')||{value:''}).value.trim();if(!isAdmin()){put(c);toast('Profil enregistré');return}c.zone=$('#s_zone').value;c.forfait=num($('#s_for').value);c.alertePerem=num($('#s_per').value);const nm=$('#s_mail').value.trim();c.emailResp=nm;if(STANDALONE&&SUBOK()&&(nm!==destList().join(', ')||destSt!=='ok'))saveDest(nm).then(ok=>{if(ok)fetchDest(true)});c.obj={};v.querySelectorAll('[data-ob]').forEach(i=>c.obj[i.dataset.ob]=num(i.value));c.budget=[...v.querySelectorAll('[data-bu]')].map(i=>num(i.value));put(c);
-  if(STANDALONE&&SUBOK())pushConfig({params:{zone:c.zone,forfait:c.forfait,alertePerem:c.alertePerem,obj:c.obj,budget:c.budget}},'Paramètres enregistrés pour toute l’équipe');toast('Paramètres enregistrés')};
+ const sf=$('#s_for');if(sf)sf.addEventListener('input',()=>{const f=num(sf.value),y=new Date().getFullYear();v.querySelectorAll('[data-bu]').forEach(i=>i.value=fmt(budMois(y,+i.dataset.bu+1,f)))});
+ const ss=$('#s_save');if(ss)ss.onclick=()=>{const c=Object.assign({},st.recs.cfg||{id:'cfg',t:'cfg'});c.delegue=$('#s_del').value.trim()||SEED.params.delegue;c.myEmail=($('#s_me')||{value:''}).value.trim();if(!isAdmin()){put(c);toast('Profil enregistré');return}c.zone=$('#s_zone').value;c.forfait=num($('#s_for').value);c.alertePerem=num($('#s_per').value);const nm=$('#s_mail').value.trim();c.emailResp=nm;if(STANDALONE&&SUBOK()&&(nm!==destList().join(', ')||destSt!=='ok'))saveDest(nm).then(ok=>{if(ok)fetchDest(true)});c.obj={};v.querySelectorAll('[data-ob]').forEach(i=>c.obj[i.dataset.ob]=num(i.value));put(c);
+  if(STANDALONE&&SUBOK())pushConfig({params:{zone:c.zone,forfait:c.forfait,alertePerem:c.alertePerem,obj:c.obj}},'Paramètres enregistrés pour toute l’équipe');toast('Paramètres enregistrés')};
 }
 document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.onclick=()=>{const t=b.dataset.t;if(t==='add'){pickNew();return}tab=t;window.scrollTo(0,0);render()});
 const AIDE={
@@ -1034,6 +1036,8 @@ function loadScript(src){return new Promise((ok,ko)=>{const e=document.createEle
 function loadPDF(){if(window.jspdf&&window.jspdf.jsPDF.API.autoTable)return Promise.resolve(window.jspdf);if(PDFL)return PDFL;
  PDFL=(STANDALONE?loadScript('jspdf.umd.min.js').then(()=>loadScript('jspdf.plugin.autotable.min.js')):loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js').then(()=>loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'))).then(()=>window.jspdf).catch(e=>{PDFL=null;throw e});return PDFL}
 const FERIES=['01-01','02-05','04-06','05-01','07-01','08-15','10-13','10-21','11-01','12-25'];
+function joursOuvrMois(y,m){let n=0;const last=new Date(y,m,0).getDate();for(let d=1;d<=last;d++){const wd=new Date(y,m-1,d).getDay();if(wd>0&&wd<6&&!FERIES.includes(pad(m)+'-'+pad(d)))n++}return n}
+function budMois(y,m,f){return (f??cfg().forfait)*joursOuvrMois(y,m)}
 function joursOuvr(w){let n=0;for(let i=0;i<5;i++){const d=addD(w.mon,i);if(!FERIES.includes(d.slice(5)))n++}return n}
 const P=t=>String(t??'').replace(/[→⟶]/g,'->').replace(/≥/g,'>=').replace(/−/g,'-').replace(/≤/g,'<=').replace(/[\u202f\u00a0]/g,' ').replace(/[^\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2026\u20AC\u0152\u0153\n]/g,'');
 async function pdfWeek(k,opt){
