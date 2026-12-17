@@ -1245,8 +1245,8 @@ const ACCESS=window.ACCESS={
  async check(v){v=String(v||'').trim();if(!v)return false;const k=await shx('unipharma-access|'+v);const url=(SD0&&SD0.submit&&SD0.submit.url)||'';
   try{const r=await fetch(url+'?action=config&t='+encodeURIComponent(k)+'&_='+Date.now(),{cache:'no-store'});const j=await r.json();
    if(j.ok&&j.v8){ls.set('unipharma_conf',JSON.stringify({config:j.config||{},fp:j.fp,at:Date.now()}));if(Array.isArray(j.dest))ls.set('unipharma_dest',JSON.stringify(j.dest));return k}
-   if(j.ok===false&&j.error==='code')return false;
-   if(j.ok&&!j.v8)throw 0}
+   if(j.v8&&j.ok===false&&j.error==='code')return false;
+   throw 0}
   catch(e){/* pas de réseau (ou script pas encore à jour) : code d'origine accepté hors ligne, revérifié dès le retour du réseau */
    if(SD0&&SD0.afp&&(await shx(k+'|fp')).slice(0,16)===SD0.afp)return k;
    return{err:'Connexion Internet nécessaire pour vérifier ce code. Réessayez avec du réseau.'}}
