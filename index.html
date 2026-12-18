@@ -418,8 +418,12 @@ async function submitWeek(k,mailTo){
  const c=cfg();if(!c.delegue||/à renseigner/.test(c.delegue)){toast('Indiquez d’abord votre nom (onglet Plus)',1);tab='set';render();return}
  const p=weekPayload(k);
  if(mailTo){if(!okMail(mailTo)){toast('Adresse e-mail non valide',1);return}lss('unipharma_lastmail',mailTo);
-  const b=await pdfWeekRaw(k);if(!b){toast('Fiche PDF impossible à préparer : rapport non envoyé',1);return}
-  const me=(st.recs.cfg||{}).myEmail||'';p.mail={to:mailList(mailTo).join(','),replyTo:okMail1(me)?me:'',de:c.delegue,nom:'Rapport hebdo '+k+' '+c.delegue+'.pdf',pdf:await blobB64(b)}}
+  toast('Préparation des pièces jointes…');
+  const syn=await pdfWeek(k,{blob:true}),rp=await pdfWeekRaw(k,{raw:true}),rx=await exportXLSX('sem',k,{blob:true,raw:true});
+  if(!syn||!rp||!rx){toast('Pièces jointes impossibles à préparer (réseau ?) : rapport non envoyé',1);return}
+  const nm=(k+' '+c.delegue).replace(/[\\/:*?"<>|]+/g,' ').trim();const sb=await blobB64(syn);
+  const me=(st.recs.cfg||{}).myEmail||'';p.mail={to:mailList(mailTo).join(','),replyTo:okMail1(me)?me:'',de:c.delegue,nom:'1 Rapport hebdo synthetique '+nm+'.pdf',pdf:sb,
+   pj:[{nom:'1 Rapport hebdo synthetique '+nm+'.pdf',type:'pdf',b64:sb},{nom:'2 Donnees brutes '+nm+'.xlsx',type:'xlsx',b64:await blobB64(rx)},{nom:'3 Donnees brutes '+nm+'.pdf',type:'pdf',b64:await blobB64(rp)}]}}
  const ob=outbox();ob[k]=p;lss('unipharma_outbox',ob);
  if(!navigator.onLine){toast('Pas de réseau : le rapport partira automatiquement au retour de la connexion');render();return}
  toast('Envoi du rapport…');flushOutbox();
@@ -1071,18 +1075,19 @@ let XL=null;
 function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);if(XL)return XL;XL=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=STANDALONE?'xlsx.full.min.js':'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>{XL=null;ko(new Error('net'))};document.head.appendChild(s)});return XL}
 const DATEF=new Set(['date','dSuivi','perem','dTrans','dLiv','ech','dIdent','dFid','dSoum']);
 function labelOf(t,k){const f=F[t].find(x=>x[0]===k);return f?f[1]:k}
-async function exportXLSX(type,k){
- toast('Préparation du fichier…');
- let X;try{X=await loadXLSX()}catch(e){toast('Réseau indisponible pour préparer le fichier Excel',1);return}
+async function exportXLSX(type,k,opt){opt=opt||{};
+ if(!opt.blob)toast('Préparation du fichier…');
+ let X;try{X=await loadXLSX()}catch(e){toast('Réseau indisponible pour préparer le fichier Excel',1);return null}
  const wb=X.utils.book_new();const inP=d=>!type||(d&&pkey(type,d)===k);
- if(type){const o=compute(type,k);const [l1]=plabel(type,k);
+ if(type&&opt.raw){const [l1]=plabel(type,k);const ws=X.utils.aoa_to_sheet([['UNI PHARMA – Données brutes du rapport hebdomadaire'],['Période',l1],['Délégué médical',cfg().delegue],['Zone',cfg().zone],['Généré le',pd(today())],[],['Chaque onglet contient toutes les saisies de la semaine pour un registre (visites, commandes, échantillons, matériels, activités, planification, suivi produits, plan d’action, semaine) ainsi que le journal des corrections.']],{cellDates:true,dateNF:'dd/mm/yyyy'});ws['!cols']=[{wch:22},{wch:60}];X.utils.book_append_sheet(wb,ws,'INFOS')}
+ else if(type){const o=compute(type,k);const [l1]=plabel(type,k);
   const rows=[['Rapport',l1],['Délégué',cfg().delegue],[],['Indicateur','Réalisé','Objectif','Taux'],
   ['Visites',o.vis,o.ob.vis,o.ob.vis?o.vis/o.ob.vis:''],['Présentations produits',o.pres,o.ob.pres,o.ob.pres?o.pres/o.ob.pres:''],['Nouveaux prescripteurs',o.presc,o.ob.presc,o.ob.presc?o.presc/o.ob.presc:''],['Nouvelles structures',o.newStr,o.ob.str,o.ob.str?o.newStr/o.ob.str:''],['Commandes obtenues',o.cde,o.ob.cde,o.ob.cde?o.cde/o.ob.cde:''],['Valeur commandes (BIF)',o.val,o.ob.val,o.ob.val?o.val/o.ob.val:''],['Activités collectives',o.coll,o.ob.coll,o.ob.coll?o.coll/o.ob.coll:''],
   [],['Professionnels sensibilisés',o.profs],['Structures visitées',o.structs],['Opportunités',o.opp],['Valeur livrée (BIF)',o.valLiv],['Échantillons distribués',o.echDist],['Jours travaillés',o.jours],['Transport engagé (BIF)',o.eng],['Budget transport (BIF)',Math.round(o.bud)],['Remboursé (BIF)',o.remb],['Reste à rembourser (BIF)',o.reste],
   [],['Produit','Présentations','Échantillons distribués','Valeur commandes (BIF)'],...Object.entries(o.byProd).map(([n,x])=>[n,x.pres,x.ech,x.val]),
   [],['Objection','Nombre','Réponse recommandée'],...o.objs.map(([n,c])=>[n,c,objRep(n)]),[],['Besoin','Nombre','Réponse recommandée'],...o.bes.map(([n,c])=>[n,c,besRep(n)])];
   const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:32},{wch:16},{wch:22},{wch:60}];X.utils.book_append_sheet(wb,ws,'SYNTHESE')}
- for(const t of ['sem','vis','pln','act','sui','ech','mat','cde','pla','pro','str','prd']){
+ for(const t of ['sem','vis','pln','act','sui','ech','mat','cde','pla'].concat(opt.raw?[]:['pro','str','prd'])){
   let rs=all(t);if(type&&!['pro','str','prd'].includes(t))rs=rs.filter(r=>t==='sem'?inP(wkFromId(r.wk||r.id).mon):t==='sui'||t==='pla'?inP(wkFromId(r.sem).mon):inP(r.date));
   const keys=F[t].filter(f=>f[0]!=='#').map(f=>f[0]);
   const extra=t==='vis'?['Semaine','Niveau (1–4)','Code orientation','Réaction adaptée','Échéance de suivi','ID visite']:t==='cde'?['Semaine','PU retenu','Montant (BIF)']:['pro','str','prd','sem','sui','pla'].includes(t)?[]:['Semaine'];
@@ -1096,6 +1101,7 @@ async function exportXLSX(type,k){
   const ws=X.utils.aoa_to_sheet([['Date de correction','Heure','Registre','Enregistrement','Champ corrigé','Ancienne valeur','Nouvelle valeur','Motif de la correction','Corrigé par'],...jr],{cellDates:true,dateNF:'dd/mm/yyyy'});ws['!cols']=[{wch:14},{wch:8},{wch:16},{wch:30},{wch:24},{wch:24},{wch:24},{wch:30},{wch:20}];X.utils.book_append_sheet(wb,ws,'JOURNAL_CORRECTIONS')}
  const out=X.write(wb,{bookType:'xlsx',type:'array'});
  const name='Rapport DM '+(type?plabel(type,k)[0]:'complet '+today())+'.xlsx';
+ if(opt.blob)return new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
  await saveFile(name,new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'Fichier Excel enregistré');
 }
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -1208,18 +1214,19 @@ async function pdfWeek(k,opt){
  await saveFile('Rapport hebdo '+k+' '+(c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:'')+'.pdf',new Blob([blob],{type:'application/pdf'}),'Fiche PDF enregistrée');
 }
 /* ============ Rapport détaillé envoyé aux responsables : analyse complète + détail de toutes les saisies (différent de la fiche de synthèse à imprimer) ============ */
-async function pdfWeekRaw(k){
+async function pdfWeekRaw(k,opt){opt=opt||{};let SN=opt.raw?1:5;const sn=t=>(SN++)+'. '+t;
  let J;try{J=await loadPDF()}catch(e){toast('Réseau indisponible pour préparer le PDF',1);return null}
  const c=cfg(),o=compute('sem',k),w=wkFromId(k),s=semRec(k)||{},inW=d=>d&&d>=w.mon&&d<=w.sun,nk=wk(addD(w.mon,7)).id;
  const doc=new J.jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true});const G=[3,96,42],GL=[230,242,234],W=297,M=10;let y=10;
  const logo=document.querySelector('header .logo');if(logo&&logo.src.startsWith('data:image/png')){try{doc.addImage(logo.src,'PNG',M,y,22,18)}catch(e){}}
- doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...G);doc.text(P('RAPPORT HEBDOMADAIRE DÉTAILLÉ – ANALYSE ET SAISIES'),M+26,y+6);
+ doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...G);doc.text(P(opt.raw?'RAPPORT HEBDOMADAIRE – DONNÉES BRUTES (DÉTAIL DES SAISIES)':'RAPPORT HEBDOMADAIRE DÉTAILLÉ – ANALYSE ET SAISIES'),M+26,y+6);
  doc.setFontSize(9.5);doc.setTextColor(40);doc.setFont('helvetica','normal');
  doc.text(P('Semaine : '+k+'   ·   Du '+fd(w.mon)+' '+w.y+' au '+fd(w.sun)+' '+wk(w.sun).y+'   ·   Délégué médical : '+(c.delegue||'')+((st.recs.cfg||{}).myEmail?' ('+(st.recs.cfg||{}).myEmail+')':'')),M+26,y+12);
- doc.text(P('Zone : '+(s.zone||c.zone||'')+'   ·   Jours travaillés : '+o.jours+(s.jt!=null&&s.jt!==''?' (déclaré)':' (calculé d’après les saisies)')+'   ·   Jours ouvrables : '+joursOuvr(w)+'   ·   Résultats, analyses, recommandations et détail de toutes les saisies.'),M+26,y+17);
+ doc.text(P('Zone : '+(s.zone||c.zone||'')+'   ·   Jours travaillés : '+o.jours+(s.jt!=null&&s.jt!==''?' (déclaré)':' (calculé d’après les saisies)')+'   ·   Jours ouvrables : '+joursOuvr(w)+(opt.raw?'   ·   Toutes les saisies de la semaine, sans calcul ni analyse.':'   ·   Résultats, analyses, recommandations et détail de toutes les saisies.')),M+26,y+17);
  y+=25;
  const head=t=>{if(y>185){doc.addPage();y=12}doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(...G);doc.text(P(t),M,y);y+=2};
  const tbl=(h,b,opt={})=>{doc.autoTable(Object.assign({startY:y,head:h?[h.map(P)]:undefined,body:b.map(r=>r.map(x=>P(typeof x==='number'?fmt(x):x))),margin:{left:M,right:M},theme:'grid',styles:{fontSize:7.5,cellPadding:1.4,lineColor:[200,210,205],lineWidth:.2,textColor:30,overflow:'linebreak'},headStyles:{fillColor:G,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,250,248]}},opt));y=doc.lastAutoTable.finalY+6};
+ if(!opt.raw){
  /* 1. Résultats vs objectifs (taux, écart, statut) */
  const st2=(r,ob)=>!ob?'–':r/ob>=1?'Atteint':r/ob>=.8?'Proche':'Insuffisant';
  const colSt=d=>{if(d.section==='body'&&['Atteint','Proche','Insuffisant','À traiter','OK'].includes(d.cell.raw)){const v=d.cell.raw;d.cell.styles.textColor=v==='Atteint'||v==='OK'?[3,120,50]:v==='Proche'?[170,110,0]:[200,30,60];d.cell.styles.fontStyle='bold'}};
@@ -1258,27 +1265,28 @@ async function pdfWeekRaw(k){
  if(o.bes.length){head('Besoins exprimés et réponses recommandées');tbl(['Besoin','Nb','% des visites','Réponse recommandée'],o.bes.map(([n,cn])=>[n,cn,pct(cn,o.vis),besRep(n)]),{columnStyles:{3:{cellWidth:150}}})}
  const prods=Object.entries(o.byProd).filter(([,x])=>x.pres||x.ech||x.val);
  if(prods.length){head('4. Performance par produit');tbl(['Produit','Présentations','Nouveaux prescripteurs','Commandes (BIF)','Échantillons distribués','Stock échantillons fin de semaine'],prods.map(([n,x])=>[n,x.pres,all('pro').filter(p=>p.prod===n&&inW(p.dIdent)).length,x.val,x.ech,ech0.filter(e=>e.prod===n&&e.date<=w.sun).reduce((a,e)=>a+delta(e.mvt,e.qte),0)]),{columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}}})}
+ }
  /* 2. Détail des saisies */
  const detail=(titre,t,rs)=>{head(titre+' ('+rs.length+')');if(!rs.length){tbl(null,[['Aucune saisie pour cette semaine.']]);return}
   let keys=F[t].filter(f=>f[0]!=='#').map(f=>f[0]);keys=keys.filter(x=>rs.some(r=>r[x]!=null&&r[x]!==''));
   const extra=t==='cde'?['Montant (BIF)']:t==='vis'?['Niveau','Orientation','Réaction adaptée recommandée','Échéance suivi']:[];
   tbl(keys.map(x=>labelOf(t,x)).concat(extra),rs.map(r=>keys.map(x=>{let v=r[x]??'';v=refVal(x,v);if(DATEF.has(x)&&v)return fd(v)+' '+String(v).slice(0,4);return v}).concat(t==='cde'?[num(r.qte)*cdePU(r)]:t==='vis'?(()=>{const cd=orient(r);return[niveau(r)??'',cd,(RULES[cd]||{}).txt||'',fd(echeance(r,cd))]})():[])),t==='vis'?{columnStyles:{[keys.length+2]:{cellWidth:70}}}:{})};
  const bydate=(t,f)=>all(t).filter(f).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.cr||'').localeCompare(String(b.cr||'')));
- detail('5. Visites','vis',bydate('vis',r=>inW(r.date)));
- detail('6. Commandes','cde',bydate('cde',r=>inW(r.date)));
- detail('7. Échantillons','ech',bydate('ech',r=>inW(r.date)));
- detail('8. Matériels promotionnels','mat',bydate('mat',r=>inW(r.date)));
- detail('9. Activités promotionnelles','act',bydate('act',r=>inW(r.date)));
- detail('10. Planification de la semaine','pln',bydate('pln',r=>inW(r.date)));
- detail('11. Suivi des produits','sui',all('sui').filter(r=>r.sem===k));
- detail('12. Plan d’action (semaine '+nk+')','pla',all('pla').filter(r=>r.sem===nk));
- head('13. Analyse qualitative du délégué');
+ detail(sn('Visites'),'vis',bydate('vis',r=>inW(r.date)));
+ detail(sn('Commandes'),'cde',bydate('cde',r=>inW(r.date)));
+ detail(sn('Échantillons'),'ech',bydate('ech',r=>inW(r.date)));
+ detail(sn('Matériels promotionnels'),'mat',bydate('mat',r=>inW(r.date)));
+ detail(sn('Activités promotionnelles'),'act',bydate('act',r=>inW(r.date)));
+ detail(sn('Planification de la semaine'),'pln',bydate('pln',r=>inW(r.date)));
+ detail(sn('Suivi des produits'),'sui',all('sui').filter(r=>r.sem===k));
+ detail(sn('Plan d’action (semaine '+nk+')'),'pla',all('pla').filter(r=>r.sem===nk));
+ head(sn('Analyse qualitative du délégué'));
  tbl(null,[['Points forts',s.forts||''],['Difficultés rencontrées',s.diff||''],['Opportunités identifiées',s.opps||''],['Activités non réalisées',s.nonReal||''],['Causes des écarts',s.causes||'']],{columnStyles:{0:{fontStyle:'bold',fillColor:GL,cellWidth:55}},styles:{fontSize:8,cellPadding:2,minCellHeight:7}});
  const jr=[];for(const t of Object.keys(TYPES))for(const r of all(t))for(const h of (r.hist||[]))if(inW(h.at.slice(0,10)))for(const ch of h.ch)jr.push([fd(h.at.slice(0,10))+' '+h.at.slice(11,16),TYPES[t].n,label(t,r)[0],ch[0],ch[1],ch[2],h.motif||'']);
- if(jr.length){head('14. Corrections effectuées dans la semaine');tbl(['Corrigé le','Registre','Enregistrement','Champ','Ancienne valeur','Nouvelle valeur','Motif'],jr)}
+ if(jr.length){head(sn('Corrections effectuées dans la semaine'));tbl(['Corrigé le','Registre','Enregistrement','Champ','Ancienne valeur','Nouvelle valeur','Motif'],jr)}
  if(y>165){doc.addPage();y=12}
  head('Signatures');y+=2;const bw=(W-2*M-8)/3;[['Établi par : délégué médical',c.delegue||''],['Visa du supérieur hiérarchique',''],['Observations du responsable','']].forEach(([t,n],i)=>{const x=M+i*(bw+4);doc.setDrawColor(...G);doc.setLineWidth(.4);doc.rect(x,y,bw,26);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...G);doc.text(P(t),x+2,y+5);doc.setFont('helvetica','normal');doc.setTextColor(60);if(n)doc.text(P(n),x+2,y+11);doc.text(P(i===2?'Commentaires':'Date et signature'),x+2,y+23)});
- const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.setFont('helvetica','normal');doc.text(P('UNI PHARMA – Rapport hebdomadaire détaillé '+k+' – '+(c.delegue||'')+' – généré le '+fd(today())+' '+new Date().getFullYear()),M,203);doc.text(P('Page '+i+' / '+np),W-M,203,{align:'right'})}
+ const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.setFont('helvetica','normal');doc.text(P('UNI PHARMA – '+(opt.raw?'Données brutes ':'Rapport hebdomadaire détaillé ')+k+' – '+(c.delegue||'')+' – généré le '+fd(today())+' '+new Date().getFullYear()),M,203);doc.text(P('Page '+i+' / '+np),W-M,203,{align:'right'})}
  return new Blob([doc.output('blob')],{type:'application/pdf'});
 }
 async function importXLSX(file){
