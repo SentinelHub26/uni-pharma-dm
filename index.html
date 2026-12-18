@@ -524,7 +524,7 @@ function vGal(){
  <input class="search" id="q" type="search" placeholder="Rechercher un produit…" value="${esc(q)}">
  ${A?`<button class="btn p w" id="phAdd" style="margin-bottom:12px">+ Ajouter des photos</button>`:''}
  ${miss?`<p class="note">${miss} photo(s) en cours de téléchargement… (réseau nécessaire)</p>`:''}
- ${names.length?names.map(n=>`<div class="sec">${esc(n)} <small style="font-weight:400;color:var(--mut)">· ${grp[n].length}${grp[n].length>2?' · faites glisser ›':''}</small></div><div class="pg">${grp[n].map(p=>`<button class="pgi" data-pv="${esc(p.id)}">${phThumb(p,'pgimg')}${p.leg?`<span>${esc(p.leg)}</span>`:''}</button>`).join('')}</div>`).join('')
+ ${names.length?names.map(n=>`<div class="sec">${esc(n)} <small style="font-weight:400;color:var(--mut)">· ${grp[n].length}${grp[n].length>2?' · défilement automatique ›':''}</small></div><div class="pg">${grp[n].map(p=>`<button class="pgi" data-pv="${esc(p.id)}">${phThumb(p,'pgimg')}${p.leg?`<span>${esc(p.leg)}</span>`:''}</button>`).join('')}</div>`).join('')
   :`<div class="empty">${idx.length?'Aucune photo pour cette recherche.':STANDALONE?'Aucune photo publiée pour le moment.'+(A?' Touchez « + Ajouter des photos ».':' L’administrateur les ajoutera.'):'La galerie est disponible dans l’application installée sur le téléphone.'}</div>`}`;
 }
 function viewPhotos(list,i){
@@ -960,6 +960,11 @@ function bindView(){
  v.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const all_=[];document.querySelectorAll('[data-pv]').forEach(x=>{const p=phIdx().find(y=>y.id===x.dataset.pv);if(p)all_.push(p)});viewPhotos(all_,all_.findIndex(p=>p.id===b.dataset.pv))});
  const gg=$('#goGal');if(gg)gg.onclick=()=>{regT='gal';q='';tab='reg';window.scrollTo(0,0);render()};
  const pa=$('#phAdd');if(pa)pa.onclick=()=>phForm();
+ clearInterval(window.__galT);const rows=v.querySelectorAll('.pg');
+ if(rows.length){rows.forEach(pg=>['touchstart','pointerdown','wheel'].forEach(ev=>pg.addEventListener(ev,()=>{pg.dataset.hold=Date.now()+8000},{passive:true})));
+  window.__galT=setInterval(()=>{if(document.hidden||stack.length)return;document.querySelectorAll('.pg').forEach(pg=>{
+   if(+pg.dataset.hold>Date.now()||pg.scrollWidth<=pg.clientWidth+4)return;const it=pg.querySelector('.pgi');if(!it)return;
+   if(pg.scrollLeft+pg.clientWidth>=pg.scrollWidth-6)pg.scrollTo({left:0,behavior:'smooth'});else pg.scrollBy({left:it.offsetWidth+10,behavior:'smooth'})})},3000)}
  v.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>openForm(b.dataset.et||regT,b.dataset.ed));
  const qi=$('#q');if(qi)qi.oninput=()=>{q=qi.value;const pos=qi.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)};
  v.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{perT=b.dataset.pt;perK=pkey(perT,today());render()});
