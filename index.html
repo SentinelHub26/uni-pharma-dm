@@ -458,6 +458,11 @@ function bindDecide(v){const D=recvData();if(!D)return;const L0=decList(D);
   if(d==='renvoyer'&&!com.trim()){toast('Écrivez dans le commentaire ce que le délégué doit corriger',1);return}
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer';return}
   v.querySelectorAll('[data-dec]').forEach(x=>x.disabled=true);await decide(r,d,com.trim());render()})}
+async function logout(btn){
+ const n=Object.keys(outbox()).length;
+ if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='Confirmer la déconnexion';toast(n?'Attention : '+n+' rapport(s) pas encore envoyé(s). Connectez-vous au réseau avant de vous déconnecter.':'Vos saisies restent sur ce téléphone ; le code sera redemandé à la prochaine ouverture.',n?1:0);return}
+ try{['unipharma_akey','unipharma_admkey','unipharma_admfp','unipharma_recv','unipharma_pin',AK].forEach(k=>localStorage.removeItem(k));const C=confGet();delete C.dl;delete C.statuts;confSet(C)}catch(e){}
+ ADMIN_ON=false;location.reload()}
 let confAt=0;
 async function syncConfig(force){if(!STANDALONE||!SUB.url)return;if(!force&&Date.now()-confAt<300000)return;confAt=Date.now();const key=tok();if(!key)return;
  try{const r=await fetch(SUB.url+'?action=config&t='+encodeURIComponent(key)+'&d='+encodeURIComponent(cfg().delegue||'')+'&_='+Date.now(),{cache:'no-store'});const j=await r.json();
@@ -819,7 +824,8 @@ function vRep(){
 function vSet(){
  const c=cfg();$('#hTitle').textContent='Plus';$('#hSub').textContent='Paramètres et données';
  const A=isAdmin();
- return `${installCard()}${STANDALONE&&ADM?`<div class="sec">Administration</div><div class="card"${A?' style="background:var(--s2)"':''}>${A?`<p style="margin-top:0"><b>Mode administrateur actif sur ce téléphone.</b></p><p class="note">Vous pouvez modifier les paramètres et objectifs, valider les remboursements, supprimer des saisies, restaurer une sauvegarde, importer un classeur et vider les saisies.</p><p class="note">Les paramètres enregistrés plus bas (forfait, objectifs, budget, péremption, zone) s’appliquent automatiquement à tous les téléphones. Les produits et prix, structures, professionnels et options des menus restent gérés librement par chaque délégué sur son téléphone.</p>
+ const who=confGet().dl;
+ return `${installCard()}${STANDALONE?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px"><div><small style="color:var(--mut)">Connecté sur ce téléphone</small><b style="display:block">${esc(who?who.nom:(c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:'Code d’accès commun'))}</b>${who&&who.role&&who.role!=='Délégué'?`<span class="stb b">${esc(who.role)}</span>`:''}${A?' <span class="stb ok">Admin</span>':''}</div><button class="btn" id="logout" style="background:var(--s2);color:#ffb4aa;white-space:nowrap">Se déconnecter</button></div>`:''}${STANDALONE&&ADM?`<div class="sec">Administration</div><div class="card"${A?' style="background:var(--s2)"':''}>${A?`<p style="margin-top:0"><b>Mode administrateur actif sur ce téléphone.</b></p><p class="note">Vous pouvez modifier les paramètres et objectifs, valider les remboursements, supprimer des saisies, restaurer une sauvegarde, importer un classeur et vider les saisies.</p><p class="note">Les paramètres enregistrés plus bas (forfait, objectifs, budget, péremption, zone) s’appliquent automatiquement à tous les téléphones. Les produits et prix, structures, professionnels et options des menus restent gérés librement par chaque délégué sur son téléphone.</p>
  <div class="row" style="margin-bottom:10px"><button class="btn p" id="dlman">Codes personnels des délégués</button><button class="btn" id="chgacc">Changer le code d’accès commun</button><button class="btn" id="chgadm">Changer le code administrateur</button></div>
  <div class="row"><button class="btn" id="refx">Exporter le référentiel</button>${SUBOK()?'<button class="btn g" id="bkon">Restaurer une sauvegarde en ligne</button>':''}<button class="btn g" id="admoff">Quitter le mode administrateur</button></div>`:`<p class="note" style="margin-top:0">Les paramètres, objectifs, validations de remboursement, suppressions, restaurations, imports et effacements sont réservés à l’administrateur.</p><button class="btn g" id="admon">Mode administrateur</button>`}</div>`:''}
  <div class="sec">Profil et paramètres</div><div class="card" id="params">
@@ -1093,6 +1099,7 @@ function bindView(){
  const ao=$('#admon');if(ao)ao.onclick=()=>adminOn();
  const af=$('#admoff');if(af)af.onclick=()=>adminOff();
  const ca=$('#chgacc');if(ca)ca.onclick=()=>changeCode('access');
+ const lo=$('#logout');if(lo)lo.onclick=()=>logout(lo);
  const myc=$('#mycode');if(myc)myc.onclick=async()=>{const k=await LOCK.ask({title:'Mon code personnel',sub:'Saisissez le code personnel reçu de votre responsable (réseau nécessaire).',kind:'code',cancel:1,check:async v=>{const r=await ACCESS.check(v);if(r&&!r.err&&!confGet().dl)return{err:'Ce code n’est pas un code personnel. Vérifiez-le auprès de votre responsable.'};return r}});
   if(k&&!k.err){try{localStorage.setItem('unipharma_akey',k)}catch(e){}toast('Code personnel enregistré : bienvenue '+(confGet().dl||{}).nom);render()}};
  const dm=$('#dlman');if(dm)dm.onclick=()=>dlSheet();
