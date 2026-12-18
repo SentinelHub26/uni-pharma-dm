@@ -450,13 +450,13 @@ function vToDecide(D){
  const lab=role==='Superviseur'?'à valider':role==='Directeur'?'à approuver':'à valider ou approuver';
  return `<div class="sec">Rapports ${lab} (${L0.length})</div><div class="card">${L0.length?L0.map((r,i)=>{const st=r['Statut'];const canV=st===STV.att&&role!=='Directeur',canA=st===STV.val&&role!=='Superviseur';
   return `<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div class="tx"><b>${esc(r['Délégué'])} · ${esc(r['Semaine'])}</b><small>Visites ${num(r['Visites'])} / ${num(r['Obj. visites'])} (${pct(num(r['Visites']),num(r['Obj. visites']))}) · commandes ${fmt(num(r['Valeur commandes (BIF)']))} BIF · soumis le ${esc(fd(String(r['Soumis le']||r['Reçu le']).slice(0,10)))}</small>${stDetail(r).map(x=>`<small>${esc(x)}</small>`).join('')}</div>${stBadge(st)}</div>
-  <textarea class="dcom" data-i="${i}" rows="2" placeholder="Commentaire (obligatoire pour renvoyer)" style="width:100%;margin:8px 0"></textarea>
+  <textarea class="dcom" data-i="${i}" rows="2" placeholder="Commentaire obligatoire (appréciation, points à améliorer, corrections demandées…)" style="width:100%;margin:8px 0"></textarea>
   <div class="row"><button class="btn" data-see="${i}">Voir le détail</button>${canV?`<button class="btn p" data-dec="valider" data-i="${i}">Valider</button>`:''}${canA?`<button class="btn p" data-dec="approuver" data-i="${i}">Approuver</button>`:''}<button class="btn" data-dec="renvoyer" data-i="${i}" style="background:var(--s2);color:#ffb4aa">Renvoyer pour correction</button></div></div>`}).join(''):'<div class="empty">Aucun rapport en attente de votre décision.</div>'}</div>`;
 }
 function bindDecide(v){const D=recvData();if(!D)return;const L0=decList(D);
  v.querySelectorAll('[data-see]').forEach(b=>b.onclick=()=>{const r=L0[+b.dataset.see];recvSel=[String(r['Délégué'])];perT='sem';perK=String(r['Semaine']);render();setTimeout(()=>{const x=document.querySelector('.find');if(x)x.scrollIntoView()},50)});
  v.querySelectorAll('[data-dec]').forEach(b=>b.onclick=async()=>{const r=L0[+b.dataset.i],d=b.dataset.dec;const com=(v.querySelector('.dcom[data-i="'+b.dataset.i+'"]')||{}).value||'';
-  if(d==='renvoyer'&&!com.trim()){toast('Écrivez dans le commentaire ce que le délégué doit corriger',1);return}
+  if(!com.trim()){toast(d==='renvoyer'?'Écrivez dans le commentaire ce que le délégué doit corriger':'Un commentaire est obligatoire avant de '+(d==='valider'?'valider':'approuver')+' le rapport',1);const ta=v.querySelector('.dcom[data-i="'+b.dataset.i+'"]');if(ta)ta.focus();return}
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer';return}
   v.querySelectorAll('[data-dec]').forEach(x=>x.disabled=true);await decide(r,d,com.trim());render()})}
 async function logout(btn){
