@@ -140,6 +140,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .lnk{background:none;border:0;color:var(--sky);font-weight:600;font-size:14px;padding:6px 0}.pgh .pgi span b{color:var(--ink);font-weight:600}
 .ph0{display:grid;place-items:center;background:var(--s2);color:var(--mut)}span.pgimg.ph0{aspect-ratio:1}
 .li.lip{padding-left:84px;position:relative;min-height:84px}.pth{position:absolute;left:10px;top:10px;width:64px;height:64px}.pth .pt{width:64px;height:64px;border-radius:10px;object-fit:contain;background:#fff;display:grid}.pth i{position:absolute;right:-4px;bottom:-4px;background:var(--pk);color:var(--on);font-style:normal;font-size:11px;font-weight:700;border-radius:99px;padding:1px 6px}
+.dcom{background:var(--s1);color:var(--ink);border:1px solid var(--ln);border-radius:12px;padding:10px;font:inherit;font-size:15px}.stb{display:inline-block;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:700;white-space:nowrap}.stb.ok{background:var(--pk);color:var(--on)}.stb.b{background:#8fd3ff;color:#06263d}.stb.h{background:var(--bad);color:#2a0805}.stb.m{background:var(--wa);color:#3a2a00}
 .pv{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column;padding-top:var(--st)}.pvt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff}.pvt small{display:block;color:#ccc;font-size:13px}
 .pvt button,.pvb button{background:#ffffff22;border:0;color:#fff;border-radius:99px;min-width:44px;height:44px;font-size:22px}.pvi{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;touch-action:pinch-zoom}.pvi img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}
 .pvb{display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 14px calc(14px + var(--sb));color:#fff}.pvb .pve{font-size:15px;padding:0 16px}
@@ -356,7 +357,7 @@ function weekPayload(k){
 }
 let LASTBK='';
 async function postReport(p){
- try{const r=await fetch(SUB.url,{method:'POST',body:JSON.stringify(p)});const j=await r.json();LASTBK=j.backup||'';if(j.backup==='ok'){const nw=new Date();lss('unipharma_lastbk',ymd(nw)+'T'+pad(nw.getHours())+':'+pad(nw.getMinutes()))}if(!j.ok){if(j.error==='code'){setTimeout(()=>syncConfig(true),300);throw Object.assign(new Error('Code d’accès modifié par l’administrateur : saisissez le nouveau code puis renvoyez'),{refus:1})}throw Object.assign(new Error(j.error||'refus'),{refus:1})}if(p.mail)return j.mail==='envoyé'?'mail':'nomail:'+(j.mail||'script à mettre à jour');return 'ok'}
+ try{const r=await fetch(SUB.url,{method:'POST',body:JSON.stringify(p)});const j=await r.json();LASTBK=j.backup||'';if(j.backup==='ok'){const nw=new Date();lss('unipharma_lastbk',ymd(nw)+'T'+pad(nw.getHours())+':'+pad(nw.getMinutes()))}if(!j.ok){if(j.error==='verrou'){setTimeout(()=>syncConfig(true),300);throw Object.assign(new Error('Rapport '+(j.statut||'verrouillé')+' : il ne peut plus être renvoyé'),{refus:1})}if(j.error==='code'){setTimeout(()=>syncConfig(true),300);throw Object.assign(new Error('Code d’accès modifié par l’administrateur : saisissez le nouveau code puis renvoyez'),{refus:1})}throw Object.assign(new Error(j.error||'refus'),{refus:1})}if(p.mail)return j.mail==='envoyé'?'mail':'nomail:'+(j.mail||'script à mettre à jour');return 'ok'}
  catch(e){if(e.refus)throw e;await fetch(SUB.url,{method:'POST',mode:'no-cors',body:JSON.stringify(p)});return 'nc'}
 }
 let sending=false;
@@ -398,9 +399,10 @@ function dlSheet(){
    <div class="f"><label for="dln">Nom du délégué <em>*</em></label><input id="dln" autocomplete="off" placeholder="Prénom NOM" value="${esc(edit?edit.nom:'')}"></div>
    <div class="g2"><div class="f"><label for="dlz">Zone</label><select id="dlz"><option value="">—</option>${zs.concat(edit&&edit.zone&&!zs.includes(edit.zone)?[edit.zone]:[]).map(z=>`<option ${edit&&edit.zone===z?'selected':''}>${esc(z)}</option>`).join('')}</select></div>
    <div class="f"><label for="dle">E-mail</label><input id="dle" type="email" inputmode="email" autocapitalize="off" value="${esc(edit?edit.email:'')}"></div></div>
+   <div class="f"><label for="dlr">Rôle</label><select id="dlr">${['Délégué','Superviseur','Directeur'].map(x=>`<option ${(edit?edit.role||'Délégué':'Délégué')===x?'selected':''}>${x}</option>`).join('')}</select><p class="note">Superviseur : valide les rapports. Directeur : approuve les rapports validés. Chacun ouvre l’application avec son code.</p></div>
    <div class="row"><button class="btn p" data-save>${edit?'Enregistrer':'Créer le délégué et son code'}</button>${edit?'<button class="btn" data-cancel>Annuler</button>':''}</div></div>
   <div class="sec">Délégués (${D.dls.length})</div>
-  ${D.dls.length?D.dls.map(d=>`<div class="card" style="margin-bottom:10px;${d.actif?'':'opacity:.6'}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>${esc(d.nom)}</b><small style="display:block;color:var(--mut)">${esc([d.zone,d.email].filter(Boolean).join(' · '))}</small><small style="display:block;color:var(--mut)">Dernière connexion : ${fdt(d.vu)}${d.actif?'':' · <b style="color:var(--bad)">désactivé</b>'}</small></div>
+  ${D.dls.length?D.dls.map(d=>`<div class="card" style="margin-bottom:10px;${d.actif?'':'opacity:.6'}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>${esc(d.nom)}</b>${d.role&&d.role!=='Délégué'?` <span class="stb b">${esc(d.role)}</span>`:''}<small style="display:block;color:var(--mut)">${esc([d.zone,d.email].filter(Boolean).join(' · '))}</small><small style="display:block;color:var(--mut)">Dernière connexion : ${fdt(d.vu)}${d.actif?'':' · <b style="color:var(--bad)">désactivé</b>'}</small></div>
    <button class="btn" data-show="${esc(d.id)}" style="font-family:monospace;letter-spacing:1px;white-space:nowrap">${shown[d.id]?esc(d.code):'Voir le code'}</button></div>
    <div class="row" style="margin-top:8px"><button class="btn" data-cp="${esc(d.id)}">Copier</button><button class="btn" data-ed="${esc(d.id)}">Modifier</button><button class="btn" data-rs="${esc(d.id)}">Nouveau code</button><button class="btn" data-ac="${esc(d.id)}" style="background:var(--s2);color:${d.actif?'#ffb4aa':'var(--ok)'}">${d.actif?'Désactiver':'Réactiver'}</button></div></div>`).join(''):'<div class="empty">Aucun délégué enregistré.</div>'}`}
   </div></div>`;
@@ -410,10 +412,10 @@ function dlSheet(){
   const by=id=>D.dls.find(d=>d.id===id);
   wrap.querySelector('[data-commun]').onclick=e=>{const on=e.target.dataset.commun==='1';if(!on&&!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Confirmer : seuls les codes personnels fonctionneront';return}
    run({op:'commun',on},on?'Code commun réactivé':'Code commun désactivé : les téléphones sans code personnel demanderont un code à leur prochaine connexion')};
-  wrap.querySelector('[data-save]').onclick=async()=>{const nom=wrap.querySelector('#dln').value.trim(),zone=wrap.querySelector('#dlz').value,email=wrap.querySelector('#dle').value.trim();
+  wrap.querySelector('[data-save]').onclick=async()=>{const nom=wrap.querySelector('#dln').value.trim(),zone=wrap.querySelector('#dlz').value,email=wrap.querySelector('#dle').value.trim(),role=wrap.querySelector('#dlr').value;
    if(!nom){toast('Indiquez le nom du délégué',1);return}
-   if(edit){const id=edit.id;edit=null;await run({op:'set',id,nom,zone,email},'Délégué modifié');return}
-   const code=genCode();await run({op:'add',nom,zone,email,code});const d=D.dls.find(x=>x.code===code);if(d){shown[d.id]=1;draw();toast('Délégué créé. Son code : '+code)}};
+   if(edit){const id=edit.id;edit=null;await run({op:'set',id,nom,zone,email,role},'Modification enregistrée');return}
+   const code=genCode();await run({op:'add',nom,zone,email,code,role});const d=D.dls.find(x=>x.code===code);if(d){shown[d.id]=1;draw();toast('Délégué créé. Son code : '+code)}};
   const cn=wrap.querySelector('[data-cancel]');if(cn)cn.onclick=()=>{edit=null;draw()};
   wrap.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{shown[b.dataset.show]=!shown[b.dataset.show];draw()});
   wrap.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{const d=by(b.dataset.cp);const t='UNI PHARMA – application des délégués\n'+location.href.split('#')[0].split('?')[0]+'\nVotre code personnel : '+d.code+'\n(ne le communiquez à personne)';try{await navigator.clipboard.writeText(t);toast('Message copié : collez-le dans un SMS ou WhatsApp')}catch(e){toast('Code : '+d.code)}});
@@ -423,10 +425,43 @@ function dlSheet(){
  };
  draw();dlPost({op:'list'}).then(j=>{if(j){D=j;draw()}else closeTop()});
 }
+/* ============ Validation / approbation des rapports ============ */
+const STV={att:'En attente de validation',val:'Validé – à approuver',app:'Approuvé',ren:'Renvoyé pour correction'};
+const myRole=()=>{const d=confGet().dl;return d&&d.role||''};
+const isRev=()=>STANDALONE&&SUBOK()&&(myRole()==='Superviseur'||myRole()==='Directeur');
+function myStat(k){return (confGet().statuts||[]).find(x=>x.s===k)||null}
+const stCls=st=>st===STV.app?'ok':st===STV.val?'b':st===STV.ren?'h':'m';
+function stBadge(st){return st?`<span class="stb ${stCls(st)}">${esc(st)}</span>`:''}
+function stDetail(v){return [v['Validé par']?'Superviseur : '+v['Validé par']+(v['Validé le']?' le '+fd(String(v['Validé le']).slice(0,10)):'')+(v['Commentaire superviseur']?' – « '+v['Commentaire superviseur']+' »':''):'',
+ v['Approuvé par']?'Direction : '+v['Approuvé par']+(v['Approuvé le']?' le '+fd(String(v['Approuvé le']).slice(0,10)):'')+(v['Commentaire direction']?' – « '+v['Commentaire direction']+' »':''):''].filter(Boolean)}
+async function decide(row,decision,com){
+ let body={action:'decide',delegue:row['Délégué'],semaine:row['Semaine'],decision,commentaire:com||''};
+ if(!isRev()){const key=await getAdmKey();if(!key)return false;body.k=key}else body.t=tok();
+ try{const r=await fetch(SUB.url,{method:'POST',body:JSON.stringify(body)});const j=await r.json();
+  if(!j.ok){toast(j.error==='code'?'Le script du Google Sheets n’est pas encore à jour (version 12)':j.error||'Refusé',1);return false}
+  Object.assign(row,j.val||{});if(RECV)lss('unipharma_recv',RECV);toast(decision==='valider'?'Rapport validé : la direction est prévenue':decision==='approuver'?'Rapport approuvé':'Rapport renvoyé au délégué pour correction');return true}
+ catch(e){toast('Envoi impossible : réseau ou script non à jour (version 12)',1);return false}}
+function decList(D){const role=isRev()?myRole():'admin';
+ const want=r=>{const st=r['Statut']||'';return role==='Superviseur'?st===STV.att:role==='Directeur'?st===STV.val:(st===STV.att||st===STV.val)};
+ return ((D&&D.R0.soumissions)||[]).filter(want).sort((a,b)=>String(a['Semaine']).localeCompare(String(b['Semaine'])))}
+function vToDecide(D){
+ const role=isRev()?myRole():'admin';const L0=decList(D);
+ const lab=role==='Superviseur'?'à valider':role==='Directeur'?'à approuver':'à valider ou approuver';
+ return `<div class="sec">Rapports ${lab} (${L0.length})</div><div class="card">${L0.length?L0.map((r,i)=>{const st=r['Statut'];const canV=st===STV.att&&role!=='Directeur',canA=st===STV.val&&role!=='Superviseur';
+  return `<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div class="tx"><b>${esc(r['Délégué'])} · ${esc(r['Semaine'])}</b><small>Visites ${num(r['Visites'])} / ${num(r['Obj. visites'])} (${pct(num(r['Visites']),num(r['Obj. visites']))}) · commandes ${fmt(num(r['Valeur commandes (BIF)']))} BIF · soumis le ${esc(fd(String(r['Soumis le']||r['Reçu le']).slice(0,10)))}</small>${stDetail(r).map(x=>`<small>${esc(x)}</small>`).join('')}</div>${stBadge(st)}</div>
+  <textarea class="dcom" data-i="${i}" rows="2" placeholder="Commentaire (obligatoire pour renvoyer)" style="width:100%;margin:8px 0"></textarea>
+  <div class="row"><button class="btn" data-see="${i}">Voir le détail</button>${canV?`<button class="btn p" data-dec="valider" data-i="${i}">Valider</button>`:''}${canA?`<button class="btn p" data-dec="approuver" data-i="${i}">Approuver</button>`:''}<button class="btn" data-dec="renvoyer" data-i="${i}" style="background:var(--s2);color:#ffb4aa">Renvoyer pour correction</button></div></div>`}).join(''):'<div class="empty">Aucun rapport en attente de votre décision.</div>'}</div>`;
+}
+function bindDecide(v){const D=recvData();if(!D)return;const L0=decList(D);
+ v.querySelectorAll('[data-see]').forEach(b=>b.onclick=()=>{const r=L0[+b.dataset.see];recvSel=[String(r['Délégué'])];perT='sem';perK=String(r['Semaine']);render();setTimeout(()=>{const x=document.querySelector('.find');if(x)x.scrollIntoView()},50)});
+ v.querySelectorAll('[data-dec]').forEach(b=>b.onclick=async()=>{const r=L0[+b.dataset.i],d=b.dataset.dec;const com=(v.querySelector('.dcom[data-i="'+b.dataset.i+'"]')||{}).value||'';
+  if(d==='renvoyer'&&!com.trim()){toast('Écrivez dans le commentaire ce que le délégué doit corriger',1);return}
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer';return}
+  v.querySelectorAll('[data-dec]').forEach(x=>x.disabled=true);await decide(r,d,com.trim());render()})}
 let confAt=0;
 async function syncConfig(force){if(!STANDALONE||!SUB.url)return;if(!force&&Date.now()-confAt<300000)return;confAt=Date.now();const key=tok();if(!key)return;
- try{const r=await fetch(SUB.url+'?action=config&t='+encodeURIComponent(key)+'&_='+Date.now(),{cache:'no-store'});const j=await r.json();
-  if(j.ok&&j.v8){const old=confGet();const nv={config:j.config||{},fp:j.fp,at:Date.now(),photos:old.photos||[],dl:j.v11?(j.dl||null):(old.dl||null)};const changed=JSON.stringify(old.config||{})!==JSON.stringify(nv.config)||old.fp!==nv.fp||JSON.stringify(old.dl||null)!==JSON.stringify(nv.dl);confSet(nv);
+ try{const r=await fetch(SUB.url+'?action=config&t='+encodeURIComponent(key)+'&d='+encodeURIComponent(cfg().delegue||'')+'&_='+Date.now(),{cache:'no-store'});const j=await r.json();
+  if(j.ok&&j.v8){const old=confGet();const nv={config:j.config||{},fp:j.fp,at:Date.now(),photos:old.photos||[],dl:j.v11?(j.dl||null):(old.dl||null),statuts:j.v12?(j.statuts||[]):(old.statuts||[])};const changed=JSON.stringify(old.config||{})!==JSON.stringify(nv.config)||old.fp!==nv.fp||JSON.stringify(old.dl||null)!==JSON.stringify(nv.dl)||JSON.stringify(old.statuts||[])!==JSON.stringify(nv.statuts);confSet(nv);
    if(Array.isArray(j.dest))lss('unipharma_dest',j.dest);
    if(STANDALONE&&ADM&&isAdmin()&&localStorage.getItem('unipharma_admfp')!==j.fp){adminOff();toast('Le code administrateur a changé : saisissez le nouveau code',1)}
    if(j.v9){const C=confGet();const op=JSON.stringify(C.photos||[]);confSet(Object.assign({},C,{photos:j.photos||[]}));if(op!==JSON.stringify(j.photos||[])&&!stack.length)render();syncPhotos()}
@@ -479,6 +514,7 @@ setTimeout(()=>photosLoad().then(()=>{if(!stack.length&&Object.keys(PMEM).length
 if(STANDALONE){window.addEventListener('online',()=>{flushOutbox();syncConfig(true)});setTimeout(flushOutbox,3000);setTimeout(()=>syncConfig(true),1200);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncConfig()})}
 function todo(){
  const t=today(),V=all('vis'),out=[];
+ for(const m of (confGet().statuts||[]))if(m['Statut']===STV.ren)out.push({lvl:'h',t:'Rapport '+m.s+' renvoyé pour correction',s:(m['Commentaire direction']||m['Commentaire superviseur']||'Voir le commentaire du responsable'),act:{lab:'Voir',fn:()=>{tab='rep';recvMode=false;perT='sem';perK=m.s;render()}}});
  for(const p of all('pln').filter(p=>p.date===t)){const done=V.some(v=>v.date===p.date&&v.struct===p.struct);if(!done)out.push({lvl:'m',t:'Prévu aujourd’hui : '+(p.type||'Visite')+' – '+p.struct,s:[p.prof,p.p1,p.obj].filter(Boolean).join(' · '),act:{lab:'Saisir',fn:()=>openForm('vis',null,{date:t,struct:p.struct,prof:p.prof,p1:p.p1,p2:p.p2})}})}
  for(const v of V){const code=orient(v);
   if(code==='OPP')out.push({lvl:'h',t:'Opportunité à concrétiser – '+(v.prof||v.struct),s:(v.oppDesc||'Opportunité identifiée')+' · visite du '+fd(v.date),act:{lab:'Commande',fn:()=>openForm('cde',null,{struct:v.struct,prod:v.p1,visite:v.id})}});
@@ -646,12 +682,12 @@ let recvMode=false,recvSel=[],RECV=null,recvLoading=false;
 const sel1=()=>recvSel.length===1?recvSel[0]:'';const selOK=d=>!recvSel.length||recvSel.includes(d);
 const grpLabel=()=>recvSel.length===1?recvSel[0]:recvSel.length>1?recvSel.length+' délégués : '+recvSel.join(', '):'Équipe (tous les délégués)';
 const grpFile=()=>recvSel.length===1?recvSel[0]:recvSel.length>1?recvSel.length+' delegues':'equipe';
-const canRecv=()=>STANDALONE&&!!ADM&&isAdmin()&&SUBOK();
-function recvToggle(){return canRecv()?`<div class="chips" style="margin-bottom:10px"><button class="chip ${recvMode?'':'on'}" data-rv="0">Mes rapports</button><button class="chip ${recvMode?'on':''}" data-rv="1">Rapports reçus des délégués</button></div>`:''}
+const canRecv=()=>(STANDALONE&&!!ADM&&isAdmin()&&SUBOK())||isRev();
+function recvToggle(){return canRecv()?`<div class="chips" style="margin-bottom:10px"><button class="chip ${recvMode?'':'on'}" data-rv="0">Mes rapports</button><button class="chip ${recvMode?'on':''}" data-rv="1">Rapports reçus des délégués${isRev()?' · '+(myRole()==='Superviseur'?'à valider':'à approuver'):''}</button></div>`:''}
 async function loadRecv(){
- if(recvLoading)return;const key=await getAdmKey();if(!key)return;
+ if(recvLoading)return;let qs;if(isRev())qs='?t='+encodeURIComponent(tok());else{const key=await getAdmKey();if(!key)return;qs='?k='+encodeURIComponent(key)}
  recvLoading=true;render();
- try{const r=await fetch(SUB.url+'?k='+encodeURIComponent(key));const j=await r.json();
+ try{const r=await fetch(SUB.url+qs);const j=await r.json();
   if(!j.soumissions){toast('Le script du Google Sheets doit être mis à jour (version 2)',1)}else{RECV={at:j.at,soumissions:j.soumissions,visites:j.visites||[],tables:j.tables||null};lss('unipharma_recv',RECV);toast(RECV.soumissions.length+' rapport(s) chargé(s)')}}
  catch(e){toast('Impossible de joindre le Google Sheets (réseau ?)',1)}
  recvLoading=false;render();
@@ -676,6 +712,7 @@ function vRecv(){
  const D=recvData();const [l1,l2]=recvLabel();
  let h=recvToggle()+`<div class="row" style="margin-bottom:10px"><button class="btn" id="rld">${recvLoading?'Chargement…':'Actualiser'}</button><span class="note">${D?'Données du '+esc(fd(String(D.R0.at).slice(0,10)))+' à '+esc(new Date(D.R0.at).toTimeString().slice(0,5)):'Aucune donnée chargée'}</span></div>`;
  if(!D)return h+'<div class="card note">Touchez « Actualiser » pour charger les rapports soumis par les délégués (réseau nécessaire).</div>';
+ h+=vToDecide(D);
  h+=`<div class="row">${['',...D.dels].map(d=>`<button class="chip ${(d?recvSel.includes(d):!recvSel.length)?'on':''}" data-rd="${esc(d)}" aria-pressed="${d?recvSel.includes(d):!recvSel.length}">${d?(recvSel.includes(d)?'✓ ':'')+esc(d):'Tous les délégués'}</button>`).join('')}</div><p class="note" style="margin:6px 2px 0">Touchez un ou plusieurs délégués pour les sélectionner ; « Tous » efface la sélection.</p>
  <div class="chips" style="margin-top:8px">${[['int','Intervalle de dates']].concat(PT).map(([k,n])=>`<button class="chip ${k===perT?'on':''}" data-pt="${k}">${n}</button>`).join('')}</div>
  ${perT==='int'?`<div class="g2" style="margin-top:12px"><div class="f"><label for="rf">Du</label><input type="date" id="rf" value="${esc(recvFrom)}"></div><div class="f"><label for="rt">Au</label><input type="date" id="rt" value="${esc(recvTo)}"></div></div><p class="note" style="margin-top:-4px">${esc(l1)}</p>`:`<div class="per"><button class="arr" data-pm="-1" aria-label="Période précédente">‹</button><div class="lb"><b>${esc(l1)}</b><span>${esc(l2)}</span></div><button class="arr" data-pm="1" aria-label="Période suivante">›</button></div>`}
@@ -687,7 +724,7 @@ function vRecv(){
  if(!sel1()){const per={};for(const r of D.rows)(per[r['Délégué']]=per[r['Délégué']]||[]).push(r);
   h+=`<div class="sec">Par délégué</div><div class="card"><div class="scroll"><table><thead><tr><th>Délégué</th><th class="n">Rapports</th><th class="n">Visites</th><th class="n">Taux</th><th class="n">Commandes (BIF)</th><th class="n">Transport</th></tr></thead><tbody>${Object.entries(per).map(([d,rs])=>{const s=k=>rs.reduce((a,r)=>a+num(r[k]),0);return `<tr><td><button class="chip" data-rd="${esc(d)}" style="min-height:34px;padding:6px 10px">${esc(d)}</button></td><td class="n">${rs.length}</td><td class="n">${s('Visites')} / ${fmt(s('Obj. visites'))}</td><td class="n">${pct(s('Visites'),s('Obj. visites'))}</td><td class="n">${fmt(s('Valeur commandes (BIF)'))}</td><td class="n">${fmt(s('Transport engagé (BIF)'))}</td></tr>`}).join('')}</tbody></table></div></div>`}
  else h+=`<div class="sec">Par semaine</div><div class="card"><div class="scroll"><table><thead><tr><th>Semaine</th><th class="n">Visites</th><th class="n">Taux</th><th class="n">Commandes (BIF)</th><th>Reçu le</th></tr></thead><tbody>${D.rows.map(r=>`<tr><td>${esc(r['Semaine'])}</td><td class="n">${num(r['Visites'])} / ${num(r['Obj. visites'])}</td><td class="n">${pct(num(r['Visites']),num(r['Obj. visites']))}</td><td class="n">${fmt(num(r['Valeur commandes (BIF)']))}</td><td>${esc(fd(String(r['Reçu le']).slice(0,10)))}</td></tr>`).join('')}</tbody></table></div></div>`;
- if(perT==='sem'&&!sel1())h+=`<div class="sec">Soumissions de la semaine</div><div class="card">${D.dels.filter(selOK).map(d=>{const r=D.rows.find(x=>x['Délégué']===d);return `<div class="item"><i class="dot ${r?'b':'h'}"></i><div class="tx"><b>${esc(d)}</b><small>${r?'Soumis le '+esc(fd(String(r['Reçu le']).slice(0,10)))+' à '+esc(String(r['Reçu le']).slice(11,16)):'Non soumis'}</small></div></div>`}).join('')}</div>`;
+ if(perT==='sem'&&!sel1())h+=`<div class="sec">Soumissions de la semaine</div><div class="card">${D.dels.filter(selOK).map(d=>{const r=D.rows.find(x=>x['Délégué']===d);return `<div class="item"><i class="dot ${r?'b':'h'}"></i><div class="tx"><b>${esc(d)}</b><small>${r?'Soumis le '+esc(fd(String(r['Reçu le']).slice(0,10)))+' à '+esc(String(r['Reçu le']).slice(11,16)):'Non soumis'}</small>${r?stDetail(r).map(x=>`<small>${esc(x)}</small>`).join(''):''}</div>${r?stBadge(r['Statut']):''}</div>`}).join('')}</div>`;
  h+=`<div class="sec">Objections les plus fréquentes</div><div class="card bars">${D.objs.length?D.objs.map(([n,c])=>`<div class="br"><div><b>${esc(n)}</b><span>${c}</span></div><div class="track"><i style="width:${c/D.objs[0][1]*100}%"></i></div><div class="resp">→ ${esc(objRep(n))}</div></div>`).join(''):'<div class="empty">Aucune objection codée.</div>'}</div>
  <div class="sec">Besoins exprimés</div><div class="card bars">${D.bes.length?D.bes.map(([n,c])=>`<div class="br"><div><b>${esc(n)}</b><span>${c}</span></div><div class="track"><i style="width:${c/D.bes[0][1]*100}%"></i></div><div class="resp">→ ${esc(besRep(n))}</div></div>`).join(''):'<div class="empty">Aucun besoin codé.</div>'}</div>`;
  const Q=D.rows.filter(r=>r['Points forts']||r['Difficultés']||r['Opportunités identifiées']||r['Activités non réalisées']||r['Causes des écarts']||r['Priorités semaine suivante']);
@@ -758,9 +795,9 @@ function vRep(){
  return `${recvToggle()}<div class="chips">${PT.map(([k,n])=>`<button class="chip ${k===perT?'on':''}" data-pt="${k}">${n}</button>`).join('')}</div>
  <div class="per"><button class="arr" data-pm="-1" aria-label="Période précédente">‹</button><div class="lb"><b>${esc(l1)}</b><span>${esc(l2)}</span></div><button class="arr" data-pm="1" aria-label="Période suivante">›</button></div>
  <h2 class="find">${esc(find)}</h2>
- ${perT==='sem'&&STANDALONE&&SUBOK()?`<div class="card" style="background:var(--s2)"><b>Rapport hebdomadaire</b><p class="note" style="margin:4px 0 12px">${SUBOK()?(subStatus(perK)?esc(subStatus(perK).t):'Pas encore soumis à l’administrateur.'):'L’envoi à l’administrateur n’est pas encore configuré.'}</p>${(()=>{return `<div class="f"><label>Destinataires du rapport (fixés par l’administrateur)</label><div style="background:var(--s1);border-radius:12px;padding:12px;font-weight:600;overflow-wrap:anywhere">${destList().length?esc(destList().join(', ')):'Aucun destinataire défini'}</div><div class="auto">${destSt==='old'?'Le script du Google Sheets n’est pas à jour (version 6) : la liste des destinataires ne peut pas être lue. Prévenez l’administrateur.':destList().length?'Modifiable uniquement par l’administrateur (onglet Plus).':'Le rapport sera soumis sans e-mail tant que l’administrateur n’a pas défini les destinataires.'} <button type="button" class="lk" id="dref" style="background:none;border:0;color:var(--sky);padding:0;font-weight:600;min-height:32px">Actualiser la liste</button></div></div>
+ ${perT==='sem'&&STANDALONE&&SUBOK()?`<div class="card" style="background:var(--s2)"><b>Rapport hebdomadaire</b><p class="note" style="margin:4px 0 12px">${SUBOK()?(subStatus(perK)?esc(subStatus(perK).t):'Pas encore soumis à l’administrateur.'):'L’envoi à l’administrateur n’est pas encore configuré.'}</p>${(()=>{const m=myStat(perK);return m&&m['Statut']?`<div style="margin:-4px 0 12px">${stBadge(m['Statut'])}${stDetail(m).map(x=>`<p class="note" style="margin:4px 0 0">${esc(x)}</p>`).join('')}${m['Statut']===STV.ren?'<p class="note" style="margin:6px 0 0;color:var(--wa)">Corrigez vos saisies de la semaine, puis renvoyez le rapport.</p>':''}</div>`:''})()}${(()=>{return `<div class="f"><label>Destinataires du rapport (fixés par l’administrateur)</label><div style="background:var(--s1);border-radius:12px;padding:12px;font-weight:600;overflow-wrap:anywhere">${destList().length?esc(destList().join(', ')):'Aucun destinataire défini'}</div><div class="auto">${destSt==='old'?'Le script du Google Sheets n’est pas à jour (version 6) : la liste des destinataires ne peut pas être lue. Prévenez l’administrateur.':destList().length?'Modifiable uniquement par l’administrateur (onglet Plus).':'Le rapport sera soumis sans e-mail tant que l’administrateur n’a pas défini les destinataires.'} <button type="button" class="lk" id="dref" style="background:none;border:0;color:var(--sky);padding:0;font-weight:600;min-height:32px">Actualiser la liste</button></div></div>
  
- <button class="btn p w" id="sub">${subStatus(perK)?'Soumettre à nouveau (remplace l’envoi précédent)':'Soumettre le rapport'}</button>`})()}</div>`:''}
+ ${(()=>{const m=myStat(perK);return m&&(m['Statut']===STV.val||m['Statut']===STV.app)})()?`<p class="note" style="font-weight:600">🔒 Rapport ${myStat(perK)['Statut']===STV.app?'approuvé':'validé par le superviseur'} : il ne peut plus être renvoyé, sauf s’il vous est retourné pour correction.</p>`:`<button class="btn p w" id="sub">${myStat(perK)&&myStat(perK)['Statut']===STV.ren?'Renvoyer le rapport corrigé':subStatus(perK)?'Soumettre à nouveau (remplace l’envoi précédent)':'Soumettre le rapport'}</button>`}`})()}</div>`:''}
  <div class="row" style="margin-bottom:14px">${perT==='sem'?'<button class="btn p" id="pdf">Fiche de synthèse PDF</button><button class="btn" id="pdfr">Données brutes PDF</button>':''}<button class="btn" id="cpy">Copier le rapport</button>${isAdmin()?'<button class="btn g" id="xls">Exporter en Excel</button>':''}</div>
  <div class="sec">Objectifs et réalisations</div>
  <div class="kpis">${kpi('Visites',o.vis,o.ob.vis)}${kpi('Présentations produits',o.pres,o.ob.pres)}${kpi('Nouveaux prescripteurs',o.presc,o.ob.presc)}${kpi('Nouvelles structures',o.newStr,o.ob.str)}${kpi('Commandes obtenues',o.cde,o.ob.cde)}${kpi('Valeur commandes (BIF)',o.val,o.ob.val)}${kpi('Activités collectives',o.coll,o.ob.coll)}${kpi('Programme réalisé',o.plan?pct(o.planOk,o.plan):'–',0,o.planOk+' / '+o.plan+' planifiées')}${kpi('Prescripteurs fidélisés',o.fid)}</div>
@@ -1025,6 +1062,7 @@ function bindView(){
  const pf=$('#pdf');if(pf)pf.onclick=()=>pdfWeek(perK);
  const pr2=$('#pdfr');if(pr2)pr2.onclick=async()=>{toast('Préparation du PDF…');const b=await pdfWeekRaw(perK,{raw:true});if(b)await saveFile('Donnees brutes '+perK+' '+(cfg().delegue&&!/à renseigner/.test(cfg().delegue)?cfg().delegue:'')+'.pdf',b,'PDF des données brutes enregistré')};
  v.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{recvMode=b.dataset.rv==='1';render();if(recvMode&&!recvData())loadRecv()});
+ if(recvMode&&canRecv())bindDecide(v);
  v.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{const d=b.dataset.rd;if(!d)recvSel=[];else if(recvSel.includes(d))recvSel=recvSel.filter(x=>x!==d);else recvSel=[...recvSel,d];render()});
  const rl=$('#rld');if(rl)rl.onclick=()=>loadRecv();
  const rf=$('#rf'),rt=$('#rt');if(rf)rf.onchange=()=>{if(rf.value){recvFrom=rf.value;if(recvTo<recvFrom)recvTo=recvFrom;render()}};if(rt)rt.onchange=()=>{if(rt.value){recvTo=rt.value;if(recvTo<recvFrom)recvFrom=recvTo;render()}};
