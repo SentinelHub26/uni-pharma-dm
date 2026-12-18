@@ -135,6 +135,13 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .reco{background:var(--sky);color:var(--bg);border-radius:18px;padding:16px;margin-bottom:12px}
 .reco small{font-weight:600;opacity:.8}.reco p{margin:6px 0 0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--sb));z-index:40;background:var(--ok);color:#06301c;padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:0 8px 24px #0008;max-width:90vw}
+.pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}.pgi{background:var(--s1);border:0;border-radius:12px;padding:0;overflow:hidden;display:flex;flex-direction:column;text-align:left}
+.pgimg{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;display:block}.pgi span{font-size:12px;padding:5px 7px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph0{display:grid;place-items:center;background:var(--s2);color:var(--mut)}span.pgimg.ph0{aspect-ratio:1}
+.li.lip{padding-left:84px;position:relative;min-height:84px}.pth{position:absolute;left:10px;top:10px;width:64px;height:64px}.pth .pt{width:64px;height:64px;border-radius:10px;object-fit:contain;background:#fff;display:grid}.pth i{position:absolute;right:-4px;bottom:-4px;background:var(--pk);color:var(--on);font-style:normal;font-size:11px;font-weight:700;border-radius:99px;padding:1px 6px}
+.pv{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column;padding-top:var(--st)}.pvt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff}.pvt small{display:block;color:#ccc;font-size:13px}
+.pvt button,.pvb button{background:#ffffff22;border:0;color:#fff;border-radius:99px;min-width:44px;height:44px;font-size:22px}.pvi{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;touch-action:pinch-zoom}.pvi img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}
+.pvb{display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 14px calc(14px + var(--sb));color:#fff}.pvb .pve{font-size:15px;padding:0 16px}
 .toast.e{background:var(--bad);color:#2a0805}
 </style>
 <div id="sheets"></div>
@@ -372,9 +379,10 @@ async function fetchDest(force){if(!SUBOK())return;if(!force&&Date.now()-destAt<
 let confAt=0;
 async function syncConfig(force){if(!STANDALONE||!SUB.url)return;if(!force&&Date.now()-confAt<300000)return;confAt=Date.now();const key=tok();if(!key)return;
  try{const r=await fetch(SUB.url+'?action=config&t='+encodeURIComponent(key)+'&_='+Date.now(),{cache:'no-store'});const j=await r.json();
-  if(j.ok&&j.v8){const old=confGet();const nv={config:j.config||{},fp:j.fp,at:Date.now()};const changed=JSON.stringify(old.config||{})!==JSON.stringify(nv.config)||old.fp!==nv.fp;confSet(nv);
+  if(j.ok&&j.v8){const old=confGet();const nv={config:j.config||{},fp:j.fp,at:Date.now(),photos:old.photos||[]};const changed=JSON.stringify(old.config||{})!==JSON.stringify(nv.config)||old.fp!==nv.fp;confSet(nv);
    if(Array.isArray(j.dest))lss('unipharma_dest',j.dest);
    if(STANDALONE&&ADM&&isAdmin()&&localStorage.getItem('unipharma_admfp')!==j.fp){adminOff();toast('Le code administrateur a changé : saisissez le nouveau code',1)}
+   if(j.v9){const C=confGet();const op=JSON.stringify(C.photos||[]);confSet(Object.assign({},C,{photos:j.photos||[]}));if(op!==JSON.stringify(j.photos||[])&&!stack.length)render();syncPhotos()}
    if(changed&&!stack.length)render()}
   else if(j.v8&&j.error==='code'){try{localStorage.removeItem('unipharma_akey')}catch(e){}
    const k=await LOCK.ask({title:'Nouveau code d’accès',sub:'Le code d’accès UNI PHARMA a été modifié par l’administrateur. Saisissez le nouveau code (réseau nécessaire).',kind:'code',check:v=>ACCESS.check(v)});
@@ -416,6 +424,7 @@ async function submitWeek(k,mailTo){
  toast('Envoi du rapport…');flushOutbox();
 }
 function subStatus(k){const ob=outbox(),sm=sentMap();if(ob[k])return{t:'En attente d’envoi (partira dès qu’il y aura du réseau)',c:'m'};if(sm[k])return{t:'Soumis le '+fd(sm[k].at.slice(0,10))+' à '+sm[k].at.slice(11,16)+(sm[k].nc?' (réception non confirmée)':'')+(sm[k].to?' · e-mail envoyé à '+String(sm[k].to).split(',').join(', '):'')+(sm[k].mailErr?' · e-mail non envoyé':'')+(lsg('unipharma_lastbk','')?' · données sauvegardées en ligne le '+fd(lsg('unipharma_lastbk','').slice(0,10))+' à '+lsg('unipharma_lastbk','').slice(11,16):''),c:'b'};return null}
+setTimeout(()=>photosLoad().then(()=>{if(!stack.length&&Object.keys(PMEM).length)render()}),0);
 if(STANDALONE){window.addEventListener('online',()=>{flushOutbox();syncConfig(true)});setTimeout(flushOutbox,3000);setTimeout(()=>syncConfig(true),1200);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncConfig()})}
 function todo(){
  const t=today(),V=all('vis'),out=[];
@@ -468,6 +477,7 @@ function vHome(){
  <div class="qa">
   <button class="main" data-new="vis">${svg('vis')}Visite</button><button data-new="cde">${svg('cde')}Commande</button><button data-new="ech">${svg('ech')}Échantillons</button>
   <button data-new="act">${svg('act')}Activité</button><button data-new="pln">${svg('pln')}Planifier</button><button data-new="sem">${svg('sem')}Ma semaine</button></div>
+ <button class="btn w" id="goGal" style="margin-top:10px">📷 Galerie des produits${phIdx().length?' ('+phIdx().length+' photos)':''}</button>
  <div class="sec">À faire (${TODO.length})</div><div class="card">${TODO.length?TODO.slice(0,12).map((x,i)=>itemHTML(x,i,'todo')).join(''):'<div class="empty">Rien d’urgent. Les suivis et opportunités apparaîtront ici.</div>'}</div>
  ${(()=>{const L5=['vis','cde','ech','mat','act','pln','sui','pla','sem'].flatMap(t=>all(t).map(r=>({t,r}))).filter(x=>x.r.u).sort((a,b)=>b.r.u-a.r.u).slice(0,5);return L5.length?`<div class="sec">Mes dernières saisies</div><div class="list">${L5.map(({t,r})=>{const [a,b]=label(t,r);return `<button class="li" data-ed="${esc(r.id)}" data-et="${t}"><span class="tag">${esc(SHORT[t]||TYPES[t].one)}</span><b>${esc(a)}</b><small>${esc(b)}</small><span class="mod">✎ Modifier</span></button>`}).join('')}</div>`:''})()}
  <div class="sec">Alertes (${al.length})</div><div class="card">${al.length?al.slice(0,10).map((x,i)=>itemHTML(x,i,'al')).join(''):'<div class="empty">Aucune alerte.</div>'}</div>`;
@@ -488,17 +498,94 @@ function label(t,r){
  if(t==='str')return[r.nom,[r.cat,r.comm,r.prov].filter(Boolean).join(' · '),''];
  if(t==='prd')return[r.nom,[r.dci,r.dosage,r.pu?bif(num(r.pu)):''].filter(Boolean).join(' · '),r.statut||''];
 }
+
+/* ============ Galerie des photos des produits (publiée par l'administrateur, gardée hors ligne) ============ */
+const PMEM={};let PDB_=null;
+function pdb(){if(PDB_)return PDB_;PDB_=new Promise((ok,ko)=>{try{const r=indexedDB.open('unipharma_photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}});return PDB_}
+async function pdbDo(mode,fn){const db=await pdb();return new Promise((ok,ko)=>{const tx=db.transaction('p',mode);const st=tx.objectStore('p');const r=fn(st);tx.oncomplete=()=>ok(r&&r.result);tx.onerror=()=>ko(tx.error)})}
+async function photosLoad(){try{const db=await pdb();await new Promise(ok=>{const tx=db.transaction('p','readonly');const c=tx.objectStore('p').openCursor();c.onsuccess=()=>{const k=c.result;if(k){PMEM[k.key]=k.value;k.continue()}else ok()};c.onerror=()=>ok()})}catch(e){}}
+const nrm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function phIdx(){return (confGet().photos||[]).slice().sort((a,b)=>a.nom.localeCompare(b.nom)||(a.o||0)-(b.o||0))}
+function phFor(nom){const n=nrm(nom);if(!n)return [];return phIdx().filter(p=>{const m=nrm(p.nom);return m&&(m===n||n.startsWith(m+' ')||m.startsWith(n+' '))})}
+let phSync=false;
+async function syncPhotos(){if(phSync||!STANDALONE||!SUB.url)return;phSync=true;let ch=false;
+ try{const idx=phIdx(),ids=new Set(idx.map(p=>p.id));
+  for(const id of Object.keys(PMEM))if(!ids.has(id)){delete PMEM[id];ch=true;try{await pdbDo('readwrite',st=>st.delete(id))}catch(e){}}
+  for(const p of idx){if(PMEM[p.id])continue;
+   const r=await fetch(SUB.url+'?action=photo&id='+encodeURIComponent(p.id)+'&t='+encodeURIComponent(tok()),{cache:'no-store'});const j=await r.json();
+   if(j.ok&&j.data){PMEM[p.id]=j.data;ch=true;try{await pdbDo('readwrite',st=>st.put(j.data,p.id))}catch(e){}}}}
+ catch(e){}phSync=false;if(ch&&!stack.length&&(tab==='reg'||tab==='home'))render()}
+function phThumb(p,cls){const d=PMEM[p.id];return d?`<img class="${cls||'pt'}" src="${d}" alt="${esc(p.nom)}" loading="lazy">`:`<span class="${cls||'pt'} ph0">…</span>`}
+function vGal(){
+ const A=isAdmin()&&STANDALONE&&SUBOK();const idx=phIdx();const qq=nrm(q);
+ const grp={};for(const p of idx){if(qq&&!nrm(p.nom+' '+p.leg).includes(qq))continue;(grp[p.nom]=grp[p.nom]||[]).push(p)}
+ const names=Object.keys(grp);const miss=idx.filter(p=>!PMEM[p.id]).length;
+ return `<details class="aide" style="margin-top:12px"><summary>À quoi sert la « Galerie » ?</summary><p>Photos des produits publiées par l’administrateur pour tous les délégués : touchez une photo pour l’afficher en plein écran et la montrer au professionnel de santé pendant la visite. Les photos sont gardées sur le téléphone et restent visibles sans réseau.</p></details>
+ <input class="search" id="q" type="search" placeholder="Rechercher un produit…" value="${esc(q)}">
+ ${A?`<button class="btn p w" id="phAdd" style="margin-bottom:12px">+ Ajouter des photos</button>`:''}
+ ${miss?`<p class="note">${miss} photo(s) en cours de téléchargement… (réseau nécessaire)</p>`:''}
+ ${names.length?names.map(n=>`<div class="sec">${esc(n)} <small style="font-weight:400;color:var(--mut)">· ${grp[n].length}</small></div><div class="pg">${grp[n].map(p=>`<button class="pgi" data-pv="${esc(p.id)}">${phThumb(p,'pgimg')}${p.leg?`<span>${esc(p.leg)}</span>`:''}</button>`).join('')}</div>`).join('')
+  :`<div class="empty">${idx.length?'Aucune photo pour cette recherche.':STANDALONE?'Aucune photo publiée pour le moment.'+(A?' Touchez « + Ajouter des photos ».':' L’administrateur les ajoutera.'):'La galerie est disponible dans l’application installée sur le téléphone.'}</div>`}`;
+}
+function viewPhotos(list,i){
+ list=list.filter(p=>PMEM[p.id]);if(!list.length){toast('Photo pas encore téléchargée : réessayez avec du réseau',1);return}i=Math.max(0,Math.min(i||0,list.length-1));
+ const A=isAdmin()&&STANDALONE&&SUBOK();
+ const w=document.createElement('div');w.className='pv';$('#sheets').appendChild(w);stack.push(w);document.body.style.overflow='hidden';
+ const draw=()=>{const p=list[i];w.innerHTML=`<div class="pvt"><div><b>${esc(p.nom)}</b>${p.leg?`<small>${esc(p.leg)}</small>`:''}</div><button data-x aria-label="Fermer">✕</button></div>
+  <div class="pvi"><img src="${PMEM[p.id]}" alt="${esc(p.nom)}"></div>
+  <div class="pvb">${list.length>1?`<button data-m="-1" aria-label="Précédente">‹</button><span>${i+1} / ${list.length}</span><button data-m="1" aria-label="Suivante">›</button>`:'<span></span>'}${A?`<button class="pve" data-e>Modifier</button>`:''}</div>`;
+  w.querySelector('[data-x]').onclick=()=>closeTop();
+  w.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{i=(i+ +b.dataset.m+list.length)%list.length;draw()});
+  const e=w.querySelector('[data-e]');if(e)e.onclick=()=>{closeTop();phEdit(p)}};
+ let x0=null;w.addEventListener('touchstart',e=>{x0=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
+ w.addEventListener('touchend',e=>{if(x0==null||list.length<2)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>60){i=(i+(dx<0?1:-1)+list.length)%list.length;draw()}x0=null});
+ draw();
+}
+function shrink(file,max){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const r=Math.min(1,max/Math.max(w,h));w=Math.round(w*r);h=Math.round(h*r);
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);URL.revokeObjectURL(u);let q=.82,d=c.toDataURL('image/jpeg',q);while(d.length>700000&&q>.45){q-=.1;d=c.toDataURL('image/jpeg',q)}ok(d)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('image'))};im.src=u})}
+async function phPost(body){const key=await getAdmKey();if(!key)return null;
+ try{const r=await fetch(SUB.url,{method:'POST',body:JSON.stringify(Object.assign({k:key},body))});const j=await r.json();if(!j.ok){toast(j.error==='code'?'Le script du Google Sheets n’est pas encore à jour (version 9)':j.error||'Refusé',1);return null}
+  if(Array.isArray(j.photos)){const C=confGet();confSet(Object.assign({},C,{photos:j.photos}))}return j}
+ catch(e){toast('Envoi impossible : réseau ou script du Google Sheets non à jour (version 9)',1);return null}}
+function phForm(p){
+ const wrap=document.createElement('div');wrap.className='sheet';$('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';
+ const prods=[...new Set(all('prd').map(r=>r.nom).concat(phIdx().map(x=>x.nom)))].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+ wrap.innerHTML=`<div class="pn" role="dialog" aria-modal="true"><div class="hd"><h3>${p?'Modifier la photo':'Ajouter des photos'}</h3><button type="button" data-x aria-label="Fermer">✕</button></div><div class="bd">
+  ${p&&PMEM[p.id]?`<img src="${PMEM[p.id]}" alt="" style="width:100%;max-height:240px;object-fit:contain;background:#fff;border-radius:12px;margin-bottom:12px">`:''}
+  <div class="f"><label for="phn">Produit <em>*</em></label><input id="phn" list="phl" autocomplete="off" placeholder="Nom du produit (comme dans « Produits »)" value="${esc(p?p.nom:'')}"><datalist id="phl">${prods.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+  <div class="f"><label for="phg">Légende (facultatif)</label><input id="phg" autocomplete="off" placeholder="Ex. : boîte de 30 comprimés, notice, présentoir…" value="${esc(p?p.leg:'')}"></div>
+  ${p?'':`<div class="f"><label for="phf">Photos <em>*</em></label><input id="phf" type="file" accept="image/*" multiple><p class="note">Prenez une photo ou choisissez-en plusieurs dans la galerie du téléphone. Elles sont réduites automatiquement avant l’envoi.</p></div>`}
+  <p class="note" id="phs"></p>
+  <button class="btn p w" id="phok" type="button">${p?'Enregistrer':'Publier pour tous les délégués'}</button>
+  ${p?`<button class="btn w" id="phdel" type="button" style="margin-top:10px;color:var(--bad)">Supprimer cette photo</button>`:''}
+ </div></div>`;
+ const st=wrap.querySelector('#phs');wrap.querySelector('[data-x]').onclick=()=>closeTop();
+ wrap.querySelector('#phok').onclick=async e=>{const b=e.target;const nom=wrap.querySelector('#phn').value.trim(),leg=wrap.querySelector('#phg').value.trim();
+  if(!nom){st.textContent='Indiquez le produit.';return}
+  if(p){b.disabled=true;const j=await phPost({action:'editPhoto',id:p.id,nom,leg});b.disabled=false;if(j){closeTop();toast('Photo modifiée');render()}return}
+  const fs=[...(wrap.querySelector('#phf').files||[])];if(!fs.length){st.textContent='Choisissez au moins une photo.';return}
+  b.disabled=true;let n=0;
+  for(const f of fs){st.textContent='Envoi '+(n+1)+' / '+fs.length+'…';let d;try{d=await shrink(f,1600)}catch(x){toast('Image illisible : '+f.name,1);continue}
+   const id='ph'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const j=await phPost({action:'addPhoto',id,nom,leg,data:d,o:Date.now()});
+   if(!j)break;PMEM[id]=d;try{await pdbDo('readwrite',s=>s.put(d,id))}catch(x){}n++}
+  b.disabled=false;if(n){closeTop();toast(n+' photo(s) publiée(s) : tous les téléphones les recevront à leur prochaine ouverture avec réseau');render()}else st.textContent=''};
+ const del=wrap.querySelector('#phdel');if(del)del.onclick=async()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Confirmer la suppression pour tous';return}
+  del.disabled=true;const j=await phPost({action:'delPhoto',id:p.id});if(j){delete PMEM[p.id];try{await pdbDo('readwrite',s=>s.delete(p.id))}catch(x){}closeTop();toast('Photo supprimée');render()}else del.disabled=false};
+}
+function phEdit(p){phForm(p)}
 function vReg(){
  $('#hTitle').textContent='Registres';$('#hSub').textContent='Toutes les saisies';
- const tt=Object.keys(TYPES);const k=TYPES[regT].k;
+ const galChip=`<button class="chip ${regT==='gal'?'on':''}" data-rt="gal">📷 Galerie <small>${phIdx().length}</small></button>`;
+ const tt=Object.keys(TYPES);
+ if(regT==='gal')return `<div class="chips">${galChip}${tt.map(t=>`<button class="chip" data-rt="${t}">${TYPES[t].n} <small>${all(t).length}</small></button>`).join('')}</div>${vGal()}`;const k=TYPES[regT].k;
  let rs=all(regT).sort((a,b)=>String(b[k]||b.wk||'').localeCompare(String(a[k]||a.wk||''))||(b.u||0)-(a.u||0));
  if(['pro','str','prd'].includes(regT))rs.sort((a,b)=>a.nom.localeCompare(b.nom));
  const qq=q.trim().toLowerCase();if(qq)rs=rs.filter(r=>JSON.stringify(r).toLowerCase().includes(qq));
- return `<div class="chips">${tt.map(t=>`<button class="chip ${t===regT?'on':''}" data-rt="${t}">${TYPES[t].n} <small>${all(t).length}</small></button>`).join('')}</div>
+ return `<div class="chips">${galChip}${tt.map(t=>`<button class="chip ${t===regT?'on':''}" data-rt="${t}">${TYPES[t].n} <small>${all(t).length}</small></button>`).join('')}</div>
  ${AIDE[regT]?`<details class="aide" style="margin-top:12px"><summary>À quoi sert « ${esc(TYPES[regT].n)} » ?</summary><p>${esc(AIDE[regT])}</p></details>`:''}
  <input class="search" id="q" type="search" placeholder="Rechercher dans ${esc(TYPES[regT].n.toLowerCase())}…" value="${esc(q)}">
  <button class="btn w" data-new="${regT}" style="margin-bottom:12px">+ ${esc(TYPES[regT].one)}</button>
- <div class="list" id="rl">${rs.length?rs.slice(0,300).map(r=>{const [a,b,tg]=label(regT,r);return `<button class="li" data-ed="${esc(r.id)}">${tg?`<span class="tag">${esc(tg)}</span>`:''}<b>${esc(a)}</b><small>${esc(b)}</small><span class="mod">✎ Modifier${r.hist&&r.hist.length?' · corrigé '+r.hist.length+' fois':''}</span></button>`}).join(''):'<div class="empty">Aucune saisie.</div>'}</div>`;
+ <div class="list" id="rl">${rs.length?rs.slice(0,300).map(r=>{const [a,b,tg]=label(regT,r);const ph=regT==='prd'?phFor(r.nom):[];return `<button class="li${ph.length?' lip':''}" data-ed="${esc(r.id)}">${ph.length?`<span class="pth" data-pp="${esc(r.nom)}">${phThumb(ph[0])}${ph.length>1?`<i>${ph.length}</i>`:''}</span>`:''}${tg?`<span class="tag">${esc(tg)}</span>`:''}<b>${esc(a)}</b><small>${esc(b)}</small><span class="mod">✎ Modifier${r.hist&&r.hist.length?' · corrigé '+r.hist.length+' fois':''}</span></button>`}).join(''):'<div class="empty">Aucune saisie.</div>'}</div>`;
 }
 function kpi(lbl,val,ob,sub){let bar='';if(ob){const r=val/ob;const p=Math.min(100,r*100);bar=`<div class="track"><i class="${r>=1?'g':r>=.8?'y':'r'}" style="width:${p}%"></i></div><small>${pct(val,ob)} de ${fmt(ob)}</small>`}return `<div class="kpi"><span>${esc(lbl)}</span><b>${esc(typeof val==='number'?fmt(val):val)}</b>${bar}${sub?`<small>${esc(sub)}</small>`:''}</div>`}
 let REP=null;
@@ -869,6 +956,10 @@ function bindView(){
  v.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>openForm(b.dataset.new));
  v.querySelectorAll('[data-todo]').forEach(b=>b.onclick=()=>TODO[b.dataset.todo].act.fn());
  v.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{regT=b.dataset.rt;q='';render()});
+ v.querySelectorAll('[data-pp]').forEach(b=>b.onclick=e=>{e.stopPropagation();viewPhotos(phFor(b.dataset.pp),0)});
+ v.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const all_=[];document.querySelectorAll('[data-pv]').forEach(x=>{const p=phIdx().find(y=>y.id===x.dataset.pv);if(p)all_.push(p)});viewPhotos(all_,all_.findIndex(p=>p.id===b.dataset.pv))});
+ const gg=$('#goGal');if(gg)gg.onclick=()=>{regT='gal';q='';tab='reg';window.scrollTo(0,0);render()};
+ const pa=$('#phAdd');if(pa)pa.onclick=()=>phForm();
  v.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>openForm(b.dataset.et||regT,b.dataset.ed));
  const qi=$('#q');if(qi)qi.oninput=()=>{q=qi.value;const pos=qi.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)};
  v.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{perT=b.dataset.pt;perK=pkey(perT,today());render()});
@@ -1248,7 +1339,7 @@ async function shx(t){const b=await crypto.subtle.digest('SHA-256',new TextEncod
 const ACCESS=window.ACCESS={
  async check(v){v=String(v||'').trim();if(!v)return false;const k=await shx('unipharma-access|'+v);const url=(SD0&&SD0.submit&&SD0.submit.url)||'';
   try{const r=await fetch(url+'?action=config&t='+encodeURIComponent(k)+'&_='+Date.now(),{cache:'no-store'});const j=await r.json();
-   if(j.ok&&j.v8){ls.set('unipharma_conf',JSON.stringify({config:j.config||{},fp:j.fp,at:Date.now()}));if(Array.isArray(j.dest))ls.set('unipharma_dest',JSON.stringify(j.dest));return k}
+   if(j.ok&&j.v8){ls.set('unipharma_conf',JSON.stringify({config:j.config||{},fp:j.fp,at:Date.now(),photos:j.photos||[]}));if(Array.isArray(j.dest))ls.set('unipharma_dest',JSON.stringify(j.dest));return k}
    if(j.v8&&j.ok===false&&j.error==='code')return false;
    throw 0}
   catch(e){/* pas de réseau (ou script pas encore à jour) : code d'origine accepté hors ligne, revérifié dès le retour du réseau */
