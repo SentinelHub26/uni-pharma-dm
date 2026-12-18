@@ -432,7 +432,7 @@ const myRole=()=>{const d=confGet().dl;return d&&d.role||''};
 const isRev=()=>STANDALONE&&SUBOK()&&(myRole()==='Superviseur'||myRole()==='Directeur');
 function myStat(k){return (confGet().statuts||[]).find(x=>x.s===k)||null}
 const stCls=st=>st===STV.app?'ok':st===STV.val?'b':st===STV.ren?'h':'m';
-function stBadge(st){return st?`<span class="stb ${stCls(st)}">${esc(st)}</span>`:''}
+function stBadge(st){return st?`<span class="stb ${st==='Sans statut'?'':stCls(st)}" ${st==='Sans statut'?'style="background:var(--s2);color:var(--mut)"':''}>${esc(st)}</span>`:''}
 function stDetail(v){return [v['Validé par']?'Superviseur : '+v['Validé par']+(v['Validé le']?' le '+fd(String(v['Validé le']).slice(0,10)):'')+(v['Commentaire superviseur']?' – « '+v['Commentaire superviseur']+' »':''):'',
  v['Approuvé par']?'Direction : '+v['Approuvé par']+(v['Approuvé le']?' le '+fd(String(v['Approuvé le']).slice(0,10)):'')+(v['Commentaire direction']?' – « '+v['Commentaire direction']+' »':''):''].filter(Boolean)}
 async function decide(row,decision,com){
@@ -684,7 +684,8 @@ function vReg(){
 function kpi(lbl,val,ob,sub){let bar='';if(ob){const r=val/ob;const p=Math.min(100,r*100);bar=`<div class="track"><i class="${r>=1?'g':r>=.8?'y':'r'}" style="width:${p}%"></i></div><small>${pct(val,ob)} de ${fmt(ob)}</small>`}return `<div class="kpi"><span>${esc(lbl)}</span><b>${esc(typeof val==='number'?fmt(val):val)}</b>${bar}${sub?`<small>${esc(sub)}</small>`:''}</div>`}
 let REP=null;
 /* ============ Rapports reçus des délégués (administrateur) ============ */
-let recvMode=false,recvSel=[],RECV=null,recvLoading=false;
+let recvMode=false,recvSel=[],RECV=null,recvLoading=false,recvSt='';
+const stOf=r=>r['Statut']||'Sans statut';
 const sel1=()=>recvSel.length===1?recvSel[0]:'';const selOK=d=>!recvSel.length||recvSel.includes(d);
 const grpLabel=()=>recvSel.length===1?recvSel[0]:recvSel.length>1?recvSel.length+' délégués : '+recvSel.join(', '):'Équipe (tous les délégués)';
 const grpFile=()=>recvSel.length===1?recvSel[0]:recvSel.length>1?recvSel.length+' delegues':'equipe';
@@ -705,11 +706,12 @@ function recvData(){
  const R0=RECV||lsg('unipharma_recv',null);if(!R0)return null;RECV=R0;
  const dels=[...new Set(R0.soumissions.map(r=>String(r['Délégué']||'')))].filter(Boolean).sort();
  const inP=r=>r['Du']&&inRecvP(r['Du']);
- const rows=R0.soumissions.filter(r=>inP(r)&&selOK(r['Délégué'])).sort((a,b)=>String(a['Semaine']).localeCompare(String(b['Semaine'])));
+ const all0=R0.soumissions.filter(r=>inP(r)&&selOK(r['Délégué']));const stc={};all0.forEach(r=>{const k=stOf(r);stc[k]=(stc[k]||0)+1});
+ const rows=all0.filter(r=>!recvSt||stOf(r)===recvSt).sort((a,b)=>String(a['Semaine']).localeCompare(String(b['Semaine'])));
  const S=k=>rows.reduce((a,r)=>a+num(r[k]),0);
  const vis=(R0.visites||[]).filter(v=>v.s&&/^\d{4}-S\d\d$/.test(v.s)&&inRecvP(wkFromId(v.s).mon)&&selOK(v.d));
  const top=f=>{const m={};for(const v of vis){const x=v[f];if(x&&!/^Aucun/.test(x))m[x]=(m[x]||0)+1}return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,6)};
- return{R0,dels,rows,S,nvis:vis.length,objs:top('obj'),bes:top('bes')};
+ return{R0,dels,rows,stc,n0:all0.length,S,nvis:vis.length,objs:top('obj'),bes:top('bes')};
 }
 const OBJP=[['Visites','Obj. visites'],['Présentations','Obj. présentations'],['Nouveaux prescripteurs','Obj. nouveaux prescripteurs'],['Nouvelles structures','Obj. nouvelles structures'],['Commandes','Obj. commandes'],['Valeur commandes (BIF)','Obj. valeur commandes (BIF)'],['Activités collectives','Obj. activités collectives']];
 const AUTRES=['Professionnels sensibilisés','Structures visitées','Prescripteurs fidélisés','Opportunités','Valeur livrée (BIF)','Échantillons distribués','Participants','Jours travaillés','Transport engagé (BIF)','Remboursé (BIF)'];
@@ -722,14 +724,17 @@ function vRecv(){
  h+=`<div class="row">${['',...D.dels].map(d=>`<button class="chip ${(d?recvSel.includes(d):!recvSel.length)?'on':''}" data-rd="${esc(d)}" aria-pressed="${d?recvSel.includes(d):!recvSel.length}">${d?(recvSel.includes(d)?'✓ ':'')+esc(d):'Tous les délégués'}</button>`).join('')}</div><p class="note" style="margin:6px 2px 0">Touchez un ou plusieurs délégués pour les sélectionner ; « Tous » efface la sélection.</p>
  <div class="chips" style="margin-top:8px">${[['int','Intervalle de dates']].concat(PT).map(([k,n])=>`<button class="chip ${k===perT?'on':''}" data-pt="${k}">${n}</button>`).join('')}</div>
  ${perT==='int'?`<div class="g2" style="margin-top:12px"><div class="f"><label for="rf">Du</label><input type="date" id="rf" value="${esc(recvFrom)}"></div><div class="f"><label for="rt">Au</label><input type="date" id="rt" value="${esc(recvTo)}"></div></div><p class="note" style="margin-top:-4px">${esc(l1)}</p>`:`<div class="per"><button class="arr" data-pm="-1" aria-label="Période précédente">‹</button><div class="lb"><b>${esc(l1)}</b><span>${esc(l2)}</span></div><button class="arr" data-pm="1" aria-label="Période suivante">›</button></div>`}
- <h2 class="find">${D.rows.length} rapport(s) reçu(s) · ${new Set(D.rows.map(r=>r['Délégué'])).size} délégué(s)${D.S('Obj. visites')?' · visites à '+pct(D.S('Visites'),D.S('Obj. visites')):''}</h2>
+ <div class="sec" style="margin-top:14px">Statut de traitement</div><div class="chips">${[['','Tous',D.n0]].concat([STV.att,STV.val,STV.app,STV.ren,'Sans statut'].map(k=>[k,k==='Sans statut'?'Sans statut (avant circuit)':k,D.stc[k]||0])).filter(([k,,n])=>!k||n||recvSt===k).map(([k,l,n])=>`<button class="chip ${recvSt===k?'on':''}" data-rst="${esc(k)}">${k?`<i class="dot ${stCls(k)}" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:${k===STV.app?'var(--pk)':k===STV.val?'#8fd3ff':k===STV.ren?'var(--bad)':k===STV.att?'var(--wa)':'var(--mut)'}"></i>`:''}${esc(l)} <small>${n}</small></button>`).join('')}</div>
+ <h2 class="find">${recvSt?esc(recvSt)+' · ':''}${D.rows.length} rapport(s) reçu(s) · ${new Set(D.rows.map(r=>r['Délégué'])).size} délégué(s)${D.S('Obj. visites')?' · visites à '+pct(D.S('Visites'),D.S('Obj. visites')):''}</h2>
  <div class="row" style="margin-bottom:14px"><button class="btn p" id="pdfc">Rapport PDF ${sel1()?'du délégué':recvSel.length?'des délégués sélectionnés':'de l’équipe'}</button><button class="btn g" id="xlsc">Excel des saisies brutes</button></div>`;
- if(!D.rows.length)return h+'<div class="card note">Aucun rapport reçu pour cette période.</div>';
+ if(!D.rows.length)return h+'<div class="card note">Aucun rapport '+(recvSt?'« '+esc(recvSt)+' » ':'reçu ')+'pour cette période.</div>';
+ {const G={};D.rows.forEach(r=>(G[stOf(r)]=G[stOf(r)]||[]).push(r));
+  h+=`<div class="sec">Rapports par statut</div>${[STV.att,STV.val,STV.ren,STV.app,'Sans statut'].filter(k=>G[k]).map(k=>`<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">${stBadge(k)}<b>${G[k].length}</b></div>${G[k].map(r=>`<div class="item"><div class="tx"><b>${esc(r['Délégué'])} · ${esc(r['Semaine'])}</b><small>Visites ${num(r['Visites'])} / ${num(r['Obj. visites'])} · soumis le ${esc(fd(String(r['Soumis le']||r['Reçu le']).slice(0,10)))}</small>${stDetail(r).map(x=>`<small>${esc(x)}</small>`).join('')}</div></div>`).join('')}</div>`).join('')}`}
  h+=`<div class="sec">Objectifs et réalisations · ${esc(grpLabel())}</div><div class="kpis">${OBJP.map(([a,b])=>kpi(a,D.S(a),D.S(b))).join('')}</div>
  <div class="sec">Activité, commandes et transport</div><div class="kpis">${AUTRES.map(a=>kpi(a,D.S(a))).join('')}</div>`;
  if(!sel1()){const per={};for(const r of D.rows)(per[r['Délégué']]=per[r['Délégué']]||[]).push(r);
   h+=`<div class="sec">Par délégué</div><div class="card"><div class="scroll"><table><thead><tr><th>Délégué</th><th class="n">Rapports</th><th class="n">Visites</th><th class="n">Taux</th><th class="n">Commandes (BIF)</th><th class="n">Transport</th></tr></thead><tbody>${Object.entries(per).map(([d,rs])=>{const s=k=>rs.reduce((a,r)=>a+num(r[k]),0);return `<tr><td><button class="chip" data-rd="${esc(d)}" style="min-height:34px;padding:6px 10px">${esc(d)}</button></td><td class="n">${rs.length}</td><td class="n">${s('Visites')} / ${fmt(s('Obj. visites'))}</td><td class="n">${pct(s('Visites'),s('Obj. visites'))}</td><td class="n">${fmt(s('Valeur commandes (BIF)'))}</td><td class="n">${fmt(s('Transport engagé (BIF)'))}</td></tr>`}).join('')}</tbody></table></div></div>`}
- else h+=`<div class="sec">Par semaine</div><div class="card"><div class="scroll"><table><thead><tr><th>Semaine</th><th class="n">Visites</th><th class="n">Taux</th><th class="n">Commandes (BIF)</th><th>Reçu le</th></tr></thead><tbody>${D.rows.map(r=>`<tr><td>${esc(r['Semaine'])}</td><td class="n">${num(r['Visites'])} / ${num(r['Obj. visites'])}</td><td class="n">${pct(num(r['Visites']),num(r['Obj. visites']))}</td><td class="n">${fmt(num(r['Valeur commandes (BIF)']))}</td><td>${esc(fd(String(r['Reçu le']).slice(0,10)))}</td></tr>`).join('')}</tbody></table></div></div>`;
+ else h+=`<div class="sec">Par semaine</div><div class="card"><div class="scroll"><table><thead><tr><th>Semaine</th><th class="n">Visites</th><th class="n">Taux</th><th class="n">Commandes (BIF)</th><th>Reçu le</th><th>Statut</th></tr></thead><tbody>${D.rows.map(r=>`<tr><td>${esc(r['Semaine'])}</td><td class="n">${num(r['Visites'])} / ${num(r['Obj. visites'])}</td><td class="n">${pct(num(r['Visites']),num(r['Obj. visites']))}</td><td class="n">${fmt(num(r['Valeur commandes (BIF)']))}</td><td>${esc(fd(String(r['Reçu le']).slice(0,10)))}</td><td>${stBadge(stOf(r))}</td></tr>`).join('')}</tbody></table></div></div>`;
  if(perT==='sem'&&!sel1())h+=`<div class="sec">Soumissions de la semaine</div><div class="card">${D.dels.filter(selOK).map(d=>{const r=D.rows.find(x=>x['Délégué']===d);return `<div class="item"><i class="dot ${r?'b':'h'}"></i><div class="tx"><b>${esc(d)}</b><small>${r?'Soumis le '+esc(fd(String(r['Reçu le']).slice(0,10)))+' à '+esc(String(r['Reçu le']).slice(11,16)):'Non soumis'}</small>${r?stDetail(r).map(x=>`<small>${esc(x)}</small>`).join(''):''}</div>${r?stBadge(r['Statut']):''}</div>`}).join('')}</div>`;
  h+=`<div class="sec">Objections les plus fréquentes</div><div class="card bars">${D.objs.length?D.objs.map(([n,c])=>`<div class="br"><div><b>${esc(n)}</b><span>${c}</span></div><div class="track"><i style="width:${c/D.objs[0][1]*100}%"></i></div><div class="resp">→ ${esc(objRep(n))}</div></div>`).join(''):'<div class="empty">Aucune objection codée.</div>'}</div>
  <div class="sec">Besoins exprimés</div><div class="card bars">${D.bes.length?D.bes.map(([n,c])=>`<div class="br"><div><b>${esc(n)}</b><span>${c}</span></div><div class="track"><i style="width:${c/D.bes[0][1]*100}%"></i></div><div class="resp">→ ${esc(besRep(n))}</div></div>`).join(''):'<div class="empty">Aucun besoin codé.</div>'}</div>`;
@@ -1071,6 +1076,7 @@ function bindView(){
  const pr2=$('#pdfr');if(pr2)pr2.onclick=async()=>{toast('Préparation du PDF…');const b=await pdfWeekRaw(perK,{raw:true});if(b)await saveFile('Donnees brutes '+perK+' '+(cfg().delegue&&!/à renseigner/.test(cfg().delegue)?cfg().delegue:'')+'.pdf',b,'PDF des données brutes enregistré')};
  v.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{recvMode=b.dataset.rv==='1';render();if(recvMode&&!recvData())loadRecv()});
  if(recvMode&&canRecv())bindDecide(v);
+ v.querySelectorAll('[data-rst]').forEach(b=>b.onclick=()=>{recvSt=b.dataset.rst;render()});
  v.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{const d=b.dataset.rd;if(!d)recvSel=[];else if(recvSel.includes(d))recvSel=recvSel.filter(x=>x!==d);else recvSel=[...recvSel,d];render()});
  const rl=$('#rld');if(rl)rl.onclick=()=>loadRecv();
  const rf=$('#rf'),rt=$('#rt');if(rf)rf.onchange=()=>{if(rf.value){recvFrom=rf.value;if(recvTo<recvFrom)recvTo=recvFrom;render()}};if(rt)rt.onchange=()=>{if(rt.value){recvTo=rt.value;if(recvTo<recvFrom)recvFrom=recvTo;render()}};
