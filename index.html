@@ -467,7 +467,7 @@ async function logout(btn){
 let confAt=0;
 async function syncConfig(force){if(!STANDALONE||!SUB.url)return;if(!force&&Date.now()-confAt<300000)return;confAt=Date.now();const key=tok();if(!key)return;
  try{const r=await fetch(SUB.url+'?action=config&t='+encodeURIComponent(key)+'&d='+encodeURIComponent(cfg().delegue||'')+'&_='+Date.now(),{cache:'no-store'});const j=await r.json();
-  if(j.ok&&j.v8){const old=confGet();const nv={config:j.config||{},fp:j.fp,at:Date.now(),photos:old.photos||[],dl:j.v11?(j.dl||null):(old.dl||null),statuts:j.v12?(j.statuts||[]):(old.statuts||[])};const changed=JSON.stringify(old.config||{})!==JSON.stringify(nv.config)||old.fp!==nv.fp||JSON.stringify(old.dl||null)!==JSON.stringify(nv.dl)||JSON.stringify(old.statuts||[])!==JSON.stringify(nv.statuts);confSet(nv);
+  if(j.ok&&j.v8){const old=confGet();const nv={admin:old.admin,config:j.config||{},fp:j.fp,at:Date.now(),photos:old.photos||[],dl:j.v11?(j.dl||null):(old.dl||null),statuts:j.v12?(j.statuts||[]):(old.statuts||[])};const changed=JSON.stringify(old.config||{})!==JSON.stringify(nv.config)||old.fp!==nv.fp||JSON.stringify(old.dl||null)!==JSON.stringify(nv.dl)||JSON.stringify(old.statuts||[])!==JSON.stringify(nv.statuts);confSet(nv);
    if(Array.isArray(j.dest))lss('unipharma_dest',j.dest);
    if(STANDALONE&&ADM&&isAdmin()&&localStorage.getItem('unipharma_admfp')!==j.fp){adminOff();toast('Le code administrateur a changé : saisissez le nouveau code',1)}
    if(j.v9){const C=confGet();const op=JSON.stringify(C.photos||[]);confSet(Object.assign({},C,{photos:j.photos||[]}));if(op!==JSON.stringify(j.photos||[])&&!stack.length)render();syncPhotos()}
@@ -561,7 +561,7 @@ function vHome(){
  const c=cfg(),w=wk(today()),o=compute('sem',w.id);TODO=todo();const al=alerts();
  const p=o.ob.vis?Math.min(100,o.vis/o.ob.vis*100):0;
  $('#hTitle').textContent=c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:'Rapportage DM';$('#hSub').textContent='UNI PHARMA · '+w.id+(STANDALONE&&ADM&&isAdmin()?' · Admin':'');
- return `${STANDALONE?(()=>{const w=confGet().dl,c0=cfg();return `<div class="who"><span>👤 <b>${esc(w?w.nom:(c0.delegue&&!/à renseigner/.test(c0.delegue)?c0.delegue:'Code commun'))}</b>${w&&w.role&&w.role!=='Délégué'?' · '+esc(w.role):''}${isAdmin()?' · Admin':''}</span><button id="logout">Se déconnecter</button></div>`})():''}${installCard()}${(()=>{const P=phIdx().filter(p=>PMEM[p.id]);return P.length?`<div class="sec" style="display:flex;justify-content:space-between;align-items:center;margin-top:0">📷 Galerie des produits<button class="lnk" id="goGal">Tout voir (${phIdx().length}) ›</button></div>
+ return `${STANDALONE?(()=>{const w=confGet().dl,c0=cfg();return `<div class="who"><span>👤 <b>${esc(w?w.nom:(confGet().admin?'Administrateur':c0.delegue&&!/à renseigner/.test(c0.delegue)?c0.delegue:'Code commun'))}</b>${w&&w.role&&w.role!=='Délégué'?' · '+esc(w.role):''}${isAdmin()?' · Admin':''}</span><button id="logout">Se déconnecter</button></div>`})():''}${installCard()}${(()=>{const P=phIdx().filter(p=>PMEM[p.id]);return P.length?`<div class="sec" style="display:flex;justify-content:space-between;align-items:center;margin-top:0">📷 Galerie des produits<button class="lnk" id="goGal">Tout voir (${phIdx().length}) ›</button></div>
  <div class="pg pgh">${P.map(p=>`<button class="pgi" data-pv="${esc(p.id)}">${phThumb(p,'pgimg')}<span><b>${esc(p.nom)}</b>${p.leg?' · '+esc(p.leg):''}</span></button>`).join('')}</div>`
  :`<button class="btn w" id="goGal" style="margin-top:10px">📷 Galerie des produits${phIdx().length?' ('+phIdx().length+' photos)':''}</button>`})()}
  <section class="hero"><div class="wk">Semaine ${w.w} · ${esc(fd(w.mon))} → ${esc(fd(w.sun))}</div>
@@ -826,7 +826,7 @@ function vSet(){
  const c=cfg();$('#hTitle').textContent='Plus';$('#hSub').textContent='Paramètres et données';
  const A=isAdmin();
  const who=confGet().dl;
- return `${installCard()}${STANDALONE?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px"><div><small style="color:var(--mut)">Connecté sur ce téléphone</small><b style="display:block">${esc(who?who.nom:(c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:'Code d’accès commun'))}</b>${who&&who.role&&who.role!=='Délégué'?`<span class="stb b">${esc(who.role)}</span>`:''}${A?' <span class="stb ok">Admin</span>':''}</div><button class="btn" id="logout" style="background:var(--s2);color:#ffb4aa;white-space:nowrap">Se déconnecter</button></div>`:''}${STANDALONE&&ADM?`<div class="sec">Administration</div><div class="card"${A?' style="background:var(--s2)"':''}>${A?`<p style="margin-top:0"><b>Mode administrateur actif sur ce téléphone.</b></p><p class="note">Vous pouvez modifier les paramètres et objectifs, valider les remboursements, supprimer des saisies, restaurer une sauvegarde, importer un classeur et vider les saisies.</p><p class="note">Les paramètres enregistrés plus bas (forfait, objectifs, budget, péremption, zone) s’appliquent automatiquement à tous les téléphones. Les produits et prix, structures, professionnels et options des menus restent gérés librement par chaque délégué sur son téléphone.</p>
+ return `${installCard()}${STANDALONE?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px"><div><small style="color:var(--mut)">Connecté sur ce téléphone</small><b style="display:block">${esc(who?who.nom:(confGet().admin?'Administrateur':c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:'Code d’accès commun'))}</b>${who&&who.role&&who.role!=='Délégué'?`<span class="stb b">${esc(who.role)}</span>`:''}${A?' <span class="stb ok">Admin</span>':''}</div><button class="btn" id="logout" style="background:var(--s2);color:#ffb4aa;white-space:nowrap">Se déconnecter</button></div>`:''}${STANDALONE&&ADM?`<div class="sec">Administration</div><div class="card"${A?' style="background:var(--s2)"':''}>${A?`<p style="margin-top:0"><b>Mode administrateur actif sur ce téléphone.</b></p><p class="note">Vous pouvez modifier les paramètres et objectifs, valider les remboursements, supprimer des saisies, restaurer une sauvegarde, importer un classeur et vider les saisies.</p><p class="note">Les paramètres enregistrés plus bas (forfait, objectifs, budget, péremption, zone) s’appliquent automatiquement à tous les téléphones. Les produits et prix, structures, professionnels et options des menus restent gérés librement par chaque délégué sur son téléphone.</p>
  <div class="row" style="margin-bottom:10px"><button class="btn p" id="dlman">Codes personnels des délégués</button><button class="btn" id="chgacc">Changer le code d’accès commun</button><button class="btn" id="chgadm">Changer le code administrateur</button></div>
  <div class="row"><button class="btn" id="refx">Exporter le référentiel</button>${SUBOK()?'<button class="btn g" id="bkon">Restaurer une sauvegarde en ligne</button>':''}<button class="btn g" id="admoff">Quitter le mode administrateur</button></div>`:`<p class="note" style="margin-top:0">Les paramètres, objectifs, validations de remboursement, suppressions, restaurations, imports et effacements sont réservés à l’administrateur.</p><button class="btn g" id="admon">Mode administrateur</button>`}</div>`:''}
  <div class="sec">Profil et paramètres</div><div class="card" id="params">
@@ -1466,7 +1466,12 @@ const ACCESS=window.ACCESS={
  async check(v){v=String(v||'').trim();if(!v)return false;const k=await shx('unipharma-access|'+v);const url=(SD0&&SD0.submit&&SD0.submit.url)||'';
   try{const r=await fetch(url+'?action=config&t='+encodeURIComponent(k)+'&_='+Date.now(),{cache:'no-store'});const j=await r.json();
    if(j.ok&&j.v8){ls.set('unipharma_conf',JSON.stringify({config:j.config||{},fp:j.fp,at:Date.now(),photos:j.photos||[],dl:j.dl||null}));if(Array.isArray(j.dest))ls.set('unipharma_dest',JSON.stringify(j.dest));return k}
-   if(j.v8&&j.ok===false&&j.error==='code')return false;
+   if(j.v8&&j.ok===false&&j.error==='code'){
+    /* sinon : code administrateur ? (l'admin ouvre l'application sans compte de délégué) */
+    const ka=await shx('unipharma-admin|'+v);const r2=await fetch(url+'?action=config&t='+encodeURIComponent(ka)+'&_='+Date.now(),{cache:'no-store'});const j2=await r2.json();
+    if(j2.ok&&j2.v8){ls.set('unipharma_conf',JSON.stringify({config:j2.config||{},fp:j2.fp,at:Date.now(),photos:j2.photos||[],dl:null,admin:1}));if(Array.isArray(j2.dest))ls.set('unipharma_dest',JSON.stringify(j2.dest));
+     ls.set('unipharma_admkey',ka);ls.set('unipharma_admfp',j2.fp);return ka}
+    return false}
    throw 0}
   catch(e){/* pas de réseau (ou script pas encore à jour) : code d'origine accepté hors ligne, revérifié dès le retour du réseau */
    if(SD0&&SD0.afp&&(await shx(k+'|fp')).slice(0,16)===SD0.afp)return k;
@@ -1489,7 +1494,7 @@ const PIN=window.PIN={
  const sd=JSON.parse(raw);SD0=sd;
  if(!ST){window.__start(sd);return}
  ls.del(KK);
- if(!ls.get(AKEY)){const k=await LOCK.ask({title:'Code d’accès',sub:'Saisissez votre code personnel (ou le code d’accès) fourni par votre responsable.',kind:'code',check:v=>ACCESS.check(v)});ls.set(AKEY,k)}
+ if(!ls.get(AKEY)){const k=await LOCK.ask({title:'Code d’accès',sub:'Saisissez votre code personnel (ou le code d’accès) fourni par votre responsable. Administrateur : saisissez le code administrateur.',kind:'code',check:v=>ACCESS.check(v)});ls.set(AKEY,k)}
  if(PIN.isSet())await new Promise(r=>{window.__pinFree=r;PIN.ask().then(r)});
  window.__start(sd);
 })();
