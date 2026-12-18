@@ -1270,7 +1270,21 @@ async function pdfWeekRaw(k,opt){opt=opt||{};let SN=opt.raw?1:5;const sn=t=>(SN+
  const detail=(titre,t,rs)=>{head(titre+' ('+rs.length+')');if(!rs.length){tbl(null,[['Aucune saisie pour cette semaine.']]);return}
   let keys=F[t].filter(f=>f[0]!=='#').map(f=>f[0]);keys=keys.filter(x=>rs.some(r=>r[x]!=null&&r[x]!==''));
   const extra=t==='cde'?['Montant (BIF)']:t==='vis'?['Niveau','Orientation','Réaction adaptée recommandée','Échéance suivi']:[];
-  tbl(keys.map(x=>labelOf(t,x)).concat(extra),rs.map(r=>keys.map(x=>{let v=r[x]??'';v=refVal(x,v);if(DATEF.has(x)&&v)return fd(v)+' '+String(v).slice(0,4);return v}).concat(t==='cde'?[num(r.qte)*cdePU(r)]:t==='vis'?(()=>{const cd=orient(r);return[niveau(r)??'',cd,(RULES[cd]||{}).txt||'',fd(echeance(r,cd))]})():[])),t==='vis'?{columnStyles:{[keys.length+2]:{cellWidth:70}}}:{})};
+  const vals=r=>keys.map(x=>{let v=r[x]??'';v=refVal(x,v);if(DATEF.has(x)&&v)return fd(v)+' '+String(v).slice(0,4);return v}).concat(t==='cde'?[num(r.qte)*cdePU(r)]:t==='vis'?(()=>{const cd=orient(r);return[niveau(r)??'',cd,(RULES[cd]||{}).txt||'',fd(echeance(r,cd))]})():[]);
+  const hd=keys.map(x=>labelOf(t,x)).concat(extra);
+  if(hd.length<=7){tbl(hd,rs.map(vals));return}
+  /* fiche par saisie : libellé / valeur sur deux colonnes, lisible même avec beaucoup de champs */
+  const LW=40,VW=(W-2*M-2*LW)/2,LS={fontStyle:'bold',fillColor:GL,textColor:[3,70,32]};
+  rs.forEach((r,i)=>{const v=vals(r),pairs=hd.map((h,j)=>[h,v[j]]).filter(([,x])=>x!==''&&x!=null).map(([h,x])=>[P(h),P(typeof x==='number'?fmt(x):String(x))]);
+   const body=[];let row=[];
+   for(const [h,x] of pairs){if(x.length>70){if(row.length){row.push({content:'',colSpan:2});body.push(row);row=[]}body.push([{content:h,styles:LS},{content:x,colSpan:3}]);continue}
+    row.push({content:h,styles:LS},x);if(row.length===4){body.push(row);row=[]}}
+   if(row.length){row.push({content:'',colSpan:2});body.push(row)}
+   const est=9+body.reduce((n,rw)=>n+(rw.some(c=>c&&c.colSpan===3&&String(c.content).length>150)?11:7),0);if(y>12&&y+est>198){doc.addPage();y=12}
+   doc.autoTable({startY:y,head:[[{content:P(TYPES[t].one+' '+(i+1)+' / '+rs.length+'  —  '+label(t,r)[0]+(label(t,r)[1]?'  ·  '+label(t,r)[1]:'')),colSpan:4}]],body,margin:{left:M,right:M},theme:'grid',rowPageBreak:'avoid',
+    styles:{fontSize:8.5,cellPadding:1.8,lineColor:[200,210,205],lineWidth:.2,textColor:30,overflow:'linebreak',valign:'top'},headStyles:{fillColor:G,textColor:255,fontStyle:'bold',fontSize:9},
+    columnStyles:{0:{cellWidth:LW},1:{cellWidth:VW},2:{cellWidth:LW},3:{cellWidth:VW}}});y=doc.lastAutoTable.finalY+5});
+  y+=1};
  const bydate=(t,f)=>all(t).filter(f).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.cr||'').localeCompare(String(b.cr||'')));
  detail(sn('Visites'),'vis',bydate('vis',r=>inW(r.date)));
  detail(sn('Commandes'),'cde',bydate('cde',r=>inW(r.date)));
