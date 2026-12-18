@@ -206,7 +206,7 @@ function wkFromId(id){const [y,w]=id.split('-S').map(Number);const j4=ymd(new Da
 const TYPES={
  vis:{n:'Visites',one:'Visite',k:'date'},pln:{n:'Planification',one:'Planification',k:'date'},act:{n:'Activités promo',one:'Activité promotionnelle',k:'date'},
  cde:{n:'Commandes',one:'Commande',k:'date'},ech:{n:'Échantillons',one:'Mouvement d’échantillons',k:'date'},mat:{n:'Matériels',one:'Mouvement de matériel',k:'date'},
- sui:{n:'Suivi produits',one:'Suivi produit',k:'sem'},pla:{n:'Plan d’action',one:'Élément du plan d’action',k:'sem'},sem:{n:'Semaines',one:'Semaine',k:'id'},
+ sui:{n:'Suivi produits',one:'Suivi produit',k:'sem'},sem:{n:'Semaines',one:'Semaine',k:'id'},
  pro:{n:'Professionnels',one:'Professionnel',k:'nom'},str:{n:'Structures',one:'Structure',k:'nom'},prd:{n:'Produits',one:'Produit',k:'nom'}};
 const BASE={};
 for(const t in SEED.D)for(const r of SEED.D[t]){let id;if(t==='sem'){const w=wkFromId(SEED.params.anneeDebut+'-S01');id=wk(addD(w.mon,(r.n-1)*7)).id;r.wk=id}else id='x_'+t+'_'+r.r;BASE[id]=Object.assign({},r,{id,t,u:0})}
@@ -343,8 +343,8 @@ function weekPayload(k){
  const tab=(t,rs)=>{const keys=F[t].filter(f=>f[0]!=='#').map(f=>f[0]);return{headers:keys.map(x=>labelOf(t,x)).concat(t==='vis'?['Code orientation','Réaction adaptée']:t==='cde'?['PU retenu','Montant (BIF)']:[]),
   rows:rs.map(r=>keys.map(x=>{let v=r[x]??'';v=refVal(x,v);return v}).concat(t==='vis'?[orient(r),RULES[orient(r)].txt]:t==='cde'?[cdePU(r),num(r.qte)*cdePU(r)]:[]))}};
  const T={'Visites':tab('vis',all('vis').filter(r=>inW(r.date))),'Commandes':tab('cde',all('cde').filter(r=>inW(r.date))),'Échantillons':tab('ech',all('ech').filter(r=>inW(r.date))),
-  'Matériels':tab('mat',all('mat').filter(r=>inW(r.date))),'Activités promo':tab('act',all('act').filter(r=>inW(r.date))),'Planification':tab('pln',all('pln').filter(r=>inW(r.date))),
-  'Suivi produits':tab('sui',all('sui').filter(r=>r.sem===k)),'Plan d’action':tab('pla',all('pla').filter(r=>r.sem===wk(addD(w.mon,7)).id||r.sem===k))};
+  'Matériels':tab('mat',all('mat').filter(r=>inW(r.date))),'Activités promo':tab('act',all('act').filter(r=>inW(r.date))),'Planification':tab('pln',all('pln').filter(r=>inW(r.date)||(r.date>=addD(w.mon,7)&&r.date<=addD(w.sun,7)))),
+  'Suivi produits':tab('sui',all('sui').filter(r=>r.sem===k))};
  {const jr=[];for(const t of Object.keys(TYPES))for(const r of all(t))for(const h of (r.hist||[]))if(inW(h.at.slice(0,10)))for(const ch of h.ch)jr.push([h.at.replace('T',' '),TYPES[t].n,label(t,r)[0],ch[0],ch[1],ch[2],h.motif||'']);
   T['Journal des corrections']={headers:['Corrigé le','Registre','Enregistrement','Champ corrigé','Ancienne valeur','Nouvelle valeur','Motif'],rows:jr}}
  return{token:tok(),delegue:c.delegue,device:devId(),semaine:k,du:w.mon,au:w.sun,envoye:new Date().toISOString(),
@@ -438,8 +438,6 @@ function todo(){
   if(code==='OPP')out.push({lvl:'h',t:'Opportunité à concrétiser – '+(v.prof||v.struct),s:(v.oppDesc||'Opportunité identifiée')+' · visite du '+fd(v.date),act:{lab:'Commande',fn:()=>openForm('cde',null,{struct:v.struct,prod:v.p1,visite:v.id})}});
   else if(enRetard(v,V))out.push({lvl:'h',t:'Suivi en retard – '+v.prof,s:'Échéance '+fd(echeance(v,code))+' · '+(v.action||RULES[code].txt.split(' ;')[0]),act:{lab:'Visite',fn:()=>openForm('vis',null,{struct:v.struct,prof:v.prof,type:'Suivi',p1:v.p1})}});
   else{const e=echeance(v,code);const d=diffD(e,t);if(d>=0&&d<=3&&!V.some(x=>x.prof===v.prof&&x.date>v.date))out.push({lvl:'m',t:'Suivi '+(d===0?'aujourd’hui':'dans '+d+' j')+' – '+v.prof,s:v.action||RULES[code].txt.split(' ;')[0],act:{lab:'Visite',fn:()=>openForm('vis',null,{struct:v.struct,prof:v.prof,type:'Suivi',p1:v.p1})}})}}
- for(const a of all('pla')){if(['Fait','Reporté'].includes(a.statut)||!a.ech)continue;const dd=diffD(a.ech,t);if(dd>7)continue;
-  if(!plaLinks(a.id).some(p=>p.date<=a.ech))out.push({lvl:dd<0?'h':'m',t:'Action sans activité planifiée – '+String(a.desc||'').slice(0,60),s:(dd<0?'Échéance dépassée ('+fd(a.ech)+')':'Échéance '+fd(a.ech))+(a.objq?' · objectif : '+a.objq:''),act:{lab:'Planifier',fn:()=>planifierAction(a)}})}
  if(SUBOK()){const w=wk(today()),pw=wk(addD(today(),-7));const dow=(new Date().getDay()+6)%7;
   if(!subStatus(pw.id)&&all('vis').some(v=>v.date>=pw.mon&&v.date<=pw.sun))out.unshift({lvl:'h',t:'Rapport de la semaine '+pw.w+' non soumis',s:'À envoyer à l’administrateur',act:{lab:'Soumettre',fn:()=>{perT='sem';perK=pw.id;tab='rep';render()}}});
   if(dow>=4&&!subStatus(w.id))out.unshift({lvl:'m',t:'Fin de semaine : soumettre le rapport',s:'Semaine '+w.w+' · vérifiez vos saisies puis envoyez',act:{lab:'Soumettre',fn:()=>{perT='sem';perK=w.id;tab='rep';render()}}})}
@@ -487,7 +485,7 @@ function vHome(){
   <button data-new="act">${svg('act')}Activité</button><button data-new="pln">${svg('pln')}Planifier</button><button data-new="sem">${svg('sem')}Ma semaine</button></div>
 
  <div class="sec">À faire (${TODO.length})</div><div class="card">${TODO.length?TODO.slice(0,12).map((x,i)=>itemHTML(x,i,'todo')).join(''):'<div class="empty">Rien d’urgent. Les suivis et opportunités apparaîtront ici.</div>'}</div>
- ${(()=>{const L5=['vis','cde','ech','mat','act','pln','sui','pla','sem'].flatMap(t=>all(t).map(r=>({t,r}))).filter(x=>x.r.u).sort((a,b)=>b.r.u-a.r.u).slice(0,5);return L5.length?`<div class="sec">Mes dernières saisies</div><div class="list">${L5.map(({t,r})=>{const [a,b]=label(t,r);return `<button class="li" data-ed="${esc(r.id)}" data-et="${t}"><span class="tag">${esc(SHORT[t]||TYPES[t].one)}</span><b>${esc(a)}</b><small>${esc(b)}</small><span class="mod">✎ Modifier</span></button>`}).join('')}</div>`:''})()}
+ ${(()=>{const L5=['vis','cde','ech','mat','act','pln','sui','sem'].flatMap(t=>all(t).map(r=>({t,r}))).filter(x=>x.r.u).sort((a,b)=>b.r.u-a.r.u).slice(0,5);return L5.length?`<div class="sec">Mes dernières saisies</div><div class="list">${L5.map(({t,r})=>{const [a,b]=label(t,r);return `<button class="li" data-ed="${esc(r.id)}" data-et="${t}"><span class="tag">${esc(SHORT[t]||TYPES[t].one)}</span><b>${esc(a)}</b><small>${esc(b)}</small><span class="mod">✎ Modifier</span></button>`}).join('')}</div>`:''})()}
  <div class="sec">Alertes (${al.length})</div><div class="card">${al.length?al.slice(0,10).map((x,i)=>itemHTML(x,i,'al')).join(''):'<div class="empty">Aucune alerte.</div>'}</div>`;
 }
 function label(t,r){
@@ -782,7 +780,7 @@ function refVal(x,v){if(!v)return v;if(x==='visite'){const vv=rec(v);if(vv)retur
 /* intégration systématique : chaque activité planifiée a sa ligne dans le plan d'action (auto, liée, statut suivi) */
 function autoPlaFields(p){return{sem:wk(p.date).id,elem:'Activité planifiée',desc:[(p.type||'Activité')+' – '+(p.struct||''),p.prof,p.p1?'('+[p.p1,p.p2].filter(Boolean).join(', ')+')':''].filter(Boolean).join(' – '),objq:p.obj||'',ech:p.date,resp:'Délégué médical'}}
 let syncing=false;
-function syncAutoPla(){if(syncing)return;syncing=true;try{
+function syncAutoPla(){return;/* plan d'action retiré : la planification de la semaine suivante suffit */if(syncing)return;syncing=true;try{
  for(const p of all('pln')){
   if(p.pla){const a=rec(p.pla);if(a&&!a.del&&a.auto&&a.src===p.id){const f=autoPlaFields(p),st=plnDone(p)?'Fait':(a.statut==='Fait'?'À faire':a.statut||'À faire');
     if(Object.keys(f).some(k=>String(a[k]??'')!==String(f[k]??''))||a.statut!==st)put(Object.assign({},a,f,{statut:st}))}
@@ -802,7 +800,7 @@ const F={
   ['#','Réaction du professionnel'],['interet','Intérêt','chips:interet'],['reaction','Réaction','chips:reactions'],['objection','Objection principale','sel:objections'],['besoin','Besoin principal','sel:besoins'],
   ['besoins','Besoins identifiés (détail)','area'],['engag','Engagements obtenus','text'],['opp','Opportunité commerciale ?','chips:ouinon'],['oppDesc','Opportunité (description)','text','','opp=Oui'],
   ['#','Suite'],['action','Prochaine action','sel:prochAction'],['dSuivi','Date prévue de suivi','date'],['diff','Difficultés rencontrées','area'],['obs','Observations','area']],
- pln:[['date','Date planifiée','date',1],['type','Activité planifiée','chips:typePlan',1],['struct','Structure à visiter','sel:str',1],['prof','Professionnel ciblé','sel:pro'],['p1','Produit à promouvoir 1','sel:prd'],['p2','Produit à promouvoir 2','sel:prd'],['obj','Objectif spécifique','text'],['itin','Itinéraire prévu','text'],['prio','Priorité','chips:priorite'],['pla',"Action du plan d'action liée (facultatif)",'sel:plaRef'],['obs','Observations','area']],
+ pln:[['date','Date planifiée','date',1],['type','Activité planifiée','chips:typePlan',1],['struct','Structure à visiter','sel:str',1],['prof','Professionnel ciblé','sel:pro'],['p1','Produit à promouvoir 1','sel:prd'],['p2','Produit à promouvoir 2','sel:prd'],['obj','Objectif spécifique','text'],['itin','Itinéraire prévu','text'],['prio','Priorité','chips:priorite'],['obs','Observations','area']],
  act:[['date','Date','date',1],['nature','Nature','chips:nature',1],['type',"Type d'activité",'chips:typeAct',1],['prod','Produit concerné','sel:prd'],['struct','Lieu (structure)','sel:str'],['part','Professionnels sensibilisés / participants','num'],['obs','Observations','area']],
  cde:[['date','Date de la commande','date',1],['struct','Structure / pharmacie cliente','sel:str',1],['prod','Produit commandé','sel:prd',1],['qte','Quantité demandée','num',1],['pu','Prix unitaire (si différent du registre)','num'],['statut','Statut','chips:statutCde',1],
   ['#','Livraison et suivi'],['dTrans','Date de transmission','date'],['dLiv','Date de livraison','date'],['qLiv','Quantité livrée','num'],['motif','Motif si non exécutée','sel:motifsCde'],['resp','Responsable du suivi','sel:responsables'],['action','Prochaine action','text'],['visite','Visite d’origine (option)','sel:vis'],['obs','Observations','area']],
@@ -818,7 +816,7 @@ const F={
  str:[['nom','Nom de la structure','text',1],['cat','Catégorie','sel:catStruct'],['prov','Province','sel:provinces'],['comm','Commune','sel:communes'],['loc','Localité / quartier','text'],['contact','Contact','text']],
  prd:[['nom','Nom du produit','text',1],['dci','DCI','text'],['classe','Classe thérapeutique','sel:classes'],['forme','Forme galénique','sel:formes'],['dosage','Dosage','text'],['pack','Unités par boîte','num'],['pu','Prix unitaire (BIF)','num'],['statut','Statut','chips:statutProd']]};
 /* ============ Listes déroulantes modifiables (ajout / suppression par tous) ============ */
-const LNAMES=[['typesVisite','Types de visite'],['typePlan','Activités planifiées'],['typeAct',"Types d'activité promo"],['catStruct','Catégories de structure'],['provinces','Provinces'],['communes','Communes'],['fonctions','Fonctions'],['specialites','Spécialités'],['segment','Segments des professionnels'],['classes','Classes thérapeutiques'],['formes','Formes galéniques'],['objections','Objections'],['besoins','Besoins'],['prochAction','Prochaines actions'],['priorite','Priorités'],['interet',"Niveaux d'intérêt"],['reactions','Réactions du professionnel'],['statutCde','Statuts de commande'],['motifsCde','Motifs de non-exécution'],['typeMat','Types de matériel'],['mvtEch','Mouvements d’échantillons'],['mvtMat','Mouvements de matériels'],['motifsAjust','Motifs pertes / ajustements'],['responsables','Responsables'],['elemPlan',"Éléments du plan d'action"],['statutAction','Statuts des actions'],['statutProd','Statuts produit'],['nature',"Nature de l'activité"]];
+const LNAMES=[['typesVisite','Types de visite'],['typePlan','Activités planifiées'],['typeAct',"Types d'activité promo"],['catStruct','Catégories de structure'],['provinces','Provinces'],['communes','Communes'],['fonctions','Fonctions'],['specialites','Spécialités'],['segment','Segments des professionnels'],['classes','Classes thérapeutiques'],['formes','Formes galéniques'],['objections','Objections'],['besoins','Besoins'],['prochAction','Prochaines actions'],['priorite','Priorités'],['interet',"Niveaux d'intérêt"],['reactions','Réactions du professionnel'],['statutCde','Statuts de commande'],['motifsCde','Motifs de non-exécution'],['typeMat','Types de matériel'],['mvtEch','Mouvements d’échantillons'],['mvtMat','Mouvements de matériels'],['motifsAjust','Motifs pertes / ajustements'],['responsables','Responsables'],['statutAction','Statuts des actions'],['statutProd','Statuts produit'],['nature',"Nature de l'activité"]];
 const PROT={interet:'*',reactions:'*',mvtEch:'*',mvtMat:'*',nature:'*',typeAct:['Présentation de produit','Démonstration','Séance scientifique'],statutCde:['Annulée'],statutProd:['Actif','Inactif'],typesVisite:['Suivi'],besoins:['Échantillons'],prochAction:['Envoyer des échantillons']};
 const isProt=(k,v)=>PROT[k]==='*'||(PROT[k]||[]).includes(v);
 const BASEL=JSON.parse(JSON.stringify(L));
@@ -1021,7 +1019,7 @@ function bindView(){
 document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.onclick=()=>{const t=b.dataset.t;if(t==='add'){pickNew();return}tab=t;window.scrollTo(0,0);render()});
 const AIDE={
  vis:'Chaque visite alimente vos résultats (visites, présentations, couverture des professionnels) et déclenche la réaction adaptée avec la date de suivi. Les champs facultatifs comptent aussi : l’intérêt et la réaction donnent le niveau de la visite ; l’objection et le besoin proposent la réponse à apporter ; l’opportunité signale une commande à concrétiser. Plus la saisie est complète, plus les recommandations et le rapport envoyé aux responsables sont justes.',
- pln:'La planification organise votre semaine et mesure la réalisation de votre programme (prévu / réalisé). Chaque activité planifiée est reprise automatiquement dans le plan d’action et rappelée sur l’accueil le jour prévu. Le professionnel, les produits et l’objectif sont facultatifs, mais ils précisent ce qui est attendu et facilitent le suivi.',
+ pln:'La planification organise votre semaine et mesure la réalisation de votre programme (prévu / réalisé). En fin de semaine, planifiez ici la semaine suivante : ces activités figurent dans votre rapport hebdomadaire et sont rappelées sur l’accueil le jour prévu. Le professionnel, les produits et l’objectif sont facultatifs, mais ils précisent ce qui est attendu et facilitent le suivi.',
  act:'Les activités promotionnelles (présentations, démonstrations, séances scientifiques, réunions) comptent dans vos présentations et vos activités collectives. Le nombre de participants mesure l’impact des actions collectives ; le lieu et le produit relient l’activité à la structure et au suivi par produit.',
  cde:'Chaque commande compte dans vos résultats commerciaux : nombre, valeur, conversion des opportunités. Les dates de transmission et de livraison et la quantité livrée sont facultatives, mais elles permettent de suivre la livraison et d’être alerté des commandes non soldées ; le lien avec la visite d’origine montre l’efficacité de vos visites.',
  ech:'Les mouvements d’échantillons tiennent votre stock à jour (réceptions, distributions, pertes, ajustements). Le lot et la date de péremption, facultatifs, vous préviennent avant qu’un lot n’expire ; le bénéficiaire relie la distribution au professionnel visité et compte dans les jours travaillés.',
@@ -1032,10 +1030,10 @@ const AIDE={
  pro:'La fiche du professionnel permet de suivre chaque prescripteur : la fonction et la spécialité orientent le message ; la fréquence cible déclenche l’alerte « sous-visité » ; les dates d’identification et de fidélisation alimentent les indicateurs de nouveaux prescripteurs et de prescripteurs fidélisés.',
  str:'La fiche de la structure situe vos visites (catégorie, province, commune) et permet de repérer les structures délaissées ou jamais visitées. Le contact, facultatif, facilite la préparation des visites.',
  prd:'La fiche produit fournit le prix unitaire utilisé pour calculer la valeur des commandes et des livraisons. La DCI, la classe thérapeutique, la forme et le dosage aident à présenter le produit et à analyser les résultats par produit.'};
-const SHORT={vis:'Visite',cde:'Commande',ech:'Échantillons',act:'Activité',pln:'Planifier',mat:'Matériel',sui:'Suivi produit',pla:'Plan d’action',sem:'Ma semaine'};
+const SHORT={vis:'Visite',cde:'Commande',ech:'Échantillons',act:'Activité',pln:'Planifier',mat:'Matériel',sui:'Suivi produit',sem:'Ma semaine'};
 function pickNew(){
  const wrap=document.createElement('div');wrap.className='sheet';
- const ks=['vis','cde','ech','act','pln','mat','sui','pla','sem'];
+ const ks=['vis','cde','ech','act','pln','mat','sui','sem'];
  wrap.innerHTML=`<div class="pn"><div class="hd"><h3>Que voulez-vous saisir ?</h3><button type="button" data-x aria-label="Fermer">✕</button></div><div class="bd"><div class="qa">${ks.map(k=>`<button class="${k==='vis'?'main':''}" data-k2="${k}">${svg(k)}${esc(SHORT[k])}</button>`).join('')}</div></div></div>`;
  $('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';
  wrap.querySelector('[data-x]').onclick=()=>closeTop();wrap.addEventListener('click',e=>{if(e.target===wrap)closeTop()});
@@ -1080,7 +1078,7 @@ async function exportXLSX(type,k,opt){opt=opt||{};
  if(!opt.blob)toast('Préparation du fichier…');
  let X;try{X=await loadXLSX()}catch(e){toast('Réseau indisponible pour préparer le fichier Excel',1);return null}
  const wb=X.utils.book_new();const inP=d=>!type||(d&&pkey(type,d)===k);
- if(type&&opt.raw){const [l1]=plabel(type,k);const ws=X.utils.aoa_to_sheet([['UNI PHARMA – Données brutes du rapport hebdomadaire'],['Période',l1],['Délégué médical',cfg().delegue],['Zone',cfg().zone],['Généré le',pd(today())],[],['Chaque onglet contient toutes les saisies de la semaine pour un registre (visites, commandes, échantillons, matériels, activités, planification, suivi produits, plan d’action, semaine) ainsi que le journal des corrections.']],{cellDates:true,dateNF:'dd/mm/yyyy'});ws['!cols']=[{wch:22},{wch:60}];X.utils.book_append_sheet(wb,ws,'INFOS')}
+ if(type&&opt.raw){const [l1]=plabel(type,k);const ws=X.utils.aoa_to_sheet([['UNI PHARMA – Données brutes du rapport hebdomadaire'],['Période',l1],['Délégué médical',cfg().delegue],['Zone',cfg().zone],['Généré le',pd(today())],[],['Chaque onglet contient toutes les saisies de la semaine pour un registre (visites, commandes, échantillons, matériels, activités, planification, suivi produits, semaine) et la planification de la semaine suivante, ainsi que le journal des corrections.']],{cellDates:true,dateNF:'dd/mm/yyyy'});ws['!cols']=[{wch:22},{wch:60}];X.utils.book_append_sheet(wb,ws,'INFOS')}
  else if(type){const o=compute(type,k);const [l1]=plabel(type,k);
   const rows=[['Rapport',l1],['Délégué',cfg().delegue],[],['Indicateur','Réalisé','Objectif','Taux'],
   ['Visites',o.vis,o.ob.vis,o.ob.vis?o.vis/o.ob.vis:''],['Présentations produits',o.pres,o.ob.pres,o.ob.pres?o.pres/o.ob.pres:''],['Nouveaux prescripteurs',o.presc,o.ob.presc,o.ob.presc?o.presc/o.ob.presc:''],['Nouvelles structures',o.newStr,o.ob.str,o.ob.str?o.newStr/o.ob.str:''],['Commandes obtenues',o.cde,o.ob.cde,o.ob.cde?o.cde/o.ob.cde:''],['Valeur commandes (BIF)',o.val,o.ob.val,o.ob.val?o.val/o.ob.val:''],['Activités collectives',o.coll,o.ob.coll,o.ob.coll?o.coll/o.ob.coll:''],
@@ -1088,8 +1086,8 @@ async function exportXLSX(type,k,opt){opt=opt||{};
   [],['Produit','Présentations','Échantillons distribués','Valeur commandes (BIF)'],...Object.entries(o.byProd).map(([n,x])=>[n,x.pres,x.ech,x.val]),
   [],['Objection','Nombre','Réponse recommandée'],...o.objs.map(([n,c])=>[n,c,objRep(n)]),[],['Besoin','Nombre','Réponse recommandée'],...o.bes.map(([n,c])=>[n,c,besRep(n)])];
   const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:32},{wch:16},{wch:22},{wch:60}];X.utils.book_append_sheet(wb,ws,'SYNTHESE')}
- for(const t of ['sem','vis','pln','act','sui','ech','mat','cde','pla'].concat(opt.raw?[]:['pro','str','prd'])){
-  let rs=all(t);if(type&&!['pro','str','prd'].includes(t))rs=rs.filter(r=>t==='sem'?inP(wkFromId(r.wk||r.id).mon):t==='sui'||t==='pla'?inP(wkFromId(r.sem).mon):inP(r.date));
+ for(const t of ['sem','vis','pln','act','sui','ech','mat','cde'].concat(opt.raw?[]:['pro','str','prd'])){
+  let rs=all(t);if(type&&!['pro','str','prd'].includes(t))rs=rs.filter(r=>t==='sem'?inP(wkFromId(r.wk||r.id).mon):t==='sui'?inP(wkFromId(r.sem).mon):t==='pln'&&type==='sem'?(inP(r.date)||(r.date&&pkey('sem',addD(r.date,-7))===k)):inP(r.date));
   const keys=F[t].filter(f=>f[0]!=='#').map(f=>f[0]);
   const extra=t==='vis'?['Semaine','Niveau (1–4)','Code orientation','Réaction adaptée','Échéance de suivi','ID visite']:t==='cde'?['Semaine','PU retenu','Montant (BIF)']:['pro','str','prd','sem','sui','pla'].includes(t)?[]:['Semaine'];
   const head=[...keys.map(x=>labelOf(t,x)),...extra];
@@ -1203,9 +1201,9 @@ async function pdfWeek(k,opt){
  if(o.bes.length){head('Besoins exprimés et réponses à apporter');tbl(['Besoin','Nb','% des visites','Réponse recommandée'],o.bes.map(([n,cn])=>[n,cn,pct(cn,o.vis),besRep(n)]),{columnStyles:{3:{cellWidth:95}}})}
  head('9. Analyse qualitative');
  tbl(null,[['Activités non réalisées',s.nonReal||''],['Causes des écarts',s.causes||''],['Points forts',s.forts||''],['Difficultés rencontrées',s.diff||''],['Opportunités identifiées',s.opps||'']],{columnStyles:{0:{fontStyle:'bold',fillColor:GL,cellWidth:48}},styles:{fontSize:8.5,cellPadding:2,minCellHeight:8}});
- head("10. Plan d'action de la semaine suivante");
- const nk=wk(addD(w.mon,7)).id;const pa=all('pla').filter(p=>p.sem===nk);
- tbl(["Type d'élément",'Description / cible','Objectif','Résultat attendu','Échéance','Responsable'],pa.length?pa.map(p=>[p.elem||'',p.desc||'',p.objq||'',p.res||'',fd(p.ech),p.resp||'']):[['','Aucun élément saisi pour '+nk,'','','','']]);
+ const nk=wk(addD(w.mon,7)).id;head('10. Planification de la semaine suivante ('+nk+')');
+ const pa=all('pln').filter(p=>p.date>=addD(w.mon,7)&&p.date<=addD(w.sun,7)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ tbl(['Date','Activité','Structure','Professionnel','Produits','Objectif','Priorité'],pa.length?pa.map(p=>[fd(p.date),p.type||'',p.struct||'',p.prof||'',[p.p1,p.p2].filter(Boolean).join(', '),p.obj||'',p.prio||'']):[['','Aucune activité planifiée pour '+nk,'','','','','']]);
  if(y>230){doc.addPage();y=14}
  head('11. Signatures et validation');y+=2;
  const bw=(W-2*M-8)/3;[['Établi par : délégué médical',c.delegue||''],['Visa du supérieur hiérarchique',''],['Observations / décision du responsable','']].forEach(([t,n],i)=>{const x=M+i*(bw+4);doc.setDrawColor(...G);doc.setLineWidth(.4);doc.rect(x,y,bw,34);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...G);doc.text(doc.splitTextToSize(P(t),bw-4),x+2,y+5);doc.setFont('helvetica','normal');doc.setTextColor(60);if(n)doc.text(P(n),x+2,y+12);doc.text(P(i===2?'Commentaires':'Date, signature et cachet'),x+2,y+31)});
@@ -1294,7 +1292,7 @@ async function pdfWeekRaw(k,opt){opt=opt||{};let SN=opt.raw?1:5;const sn=t=>(SN+
  detail(sn('Activités promotionnelles'),'act',bydate('act',r=>inW(r.date)));
  detail(sn('Planification de la semaine'),'pln',bydate('pln',r=>inW(r.date)));
  detail(sn('Suivi des produits'),'sui',all('sui').filter(r=>r.sem===k));
- detail(sn('Plan d’action (semaine '+nk+')'),'pla',all('pla').filter(r=>r.sem===nk));
+ detail(sn('Planification de la semaine suivante ('+nk+')'),'pln',bydate('pln',r=>r.date>=addD(w.mon,7)&&r.date<=addD(w.sun,7)));
  head(sn('Analyse qualitative du délégué'));
  tbl(null,[['Points forts',s.forts||''],['Difficultés rencontrées',s.diff||''],['Opportunités identifiées',s.opps||''],['Activités non réalisées',s.nonReal||''],['Causes des écarts',s.causes||'']],{columnStyles:{0:{fontStyle:'bold',fillColor:GL,cellWidth:55}},styles:{fontSize:8,cellPadding:2,minCellHeight:7}});
  const jr=[];for(const t of Object.keys(TYPES))for(const r of all(t))for(const h of (r.hist||[]))if(inW(h.at.slice(0,10)))for(const ch of h.ch)jr.push([fd(h.at.slice(0,10))+' '+h.at.slice(11,16),TYPES[t].n,label(t,r)[0],ch[0],ch[1],ch[2],h.motif||'']);
