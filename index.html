@@ -216,7 +216,7 @@ const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}}
 function centralRef(){return (confGet().config||{}).ref||{}}
 function rec(id){if(st.recs[id])return st.recs[id];if(BASE[id])return BASE[id];const R0=centralRef();for(const t in R0)for(const r of (R0[t]||[]))if(r&&r.id===id)return Object.assign({},r,{t,u:0,central:1});return undefined}
 function all(t){const m={};for(const id in BASE)if(BASE[id].t===t)m[id]=BASE[id];{const R0=centralRef()[t];if(Array.isArray(R0))for(const r of R0)if(r&&r.id)m[r.id]=Object.assign({},r,{t,u:0,central:1})}for(const id in st.recs){const r=st.recs[id];if(r.t===t)m[id]=r}return Object.values(m).filter(r=>!r.del)}
-function cfg(){const c=st.recs.cfg||{};const p=SEED.params;const C=(confGet().config||{}).params||{};return{delegue:c.delegue??p.delegue,zone:C.zone??c.zone??p.zone,forfait:num(C.forfait??c.forfait??p.forfait),alertePerem:num(C.alertePerem??c.alertePerem??p.alertePerem),budget:C.budget??c.budget??p.budgetMois,emailResp:c.emailResp||'',obj:Object.assign({},p.obj,c.obj||{},C.obj||{})}}
+function cfg(){const c=st.recs.cfg||{};const p=SEED.params;const C=(confGet().config||{}).params||{};const DL=confGet().dl||null;return{delegue:(DL&&DL.nom)||(c.delegue??p.delegue),zone:(DL&&DL.zone)||(C.zone??c.zone??p.zone),forfait:num(C.forfait??c.forfait??p.forfait),alertePerem:num(C.alertePerem??c.alertePerem??p.alertePerem),budget:C.budget??c.budget??p.budgetMois,emailResp:c.emailResp||'',obj:Object.assign({},p.obj,c.obj||{},C.obj||{})}}
 let col=null,flushing=false,canWrite=true;
 function put(r){r.u=Date.now();st.recs[r.id]=r;if(!st.dirty.includes(r.id))st.dirty.push(r.id);saveLocal();flush()}
 async function flush(){if(!col||flushing||!canWrite)return;flushing=true;try{while(st.dirty.length){const id=st.dirty[0],r=st.recs[id];if(r)await col.doc(id).set(JSON.parse(JSON.stringify(r)));st.dirty.shift();saveLocal()}syncUI('on')}catch(e){if(e&&e.code==='invalid_argument'){canWrite=false;syncUI('err','Lecture seule')}else syncUI('off')}flushing=false}
@@ -377,16 +377,62 @@ async function fetchDest(force){if(!SUBOK())return;if(!force&&Date.now()-destAt<
   if(j.ok&&Array.isArray(j.dest)){destSt='ok';const old=JSON.stringify(destList());lss('unipharma_dest',j.dest);if((old!==JSON.stringify(j.dest)||prevSt!=='ok')&&(tab==='rep'||tab==='set')&&!stack.length)render()}
   else{destSt='old';if(prevSt!=='old'&&(tab==='rep'||tab==='set')&&!stack.length)render()}}
  catch(e){destSt='net'}}
+
+/* ============ Codes personnels des délégués (administrateur) ============ */
+function genCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=new Uint32Array(6);crypto.getRandomValues(r);return 'DM-'+[...r].map(x=>A[x%A.length]).join('')}
+async function dlPost(body){const key=await getAdmKey();if(!key)return null;
+ try{const r=await fetch(SUB.url,{method:'POST',body:JSON.stringify(Object.assign({action:'dl',k:key},body))});const j=await r.json();
+  if(!j.ok){toast(j.error==='code'||/inconnue/.test(j.error||'')?'Le script du Google Sheets n’est pas encore à jour (version 11)':j.error||'Refusé',1);return null}return j}
+ catch(e){toast('Connexion impossible : réseau ou script du Google Sheets non à jour (version 11)',1);return null}}
+function dlSheet(){
+ const wrap=document.createElement('div');wrap.className='sheet';$('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';
+ let D=null,edit=null,shown={};
+ const fdt=x=>x?fd(String(x).slice(0,10)):'jamais';
+ const draw=()=>{const zs=L.provinces;
+  wrap.innerHTML=`<div class="pn" role="dialog" aria-modal="true"><div class="hd"><h3>Codes personnels des délégués</h3><button type="button" data-x aria-label="Fermer">✕</button></div><div class="bd">
+  <details class="aide"><summary>Comment ça marche ?</summary><p>Chaque délégué reçoit un code qui lui est propre. À la première ouverture, il le saisit : l’application le reconnaît, remplit son nom et sa zone, et ses rapports sont toujours enregistrés à son nom. Pour un délégué qui part, touchez « Désactiver » : son code est refusé dès sa prochaine connexion. Transmettez les codes vous-même (SMS, de vive voix). Les codes sont aussi visibles dans la feuille « Délégués » du Google Sheets.</p></details>
+  ${!D?'<p class="note">Chargement…</p>':`
+  <div class="card" style="margin-bottom:12px"><b>Code commun</b><p class="note" style="margin:4px 0 8px">${D.commun?'Actif : il donne encore accès à l’application. Désactivez-le quand chaque délégué a reçu son code personnel (prévoyez aussi un code personnel pour votre propre téléphone).':'Désactivé : seuls les codes personnels donnent accès.'}</p>
+   <button class="btn w" data-commun="${D.commun?0:1}" style="background:var(--s2);color:${D.commun?'#ffb4aa':'var(--ok)'}">${D.commun?'Désactiver le code commun':'Réactiver le code commun'}</button></div>
+  <div class="card" style="margin-bottom:12px"><b>${edit?'Modifier '+esc(edit.nom):'Ajouter un délégué'}</b>
+   <div class="f"><label for="dln">Nom du délégué <em>*</em></label><input id="dln" autocomplete="off" placeholder="Prénom NOM" value="${esc(edit?edit.nom:'')}"></div>
+   <div class="g2"><div class="f"><label for="dlz">Zone</label><select id="dlz"><option value="">—</option>${zs.concat(edit&&edit.zone&&!zs.includes(edit.zone)?[edit.zone]:[]).map(z=>`<option ${edit&&edit.zone===z?'selected':''}>${esc(z)}</option>`).join('')}</select></div>
+   <div class="f"><label for="dle">E-mail</label><input id="dle" type="email" inputmode="email" autocapitalize="off" value="${esc(edit?edit.email:'')}"></div></div>
+   <div class="row"><button class="btn p" data-save>${edit?'Enregistrer':'Créer le délégué et son code'}</button>${edit?'<button class="btn" data-cancel>Annuler</button>':''}</div></div>
+  <div class="sec">Délégués (${D.dls.length})</div>
+  ${D.dls.length?D.dls.map(d=>`<div class="card" style="margin-bottom:10px;${d.actif?'':'opacity:.6'}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>${esc(d.nom)}</b><small style="display:block;color:var(--mut)">${esc([d.zone,d.email].filter(Boolean).join(' · '))}</small><small style="display:block;color:var(--mut)">Dernière connexion : ${fdt(d.vu)}${d.actif?'':' · <b style="color:var(--bad)">désactivé</b>'}</small></div>
+   <button class="btn" data-show="${esc(d.id)}" style="font-family:monospace;letter-spacing:1px;white-space:nowrap">${shown[d.id]?esc(d.code):'Voir le code'}</button></div>
+   <div class="row" style="margin-top:8px"><button class="btn" data-cp="${esc(d.id)}">Copier</button><button class="btn" data-ed="${esc(d.id)}">Modifier</button><button class="btn" data-rs="${esc(d.id)}">Nouveau code</button><button class="btn" data-ac="${esc(d.id)}" style="background:var(--s2);color:${d.actif?'#ffb4aa':'var(--ok)'}">${d.actif?'Désactiver':'Réactiver'}</button></div></div>`).join(''):'<div class="empty">Aucun délégué enregistré.</div>'}`}
+  </div></div>`;
+  wrap.querySelector('[data-x]').onclick=()=>closeTop();
+  if(!D)return;
+  const run=async(body,msg)=>{wrap.querySelectorAll('button').forEach(b=>b.disabled=true);const j=await dlPost(body);if(j){D=j;if(msg)toast(msg)}draw()};
+  const by=id=>D.dls.find(d=>d.id===id);
+  wrap.querySelector('[data-commun]').onclick=e=>{const on=e.target.dataset.commun==='1';if(!on&&!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Confirmer : seuls les codes personnels fonctionneront';return}
+   run({op:'commun',on},on?'Code commun réactivé':'Code commun désactivé : les téléphones sans code personnel demanderont un code à leur prochaine connexion')};
+  wrap.querySelector('[data-save]').onclick=async()=>{const nom=wrap.querySelector('#dln').value.trim(),zone=wrap.querySelector('#dlz').value,email=wrap.querySelector('#dle').value.trim();
+   if(!nom){toast('Indiquez le nom du délégué',1);return}
+   if(edit){const id=edit.id;edit=null;await run({op:'set',id,nom,zone,email},'Délégué modifié');return}
+   const code=genCode();await run({op:'add',nom,zone,email,code});const d=D.dls.find(x=>x.code===code);if(d){shown[d.id]=1;draw();toast('Délégué créé. Son code : '+code)}};
+  const cn=wrap.querySelector('[data-cancel]');if(cn)cn.onclick=()=>{edit=null;draw()};
+  wrap.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{shown[b.dataset.show]=!shown[b.dataset.show];draw()});
+  wrap.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{const d=by(b.dataset.cp);const t='UNI PHARMA – application des délégués\n'+location.href.split('#')[0].split('?')[0]+'\nVotre code personnel : '+d.code+'\n(ne le communiquez à personne)';try{await navigator.clipboard.writeText(t);toast('Message copié : collez-le dans un SMS ou WhatsApp')}catch(e){toast('Code : '+d.code)}});
+  wrap.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{edit=by(b.dataset.ed);draw();wrap.querySelector('.bd').scrollTo(0,0)});
+  wrap.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer (l’ancien code ne marchera plus)';return}const code=genCode();shown[b.dataset.rs]=1;await run({op:'reset',id:b.dataset.rs,code},'Nouveau code : '+code)});
+  wrap.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{const d=by(b.dataset.ac);if(d.actif&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer';return}run({op:'set',id:d.id,actif:!d.actif},d.actif?'Délégué désactivé':'Délégué réactivé')});
+ };
+ draw();dlPost({op:'list'}).then(j=>{if(j){D=j;draw()}else closeTop()});
+}
 let confAt=0;
 async function syncConfig(force){if(!STANDALONE||!SUB.url)return;if(!force&&Date.now()-confAt<300000)return;confAt=Date.now();const key=tok();if(!key)return;
  try{const r=await fetch(SUB.url+'?action=config&t='+encodeURIComponent(key)+'&_='+Date.now(),{cache:'no-store'});const j=await r.json();
-  if(j.ok&&j.v8){const old=confGet();const nv={config:j.config||{},fp:j.fp,at:Date.now(),photos:old.photos||[]};const changed=JSON.stringify(old.config||{})!==JSON.stringify(nv.config)||old.fp!==nv.fp;confSet(nv);
+  if(j.ok&&j.v8){const old=confGet();const nv={config:j.config||{},fp:j.fp,at:Date.now(),photos:old.photos||[],dl:j.v11?(j.dl||null):(old.dl||null)};const changed=JSON.stringify(old.config||{})!==JSON.stringify(nv.config)||old.fp!==nv.fp||JSON.stringify(old.dl||null)!==JSON.stringify(nv.dl);confSet(nv);
    if(Array.isArray(j.dest))lss('unipharma_dest',j.dest);
    if(STANDALONE&&ADM&&isAdmin()&&localStorage.getItem('unipharma_admfp')!==j.fp){adminOff();toast('Le code administrateur a changé : saisissez le nouveau code',1)}
    if(j.v9){const C=confGet();const op=JSON.stringify(C.photos||[]);confSet(Object.assign({},C,{photos:j.photos||[]}));if(op!==JSON.stringify(j.photos||[])&&!stack.length)render();syncPhotos()}
    if(changed&&!stack.length)render()}
   else if(j.v8&&j.error==='code'){try{localStorage.removeItem('unipharma_akey')}catch(e){}
-   const k=await LOCK.ask({title:'Nouveau code d’accès',sub:'Le code d’accès UNI PHARMA a été modifié par l’administrateur. Saisissez le nouveau code (réseau nécessaire).',kind:'code',check:v=>ACCESS.check(v)});
+   const k=await LOCK.ask({title:'Nouveau code d’accès',sub:'Votre code d’accès n’est plus valide (modifié ou désactivé par l’administrateur). Saisissez votre nouveau code personnel (réseau nécessaire).',kind:'code',check:v=>ACCESS.check(v)});
    try{localStorage.setItem('unipharma_akey',k)}catch(e){}confAt=0;syncConfig(true)}}
  catch(e){}}
 async function pushConfig(patch,msg){const key=await getAdmKey();if(!key)return false;const cur=Object.assign({},confGet().config||{});const cfgN=Object.assign(cur,patch);delete cfgN.version;
@@ -563,7 +609,7 @@ function phForm(p){
   ${p?'':`<div class="f"><label for="phf">Photos <em>*</em></label><input id="phf" type="file" accept="image/*" multiple><p class="note">Prenez une photo ou choisissez-en plusieurs dans la galerie du téléphone. Elles sont réduites automatiquement avant l’envoi.</p></div>`}
   <p class="note" id="phs"></p>
   <button class="btn p w" id="phok" type="button">${p?'Enregistrer':'Publier pour tous les délégués'}</button>
-  ${p?`<button class="btn w" id="phdel" type="button" style="margin-top:10px;color:var(--bad)">Supprimer cette photo</button>`:''}
+  ${p?`<button class="btn w" id="phdel" type="button" style="margin-top:10px;background:var(--s2);color:#ffb4aa">Supprimer cette photo</button>`:''}
  </div></div>`;
  const st=wrap.querySelector('#phs');wrap.querySelector('[data-x]').onclick=()=>closeTop();
  wrap.querySelector('#phok').onclick=async e=>{const b=e.target;const nom=wrap.querySelector('#phn').value.trim(),leg=wrap.querySelector('#phg').value.trim();
@@ -737,12 +783,12 @@ function vSet(){
  const c=cfg();$('#hTitle').textContent='Plus';$('#hSub').textContent='Paramètres et données';
  const A=isAdmin();
  return `${installCard()}${STANDALONE&&ADM?`<div class="sec">Administration</div><div class="card"${A?' style="background:var(--s2)"':''}>${A?`<p style="margin-top:0"><b>Mode administrateur actif sur ce téléphone.</b></p><p class="note">Vous pouvez modifier les paramètres et objectifs, valider les remboursements, supprimer des saisies, restaurer une sauvegarde, importer un classeur et vider les saisies.</p><p class="note">Les paramètres enregistrés plus bas (forfait, objectifs, budget, péremption, zone) s’appliquent automatiquement à tous les téléphones. Les produits et prix, structures, professionnels et options des menus restent gérés librement par chaque délégué sur son téléphone.</p>
- <div class="row" style="margin-bottom:10px"><button class="btn" id="chgacc">Changer le code d’accès des délégués</button><button class="btn" id="chgadm">Changer le code administrateur</button></div>
+ <div class="row" style="margin-bottom:10px"><button class="btn p" id="dlman">Codes personnels des délégués</button><button class="btn" id="chgacc">Changer le code d’accès commun</button><button class="btn" id="chgadm">Changer le code administrateur</button></div>
  <div class="row"><button class="btn" id="refx">Exporter le référentiel</button>${SUBOK()?'<button class="btn g" id="bkon">Restaurer une sauvegarde en ligne</button>':''}<button class="btn g" id="admoff">Quitter le mode administrateur</button></div>`:`<p class="note" style="margin-top:0">Les paramètres, objectifs, validations de remboursement, suppressions, restaurations, imports et effacements sont réservés à l’administrateur.</p><button class="btn g" id="admon">Mode administrateur</button>`}</div>`:''}
  <div class="sec">Profil et paramètres</div><div class="card" id="params">
- <div class="f"><label>Nom du délégué médical</label><input id="s_del" value="${esc(/à renseigner/.test(c.delegue)?'':c.delegue)}" placeholder="Prénom NOM"></div>
+ <div class="f"><label>Nom du délégué médical</label><input id="s_del" value="${esc(/à renseigner/.test(c.delegue)?'':c.delegue)}" placeholder="Prénom NOM"${confGet().dl?' readonly style="opacity:.75"':''}>${confGet().dl?'<p class="note">Nom et zone liés à votre code personnel : seul l’administrateur peut les modifier.</p>':STANDALONE?'<button class="btn w" id="mycode" type="button" style="margin-top:6px">J’ai reçu un code personnel</button>':''}</div>
  <div class="f"><label>Mon adresse e-mail</label><input id="s_me" type="email" inputmode="email" autocomplete="email" value="${esc((st.recs.cfg||{}).myEmail||'')}" placeholder="prenom.nom@exemple.com"></div>
- <div class="g2"><div class="f"><label>Zone par défaut</label><select id="s_zone">${L.provinces.map(p=>`<option ${p===c.zone?'selected':''}>${esc(p)}</option>`).join('')}</select></div>
+ <div class="g2"><div class="f"><label>Zone par défaut</label><select id="s_zone">${(L.provinces.includes(c.zone)?L.provinces:[c.zone].concat(L.provinces)).map(p=>`<option ${p===c.zone?'selected':''}>${esc(p)}</option>`).join('')}</select></div>
  <div class="f"><label>Forfait transport / jour (BIF)</label><input id="s_for" inputmode="numeric" value="${c.forfait}"></div></div>
  <div class="f"><label>E-mail(s) des responsables destinataires des rapports (séparés par une virgule)${STANDALONE&&destSt==='old'?' – script du Google Sheets à mettre à jour (version 6)':''}</label><input id="s_mail" type="text" inputmode="email" autocapitalize="off" spellcheck="false" value="${esc(STANDALONE&&SUBOK()?destList().join(', '):c.emailResp)}" placeholder="responsable@exemple.com"></div>
  <div class="f"><label>Alerte péremption (jours)</label><input id="s_per" inputmode="numeric" value="${c.alertePerem}"></div>
@@ -1009,6 +1055,9 @@ function bindView(){
  const ao=$('#admon');if(ao)ao.onclick=()=>adminOn();
  const af=$('#admoff');if(af)af.onclick=()=>adminOff();
  const ca=$('#chgacc');if(ca)ca.onclick=()=>changeCode('access');
+ const myc=$('#mycode');if(myc)myc.onclick=async()=>{const k=await LOCK.ask({title:'Mon code personnel',sub:'Saisissez le code personnel reçu de votre responsable (réseau nécessaire).',kind:'code',cancel:1,check:async v=>{const r=await ACCESS.check(v);if(r&&!r.err&&!confGet().dl)return{err:'Ce code n’est pas un code personnel. Vérifiez-le auprès de votre responsable.'};return r}});
+  if(k&&!k.err){try{localStorage.setItem('unipharma_akey',k)}catch(e){}toast('Code personnel enregistré : bienvenue '+(confGet().dl||{}).nom);render()}};
+ const dm=$('#dlman');if(dm)dm.onclick=()=>dlSheet();
  const cd=$('#chgadm');if(cd)cd.onclick=()=>changeCode('admin');
  const bo=$('#bkon');if(bo)bo.onclick=()=>openOnlineBackups();
  const rx=$('#refx');if(rx)rx.onclick=()=>{const data=JSON.stringify({app:'uni-pharma-ref',v:1,date:new Date().toISOString(),prd:all('prd'),str:all('str'),pro:all('pro'),cfg:st.recs.cfg||null});saveFile('Referentiel UNI PHARMA '+today()+'.json',new Blob([data],{type:'application/json'}),'Référentiel exporté')};
@@ -1370,7 +1419,7 @@ async function shx(t){const b=await crypto.subtle.digest('SHA-256',new TextEncod
 const ACCESS=window.ACCESS={
  async check(v){v=String(v||'').trim();if(!v)return false;const k=await shx('unipharma-access|'+v);const url=(SD0&&SD0.submit&&SD0.submit.url)||'';
   try{const r=await fetch(url+'?action=config&t='+encodeURIComponent(k)+'&_='+Date.now(),{cache:'no-store'});const j=await r.json();
-   if(j.ok&&j.v8){ls.set('unipharma_conf',JSON.stringify({config:j.config||{},fp:j.fp,at:Date.now(),photos:j.photos||[]}));if(Array.isArray(j.dest))ls.set('unipharma_dest',JSON.stringify(j.dest));return k}
+   if(j.ok&&j.v8){ls.set('unipharma_conf',JSON.stringify({config:j.config||{},fp:j.fp,at:Date.now(),photos:j.photos||[],dl:j.dl||null}));if(Array.isArray(j.dest))ls.set('unipharma_dest',JSON.stringify(j.dest));return k}
    if(j.v8&&j.ok===false&&j.error==='code')return false;
    throw 0}
   catch(e){/* pas de réseau (ou script pas encore à jour) : code d'origine accepté hors ligne, revérifié dès le retour du réseau */
@@ -1394,7 +1443,7 @@ const PIN=window.PIN={
  const sd=JSON.parse(raw);SD0=sd;
  if(!ST){window.__start(sd);return}
  ls.del(KK);
- if(!ls.get(AKEY)){const k=await LOCK.ask({title:'Code d’accès',sub:'Saisissez le code d’accès UNI PHARMA fourni par votre responsable.',kind:'code',check:v=>ACCESS.check(v)});ls.set(AKEY,k)}
+ if(!ls.get(AKEY)){const k=await LOCK.ask({title:'Code d’accès',sub:'Saisissez votre code personnel (ou le code d’accès) fourni par votre responsable.',kind:'code',check:v=>ACCESS.check(v)});ls.set(AKEY,k)}
  if(PIN.isSet())await new Promise(r=>{window.__pinFree=r;PIN.ask().then(r)});
  window.__start(sd);
 })();
