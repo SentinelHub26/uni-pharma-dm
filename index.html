@@ -137,6 +137,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--sb));z-index:40;background:var(--ok);color:#06301c;padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:0 8px 24px #0008;max-width:90vw}
 .pg{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;margin:0 -16px 6px;padding:2px 16px 10px;scroll-padding:0 16px;scrollbar-width:none}.pg::-webkit-scrollbar{display:none}.pgi{flex:0 0 46%;max-width:240px;scroll-snap-align:start;background:var(--s1);border:0;border-radius:12px;padding:0;overflow:hidden;display:flex;flex-direction:column;text-align:left}
 .pgimg{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;display:block}.pgi span{font-size:12px;padding:5px 7px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk{background:none;border:0;color:var(--sky);font-weight:600;font-size:14px;padding:6px 0}.pgh .pgi span b{color:var(--ink);font-weight:600}
 .ph0{display:grid;place-items:center;background:var(--s2);color:var(--mut)}span.pgimg.ph0{aspect-ratio:1}
 .li.lip{padding-left:84px;position:relative;min-height:84px}.pth{position:absolute;left:10px;top:10px;width:64px;height:64px}.pth .pt{width:64px;height:64px;border-radius:10px;object-fit:contain;background:#fff;display:grid}.pth i{position:absolute;right:-4px;bottom:-4px;background:var(--pk);color:var(--on);font-style:normal;font-size:11px;font-weight:700;border-radius:99px;padding:1px 6px}
 .pv{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column;padding-top:var(--st)}.pvt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff}.pvt small{display:block;color:#ccc;font-size:13px}
@@ -470,14 +471,17 @@ function vHome(){
  const c=cfg(),w=wk(today()),o=compute('sem',w.id);TODO=todo();const al=alerts();
  const p=o.ob.vis?Math.min(100,o.vis/o.ob.vis*100):0;
  $('#hTitle').textContent=c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:'Rapportage DM';$('#hSub').textContent='UNI PHARMA · '+w.id+(STANDALONE&&ADM&&isAdmin()?' · Admin':'');
- return `${installCard()}<section class="hero"><div class="wk">Semaine ${w.w} · ${esc(fd(w.mon))} → ${esc(fd(w.sun))}</div>
+ return `${installCard()}${(()=>{const P=phIdx().filter(p=>PMEM[p.id]);return P.length?`<div class="sec" style="display:flex;justify-content:space-between;align-items:center;margin-top:0">📷 Galerie des produits<button class="lnk" id="goGal">Tout voir (${phIdx().length}) ›</button></div>
+ <div class="pg pgh">${P.map(p=>`<button class="pgi" data-pv="${esc(p.id)}">${phThumb(p,'pgimg')}<span><b>${esc(p.nom)}</b>${p.leg?' · '+esc(p.leg):''}</span></button>`).join('')}</div>`
+ :`<button class="btn w" id="goGal" style="margin-top:10px">📷 Galerie des produits${phIdx().length?' ('+phIdx().length+' photos)':''}</button>`})()}
+ <section class="hero"><div class="wk">Semaine ${w.w} · ${esc(fd(w.mon))} → ${esc(fd(w.sun))}</div>
  <div class="big"><b>${o.vis}</b><span>visites sur ${fmt(o.ob.vis)} prévues</span></div>
  <div class="track"><i style="width:${p}%"></i></div>
  <div class="minis"><div><b>${o.pres}</b><span>présentations</span></div><div><b>${o.cde}</b><span>commandes</span></div><div><b>${o.jours}</b><span>jours travaillés</span></div></div></section>
  <div class="qa">
   <button class="main" data-new="vis">${svg('vis')}Visite</button><button data-new="cde">${svg('cde')}Commande</button><button data-new="ech">${svg('ech')}Échantillons</button>
   <button data-new="act">${svg('act')}Activité</button><button data-new="pln">${svg('pln')}Planifier</button><button data-new="sem">${svg('sem')}Ma semaine</button></div>
- <button class="btn w" id="goGal" style="margin-top:10px">📷 Galerie des produits${phIdx().length?' ('+phIdx().length+' photos)':''}</button>
+
  <div class="sec">À faire (${TODO.length})</div><div class="card">${TODO.length?TODO.slice(0,12).map((x,i)=>itemHTML(x,i,'todo')).join(''):'<div class="empty">Rien d’urgent. Les suivis et opportunités apparaîtront ici.</div>'}</div>
  ${(()=>{const L5=['vis','cde','ech','mat','act','pln','sui','pla','sem'].flatMap(t=>all(t).map(r=>({t,r}))).filter(x=>x.r.u).sort((a,b)=>b.r.u-a.r.u).slice(0,5);return L5.length?`<div class="sec">Mes dernières saisies</div><div class="list">${L5.map(({t,r})=>{const [a,b]=label(t,r);return `<button class="li" data-ed="${esc(r.id)}" data-et="${t}"><span class="tag">${esc(SHORT[t]||TYPES[t].one)}</span><b>${esc(a)}</b><small>${esc(b)}</small><span class="mod">✎ Modifier</span></button>`}).join('')}</div>`:''})()}
  <div class="sec">Alertes (${al.length})</div><div class="card">${al.length?al.slice(0,10).map((x,i)=>itemHTML(x,i,'al')).join(''):'<div class="empty">Aucune alerte.</div>'}</div>`;
