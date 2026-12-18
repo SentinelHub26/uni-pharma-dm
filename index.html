@@ -218,7 +218,7 @@ const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}}
 function centralRef(){return (confGet().config||{}).ref||{}}
 function rec(id){if(st.recs[id])return st.recs[id];if(BASE[id])return BASE[id];const R0=centralRef();for(const t in R0)for(const r of (R0[t]||[]))if(r&&r.id===id)return Object.assign({},r,{t,u:0,central:1});return undefined}
 function all(t){const m={};for(const id in BASE)if(BASE[id].t===t)m[id]=BASE[id];{const R0=centralRef()[t];if(Array.isArray(R0))for(const r of R0)if(r&&r.id)m[r.id]=Object.assign({},r,{t,u:0,central:1})}for(const id in st.recs){const r=st.recs[id];if(r.t===t)m[id]=r}return Object.values(m).filter(r=>!r.del)}
-function cfg(){const c=st.recs.cfg||{};const p=SEED.params;const C=(confGet().config||{}).params||{};const DL=confGet().dl||null;return{delegue:(DL&&DL.nom)||(c.delegue??p.delegue),zone:(DL&&DL.zone)||(C.zone??c.zone??p.zone),forfait:num(C.forfait??c.forfait??p.forfait),alertePerem:num(C.alertePerem??c.alertePerem??p.alertePerem),budget:C.budget??c.budget??p.budgetMois,emailResp:c.emailResp||'',obj:Object.assign({},p.obj,c.obj||{},C.obj||{})}}
+function cfg(){const c=st.recs.cfg||{};const p=SEED.params;const C=(confGet().config||{}).params||{};const DL=confGet().dl||null;return{inactivite:num(C.inactivite??c.inactivite??30),delegue:(DL&&DL.nom)||(c.delegue??p.delegue),zone:(DL&&DL.zone)||(C.zone??c.zone??p.zone),forfait:num(C.forfait??c.forfait??p.forfait),alertePerem:num(C.alertePerem??c.alertePerem??p.alertePerem),budget:C.budget??c.budget??p.budgetMois,emailResp:c.emailResp||'',obj:Object.assign({},p.obj,c.obj||{},C.obj||{})}}
 let col=null,flushing=false,canWrite=true;
 function put(r){r.u=Date.now();st.recs[r.id]=r;if(!st.dirty.includes(r.id))st.dirty.push(r.id);saveLocal();flush()}
 async function flush(){if(!col||flushing||!canWrite)return;flushing=true;try{while(st.dirty.length){const id=st.dirty[0],r=st.recs[id];if(r)await col.doc(id).set(JSON.parse(JSON.stringify(r)));st.dirty.shift();saveLocal()}syncUI('on')}catch(e){if(e&&e.code==='invalid_argument'){canWrite=false;syncUI('err','Lecture seule')}else syncUI('off')}flushing=false}
@@ -835,7 +835,8 @@ function vSet(){
  <div class="g2"><div class="f"><label>Zone par défaut</label><select id="s_zone">${(L.provinces.includes(c.zone)?L.provinces:[c.zone].concat(L.provinces)).map(p=>`<option ${p===c.zone?'selected':''}>${esc(p)}</option>`).join('')}</select></div>
  <div class="f"><label>Forfait transport / jour (BIF)</label><input id="s_for" inputmode="numeric" value="${c.forfait}"></div></div>
  <div class="f"><label>E-mail(s) des responsables destinataires des rapports (séparés par une virgule)${STANDALONE&&destSt==='old'?' – script du Google Sheets à mettre à jour (version 6)':''}</label><input id="s_mail" type="text" inputmode="email" autocapitalize="off" spellcheck="false" value="${esc(STANDALONE&&SUBOK()?destList().join(', '):c.emailResp)}" placeholder="responsable@exemple.com"></div>
- <div class="f"><label>Alerte péremption (jours)</label><input id="s_per" inputmode="numeric" value="${c.alertePerem}"></div>
+ <div class="g2"><div class="f"><label>Alerte péremption (jours)</label><input id="s_per" inputmode="numeric" value="${c.alertePerem}"></div>
+ <div class="f"><label>Code redemandé après inactivité</label><select id="s_ina">${[[5,'5 minutes'],[15,'15 minutes'],[30,'30 minutes'],[60,'1 heure'],[240,'4 heures'],[1440,'1 jour'],[0,'Jamais']].map(([m,l])=>`<option value="${m}" ${num(c.inactivite)===m?'selected':''}>${l}</option>`).join('')}</select></div></div>
  <div class="grp">Objectifs hebdomadaires par défaut</div>
  <div class="g2">${[['vis','Visites'],['pres','Présentations'],['presc','Nouv. prescripteurs'],['str','Nouv. structures'],['cde','Nb commandes'],['val','Valeur commandes (BIF)'],['coll','Activités collectives']].map(([k,n])=>`<div class="f"><label>${n}</label><input data-ob="${k}" inputmode="numeric" value="${c.obj[k]}"></div>`).join('')}</div>
  <div class="grp">Budget transport autorisé par mois (BIF) – ${new Date().getFullYear()}</div>
@@ -1108,8 +1109,8 @@ function bindView(){
  const bo=$('#bkon');if(bo)bo.onclick=()=>openOnlineBackups();
  const rx=$('#refx');if(rx)rx.onclick=()=>{const data=JSON.stringify({app:'uni-pharma-ref',v:1,date:new Date().toISOString(),prd:all('prd'),str:all('str'),pro:all('pro'),cfg:st.recs.cfg||null});saveFile('Referentiel UNI PHARMA '+today()+'.json',new Blob([data],{type:'application/json'}),'Référentiel exporté')};
  const sf=$('#s_for');if(sf)sf.addEventListener('input',()=>{const f=num(sf.value),y=new Date().getFullYear();v.querySelectorAll('[data-bu]').forEach(i=>i.value=fmt(budMois(y,+i.dataset.bu+1,f)))});
- const ss=$('#s_save');if(ss)ss.onclick=()=>{const c=Object.assign({},st.recs.cfg||{id:'cfg',t:'cfg'});c.delegue=$('#s_del').value.trim()||SEED.params.delegue;c.myEmail=($('#s_me')||{value:''}).value.trim();if(!isAdmin()){put(c);toast('Profil enregistré');return}c.zone=$('#s_zone').value;c.forfait=num($('#s_for').value);c.alertePerem=num($('#s_per').value);const nm=$('#s_mail').value.trim();c.emailResp=nm;if(STANDALONE&&SUBOK()&&(nm!==destList().join(', ')||destSt!=='ok'))saveDest(nm).then(ok=>{if(ok)fetchDest(true)});c.obj={};v.querySelectorAll('[data-ob]').forEach(i=>c.obj[i.dataset.ob]=num(i.value));put(c);
-  if(STANDALONE&&SUBOK())pushConfig({params:{zone:c.zone,forfait:c.forfait,alertePerem:c.alertePerem,obj:c.obj}},'Paramètres enregistrés pour toute l’équipe');toast('Paramètres enregistrés')};
+ const ss=$('#s_save');if(ss)ss.onclick=()=>{const c=Object.assign({},st.recs.cfg||{id:'cfg',t:'cfg'});c.delegue=$('#s_del').value.trim()||SEED.params.delegue;c.myEmail=($('#s_me')||{value:''}).value.trim();if(!isAdmin()){put(c);toast('Profil enregistré');return}c.zone=$('#s_zone').value;c.forfait=num($('#s_for').value);c.alertePerem=num($('#s_per').value);c.inactivite=num($('#s_ina').value);const nm=$('#s_mail').value.trim();c.emailResp=nm;if(STANDALONE&&SUBOK()&&(nm!==destList().join(', ')||destSt!=='ok'))saveDest(nm).then(ok=>{if(ok)fetchDest(true)});c.obj={};v.querySelectorAll('[data-ob]').forEach(i=>c.obj[i.dataset.ob]=num(i.value));put(c);
+  if(STANDALONE&&SUBOK())pushConfig({params:{zone:c.zone,forfait:c.forfait,alertePerem:c.alertePerem,inactivite:c.inactivite,obj:c.obj}},'Paramètres enregistrés pour toute l’équipe');toast('Paramètres enregistrés')};
 }
 document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.onclick=()=>{const t=b.dataset.t;if(t==='add'){pickNew();return}tab=t;window.scrollTo(0,0);render()});
 const AIDE={
@@ -1494,7 +1495,23 @@ const PIN=window.PIN={
  const sd=JSON.parse(raw);SD0=sd;
  if(!ST){window.__start(sd);return}
  ls.del(KK);
- if(!ls.get(AKEY)){const k=await LOCK.ask({title:'Code d’accès',sub:'Saisissez votre code personnel (ou le code d’accès) fourni par votre responsable. Administrateur : saisissez le code administrateur.',kind:'code',check:v=>ACCESS.check(v)});ls.set(AKEY,k)}
+ if(!ls.get(AKEY)){ls.del('unipharma_last');const k=await LOCK.ask({title:'Code d’accès',sub:'Saisissez votre code personnel (ou le code d’accès) fourni par votre responsable. Administrateur : saisissez le code administrateur.',kind:'code',check:v=>ACCESS.check(v)});ls.set(AKEY,k)}
+ /* verrouillage après inactivité : le code est redemandé (vérifié sur le téléphone, fonctionne hors ligne) */
+ const IDLE=window.__idle={
+  mins(){try{const c=JSON.parse(ls.get('unipharma_conf')||'{}');const p=(c.config||{}).params||{};const v=p.inactivite;return v==null?30:Number(v)||0}catch(e){return 30}},
+  touch(){ls.set('unipharma_last',String(Date.now()))},
+  due(){const m=IDLE.mins();if(!m||!ls.get(AKEY))return false;const l=Number(ls.get('unipharma_last')||0);return !!l&&Date.now()-l>m*60000},
+  busy:false,
+  async lock(){if(IDLE.busy||LOCK.open)return;IDLE.busy=true;
+   await LOCK.ask({title:'Session expirée',sub:'Pour votre sécurité, l’application s’est verrouillée après '+(IDLE.mins()>=60?IDLE.mins()/60+' h':IDLE.mins()+' min')+' sans utilisation. Saisissez votre code (personnel, d’accès ou administrateur).',kind:'code',
+    check:async v=>{v=String(v||'').trim();const k=ls.get(AKEY);return (await shx('unipharma-access|'+v))===k||(await shx('unipharma-admin|'+v))===k}});
+   IDLE.touch();IDLE.busy=false},
+  check(){if(IDLE.due())IDLE.lock();else if(!document.hidden&&!LOCK.open)IDLE.touch()}};
+ if(IDLE.due())await IDLE.lock();else IDLE.touch();
+ let lastT=0;const act=()=>{if(LOCK.open||IDLE.busy)return;const n=Date.now();if(n-lastT>20000){lastT=n;if(IDLE.due())IDLE.lock();else IDLE.touch()}};
+ ['pointerdown','keydown','touchstart'].forEach(e=>document.addEventListener(e,act,{passive:true,capture:true}));
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&IDLE.due())IDLE.lock()});
+ setInterval(()=>{if(!document.hidden&&IDLE.due())IDLE.lock()},30000);
  if(PIN.isSet())await new Promise(r=>{window.__pinFree=r;PIN.ask().then(r)});
  window.__start(sd);
 })();
