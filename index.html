@@ -351,7 +351,7 @@ function weekPayload(k){
   resume:{'Visites':o.vis,'Obj. visites':o.ob.vis,'Présentations':o.pres,'Obj. présentations':o.ob.pres,'Professionnels sensibilisés':o.profs,'Structures visitées':o.structs,'Nouveaux prescripteurs':o.presc,'Nouvelles structures':o.newStr,
    'Opportunités':o.opp,'Commandes':o.cde,'Valeur commandes (BIF)':o.val,'Valeur livrée (BIF)':o.valLiv,'Activités collectives':o.coll,'Participants':o.part,'Échantillons distribués':o.echDist,
    'Jours travaillés':o.jours,'Transport engagé (BIF)':o.eng,'Obj. nouveaux prescripteurs':o.ob.presc,'Obj. nouvelles structures':o.ob.str,'Obj. commandes':o.ob.cde,'Obj. valeur commandes (BIF)':o.ob.val,'Obj. activités collectives':o.ob.coll,'Remboursé (BIF)':o.remb,'Budget transport (BIF)':Math.round(o.bud),'Prescripteurs fidélisés':o.fid,'Statut remboursement':o.eng?(s.statutRemb||'À soumettre'):'',
-   'Points forts':s.forts||'','Difficultés':s.diff||'','Opportunités identifiées':s.opps||'','Activités non réalisées':s.nonReal||'','Causes des écarts':s.causes||''},
+   'Points forts':s.forts||'','Difficultés':s.diff||'','Opportunités identifiées':s.opps||'','Activités non réalisées':s.nonReal||'','Causes des écarts':s.causes||'','Priorités semaine suivante':s.prioSuiv||''},
   tables:T};
 }
 let LASTBK='';
@@ -644,8 +644,8 @@ function vRecv(){
  if(perT==='sem'&&!sel1())h+=`<div class="sec">Soumissions de la semaine</div><div class="card">${D.dels.filter(selOK).map(d=>{const r=D.rows.find(x=>x['Délégué']===d);return `<div class="item"><i class="dot ${r?'b':'h'}"></i><div class="tx"><b>${esc(d)}</b><small>${r?'Soumis le '+esc(fd(String(r['Reçu le']).slice(0,10)))+' à '+esc(String(r['Reçu le']).slice(11,16)):'Non soumis'}</small></div></div>`}).join('')}</div>`;
  h+=`<div class="sec">Objections les plus fréquentes</div><div class="card bars">${D.objs.length?D.objs.map(([n,c])=>`<div class="br"><div><b>${esc(n)}</b><span>${c}</span></div><div class="track"><i style="width:${c/D.objs[0][1]*100}%"></i></div><div class="resp">→ ${esc(objRep(n))}</div></div>`).join(''):'<div class="empty">Aucune objection codée.</div>'}</div>
  <div class="sec">Besoins exprimés</div><div class="card bars">${D.bes.length?D.bes.map(([n,c])=>`<div class="br"><div><b>${esc(n)}</b><span>${c}</span></div><div class="track"><i style="width:${c/D.bes[0][1]*100}%"></i></div><div class="resp">→ ${esc(besRep(n))}</div></div>`).join(''):'<div class="empty">Aucun besoin codé.</div>'}</div>`;
- const Q=D.rows.filter(r=>r['Points forts']||r['Difficultés']||r['Opportunités identifiées']||r['Activités non réalisées']||r['Causes des écarts']);
- h+=`<div class="sec">Analyse qualitative</div><div class="card">${Q.length?Q.map(r=>`<div class="item"><div class="tx"><b>${esc(r['Délégué'])} · ${esc(r['Semaine'])}</b>${[['Points forts','Points forts'],['Difficultés','Difficultés'],['Opportunités','Opportunités identifiées'],['Non réalisé','Activités non réalisées'],['Causes des écarts','Causes des écarts']].filter(x=>r[x[1]]).map(x=>`<small><b style="display:inline">${x[0]} :</b> ${esc(r[x[1]])}</small>`).join('')}</div></div>`).join(''):'<div class="empty">Aucun commentaire.</div>'}</div>`;
+ const Q=D.rows.filter(r=>r['Points forts']||r['Difficultés']||r['Opportunités identifiées']||r['Activités non réalisées']||r['Causes des écarts']||r['Priorités semaine suivante']);
+ h+=`<div class="sec">Analyse qualitative</div><div class="card">${Q.length?Q.map(r=>`<div class="item"><div class="tx"><b>${esc(r['Délégué'])} · ${esc(r['Semaine'])}</b>${[['Points forts','Points forts'],['Difficultés','Difficultés'],['Opportunités','Opportunités identifiées'],['Non réalisé','Activités non réalisées'],['Causes des écarts','Causes des écarts'],['Priorités sem. suivante','Priorités semaine suivante']].filter(x=>r[x[1]]).map(x=>`<small><b style="display:inline">${x[0]} :</b> ${esc(r[x[1]])}</small>`).join('')}</div></div>`).join(''):'<div class="empty">Aucun commentaire.</div>'}</div>`;
  return h;
 }
 async function exportRecvXLSX(){
@@ -694,8 +694,8 @@ async function pdfCompiled(){
  else{head('3. Par semaine');tbl(['Semaine','Visites','Obj.','Taux','Présentations','Commandes','Valeur (BIF)','Jours','Transport (BIF)','Remboursement'],D.rows.map(r=>[r['Semaine'],num(r['Visites']),num(r['Obj. visites']),pct(num(r['Visites']),num(r['Obj. visites'])),num(r['Présentations']),num(r['Commandes']),num(r['Valeur commandes (BIF)']),num(r['Jours travaillés']),num(r['Transport engagé (BIF)']),r['Statut remboursement']||'']))}
  if(D.objs.length){head('4. Objections les plus fréquentes et réponses');tbl(['Objection','Nb','% des visites','Réponse recommandée'],D.objs.map(([n,c])=>[n,c,pct(c,D.nvis),objRep(n)]),{columnStyles:{3:{cellWidth:95}}})}
  if(D.bes.length){head('5. Besoins exprimés et réponses');tbl(['Besoin','Nb','% des visites','Réponse recommandée'],D.bes.map(([n,c])=>[n,c,pct(c,D.nvis),besRep(n)]),{columnStyles:{3:{cellWidth:95}}})}
- const Q=D.rows.filter(r=>r['Points forts']||r['Difficultés']||r['Opportunités identifiées']||r['Activités non réalisées']||r['Causes des écarts']);
- if(Q.length){head('6. Analyse qualitative');tbl(['Délégué','Semaine','Points forts','Difficultés','Opportunités','Non réalisé / causes'],Q.map(r=>[r['Délégué'],r['Semaine'],r['Points forts']||'',r['Difficultés']||'',r['Opportunités identifiées']||'',[r['Activités non réalisées'],r['Causes des écarts']].filter(Boolean).join(' / ')]))}
+ const Q=D.rows.filter(r=>r['Points forts']||r['Difficultés']||r['Opportunités identifiées']||r['Activités non réalisées']||r['Causes des écarts']||r['Priorités semaine suivante']);
+ if(Q.length){head('6. Analyse qualitative');tbl(['Délégué','Semaine','Points forts','Difficultés','Opportunités','Non réalisé / causes','Priorités sem. suivante'],Q.map(r=>[r['Délégué'],r['Semaine'],r['Points forts']||'',r['Difficultés']||'',r['Opportunités identifiées']||'',[r['Activités non réalisées'],r['Causes des écarts']].filter(Boolean).join(' / '),r['Priorités semaine suivante']||'']))}
  if(y>235){doc.addPage();y=14}
  head('Validation');y+=2;const bw=(W-2*M-4)/2;[['Visa du responsable','Date, signature et cachet'],['Observations / décisions','Commentaires']].forEach(([t,b],i)=>{const x=M+i*(bw+4);doc.setDrawColor(...G);doc.setLineWidth(.4);doc.rect(x,y,bw,30);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...G);doc.text(P(t),x+2,y+5);doc.setFont('helvetica','normal');doc.setTextColor(90);doc.text(P(b),x+2,y+27)});
  const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.text(P('UNI PHARMA – '+(sel1()||(recvSel.length?recvSel.length+' délégués':'Équipe'))+' – '+l1+' – édité le '+fd(today())+' '+new Date().getFullYear()),M,290);doc.text(P('Page '+i+' / '+np),W-M,290,{align:'right'})}
@@ -731,7 +731,7 @@ function vRep(){
  <div class="sec">Besoins exprimés et réponses</div>
  <div class="card bars">${o.bes.length?o.bes.map(([n,c])=>`<div class="br"><div><b>${esc(n)}</b><span>${c}</span></div><div class="track"><i style="width:${c/o.bes[0][1]*100}%"></i></div><div class="resp">→ ${esc(besRep(n))}</div></div>`).join(''):'<div class="empty">Aucun besoin codé.</div>'}</div>
  <div class="sec">Analyse qualitative</div>
- <div class="card">${o.qual.length?o.qual.map(({w,s})=>`<div class="item"><div class="tx"><b>Semaine ${w.w}</b>${[['Points forts',s.forts],['Difficultés',s.diff],['Opportunités',s.opps],['Non réalisé',s.nonReal],['Causes des écarts',s.causes]].filter(x=>x[1]).map(x=>`<small><b style="display:inline">${x[0]} :</b> ${esc(x[1])}</small>`).join('')}</div></div>`).join(''):'<div class="empty">À renseigner dans « Ma semaine ».</div>'}</div>`;
+ <div class="card">${o.qual.length?o.qual.map(({w,s})=>`<div class="item"><div class="tx"><b>Semaine ${w.w}</b>${[['Points forts',s.forts],['Difficultés',s.diff],['Opportunités',s.opps],['Non réalisé',s.nonReal],['Causes des écarts',s.causes],['Priorités semaine suivante',s.prioSuiv]].filter(x=>x[1]).map(x=>`<small><b style="display:inline">${x[0]} :</b> ${esc(x[1])}</small>`).join('')}</div></div>`).join(''):'<div class="empty">À renseigner dans « Ma semaine ».</div>'}</div>`;
 }
 function vSet(){
  const c=cfg();$('#hTitle').textContent='Plus';$('#hSub').textContent='Paramètres et données';
@@ -809,7 +809,7 @@ const F={
  sui:[['sem','Semaine','sel:sem',1],['prod','Produit','sel:prd',1],['interet',"Niveau d'intérêt du marché",'chips:interet'],['besoins','Besoins exprimés','area'],['objections','Objections rencontrées','area'],['opps','Opportunités de développement','area'],['actions','Actions correctives / promotionnelles','area']],
  pla:[['sem','Semaine visée','sel:sem',1],['elem',"Type d'élément",'sel:elemPlan',1],['desc','Description / cible','area',1],['objq','Objectif quantitatif','text'],['res','Résultat attendu','text'],['ech','Échéance','date'],['resp','Responsable','sel:responsables'],['statut','Statut','chips:statutAction']],
  sem:[['wk','Semaine','sel:sem',1],['jt','Jours effectivement travaillés','num'],['zone','Zone géographique couverte','sel:provinces'],
-  ['#','Analyse qualitative'],['forts','Points forts','area'],['diff','Difficultés','area'],['opps','Opportunités identifiées','area'],['nonReal','Activités non réalisées','area'],['causes','Causes des écarts','area'],
+  ['#','Analyse qualitative'],['forts','Points forts','area'],['diff','Difficultés','area'],['opps','Opportunités identifiées','area'],['nonReal','Activités non réalisées','area'],['causes','Causes des écarts','area'],['prioSuiv','Priorités et actions correctives pour la semaine suivante','area'],
   ['#','Frais de transport (forfait)'],['statutRemb','Statut du remboursement','chips:statutRemb'],['dSoum','Date de soumission','date'],['montRemb','Montant remboursé (BIF, option)','num'],
   ['#','Objectifs de la semaine (laisser vide = défaut)'],['ov','Visites','num'],['op','Présentations','num'],['opr','Nouveaux prescripteurs','num'],['ost','Nouvelles structures','num'],['oc','Nb commandes','num'],['ovc','Valeur commandes (BIF)','num'],['oco','Activités collectives','num']],
  pro:[['nom','Nom du professionnel','text',1],['fonction','Fonction','sel:fonctions'],['spec','Spécialité','sel:specialites'],['struct','Structure','sel:str'],['seg','Segment','chips:segment'],['freq','Fréquence cible (visites/mois)','num'],['prod','Produit principal','sel:prd'],['dIdent',"Date d'identification comme prescripteur",'date'],['dFid','Date de fidélisation','date']],
@@ -1201,7 +1201,8 @@ async function pdfWeek(k,opt){
  if(o.bes.length){head('Besoins exprimés et réponses à apporter');tbl(['Besoin','Nb','% des visites','Réponse recommandée'],o.bes.map(([n,cn])=>[n,cn,pct(cn,o.vis),besRep(n)]),{columnStyles:{3:{cellWidth:95}}})}
  head('9. Analyse qualitative');
  tbl(null,[['Activités non réalisées',s.nonReal||''],['Causes des écarts',s.causes||''],['Points forts',s.forts||''],['Difficultés rencontrées',s.diff||''],['Opportunités identifiées',s.opps||'']],{columnStyles:{0:{fontStyle:'bold',fillColor:GL,cellWidth:48}},styles:{fontSize:8.5,cellPadding:2,minCellHeight:8}});
- const nk=wk(addD(w.mon,7)).id;head('10. Planification de la semaine suivante ('+nk+')');
+ const nk=wk(addD(w.mon,7)).id;head('10. Semaine suivante ('+nk+') : priorités et planification');
+ tbl(null,[['Priorités et actions correctives',s.prioSuiv||'']],{columnStyles:{0:{fontStyle:'bold',fillColor:GL,cellWidth:48}},styles:{fontSize:8.5,cellPadding:2,minCellHeight:10}});y-=3;
  const pa=all('pln').filter(p=>p.date>=addD(w.mon,7)&&p.date<=addD(w.sun,7)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  tbl(['Date','Activité','Structure','Professionnel','Produits','Objectif','Priorité'],pa.length?pa.map(p=>[fd(p.date),p.type||'',p.struct||'',p.prof||'',[p.p1,p.p2].filter(Boolean).join(', '),p.obj||'',p.prio||'']):[['','Aucune activité planifiée pour '+nk,'','','','','']]);
  if(y>230){doc.addPage();y=14}
@@ -1294,7 +1295,7 @@ async function pdfWeekRaw(k,opt){opt=opt||{};let SN=opt.raw?1:5;const sn=t=>(SN+
  detail(sn('Suivi des produits'),'sui',all('sui').filter(r=>r.sem===k));
  detail(sn('Planification de la semaine suivante ('+nk+')'),'pln',bydate('pln',r=>r.date>=addD(w.mon,7)&&r.date<=addD(w.sun,7)));
  head(sn('Analyse qualitative du délégué'));
- tbl(null,[['Points forts',s.forts||''],['Difficultés rencontrées',s.diff||''],['Opportunités identifiées',s.opps||''],['Activités non réalisées',s.nonReal||''],['Causes des écarts',s.causes||'']],{columnStyles:{0:{fontStyle:'bold',fillColor:GL,cellWidth:55}},styles:{fontSize:8,cellPadding:2,minCellHeight:7}});
+ tbl(null,[['Points forts',s.forts||''],['Difficultés rencontrées',s.diff||''],['Opportunités identifiées',s.opps||''],['Activités non réalisées',s.nonReal||''],['Causes des écarts',s.causes||''],['Priorités et actions correctives (semaine suivante)',s.prioSuiv||'']],{columnStyles:{0:{fontStyle:'bold',fillColor:GL,cellWidth:55}},styles:{fontSize:8,cellPadding:2,minCellHeight:7}});
  const jr=[];for(const t of Object.keys(TYPES))for(const r of all(t))for(const h of (r.hist||[]))if(inW(h.at.slice(0,10)))for(const ch of h.ch)jr.push([fd(h.at.slice(0,10))+' '+h.at.slice(11,16),TYPES[t].n,label(t,r)[0],ch[0],ch[1],ch[2],h.motif||'']);
  if(jr.length){head(sn('Corrections effectuées dans la semaine'));tbl(['Corrigé le','Registre','Enregistrement','Champ','Ancienne valeur','Nouvelle valeur','Motif'],jr)}
  if(y>165){doc.addPage();y=12}
