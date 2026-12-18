@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>UNI PHARMA – Délégué médical</title>
 <meta name="claude:search" content="Application mobile de rapportage pour délégué médical : saisie des visites, commandes, échantillons, matériels, activités promotionnelles et planification. Tableau de bord hebdomadaire, rapports par semaine, mois, trimestre, semestre et année, orientations automatiques et export Excel. Interface sombre bleu nuit avec navigation par onglets en bas, comme une application de terrain CRM pharmaceutique.">
-<meta name="theme-color" content="#0a2540">
+<meta name="theme-color" content="#054a22">
 <link rel="manifest" href="manifest.webmanifest?v=3">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192-v2.png">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="UNI PHARMA DM">
 <style>@font-face{font-family:'Hanken Grotesk';font-weight:300;font-style:normal;font-display:swap;src:url(fonts/hk-300.woff2) format('woff2')}@font-face{font-family:'Hanken Grotesk';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/hk-400.woff2) format('woff2')}@font-face{font-family:'Hanken Grotesk';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/hk-600.woff2) format('woff2')}@font-face{font-family:'Hanken Grotesk';font-weight:800;font-style:normal;font-display:swap;src:url(fonts/hk-800.woff2) format('woff2')}</style>
 <style>
-:root{color-scheme:dark;--bg:#0a2540;--s1:#0f2f52;--s2:#163c66;--ln:#24507f;--ink:#fff;--mut:#a9c3dc;--sky:#8fd3ff;--pk:#ff5c8a;--ok:#6fe3a8;--wa:#ffd166;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+:root{color-scheme:dark;--bg:#054a22;--s1:#0a5a2c;--s2:#106a36;--ln:#2e8549;--ink:#fff;--mut:#c4dfb3;--sky:#b5e26a;--pk:#7bb318;--on:#05331a;--bad:#ff7a6b;--ok:#b5e26a;--wa:#ffd166;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 h1,h2,h3{margin:0;line-height:1.1;font-weight:800}
@@ -32,14 +32,14 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + 
 header .logo{height:42px;width:auto;flex:none;display:block}
 header .t{flex:1}header .t b{display:block;font-size:17px;line-height:1.1}header .t span{font-size:13px;color:var(--mut)}
 #sync{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px;background:var(--s1);padding:6px 10px;border-radius:99px;border:0}
-#sync i{width:8px;height:8px;border-radius:50%;background:var(--wa)}#sync.on i{background:var(--ok)}#sync.err i{background:var(--pk)}
+#sync i{width:8px;height:8px;border-radius:50%;background:var(--wa)}#sync.on i{background:var(--ok)}#sync.err i{background:var(--bad)}
 main{max-width:760px;margin:0 auto;padding:16px 16px calc(96px + var(--sb))}
-nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;background:#081d33;border-top:1px solid var(--s2);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + var(--sb))}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;background:#043b1b;border-top:1px solid var(--s2);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + var(--sb))}
 nav.tabs button{background:none;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;padding:6px 0;min-height:52px}
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button.on{color:var(--sky)}
 nav.tabs .add{align-self:start}
-nav.tabs .add span.fab{width:56px;height:56px;margin-top:-26px;border-radius:50%;background:var(--pk);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px #0008}
+nav.tabs .add span.fab{width:56px;height:56px;margin-top:-26px;border-radius:50%;background:var(--pk);color:var(--on);display:grid;place-items:center;box-shadow:0 6px 18px #0008}
 nav.tabs .add span.fab svg{width:30px;height:30px}
 </style>
 <header>
@@ -56,19 +56,19 @@ nav.tabs .add span.fab svg{width:30px;height:30px}
 .hero .big{display:flex;align-items:flex-end;gap:10px;margin:6px 0 10px}
 .hero .big b{font-size:64px;line-height:.9;font-weight:300;letter-spacing:-2px}
 .hero .big span{font-size:15px;padding-bottom:6px}
-.track{height:10px;border-radius:99px;background:#0a254026;overflow:hidden}
+.track{height:10px;border-radius:99px;background:#05331a40;overflow:hidden}
 .track i{display:block;height:100%;background:var(--bg);border-radius:99px}
 .minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
-.minis div{background:#0a25401a;border-radius:12px;padding:8px 10px}
+.minis div{background:#05331a2a;border-radius:12px;padding:8px 10px}
 .minis b{display:block;font-size:20px;font-weight:800;line-height:1.1}.minis span{font-size:12px}
 .qa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .qa button{background:var(--s1);border:0;border-radius:16px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13.5px;min-height:84px}
 .qa button svg{width:26px;height:26px;color:var(--sky)}
-.qa button.main{background:var(--pk);color:#fff}.qa button.main svg{color:#fff}
+.qa button.main{background:var(--pk);color:var(--on)}.qa button.main svg{color:var(--on)}
 .item{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--s2)}
 .item:first-child{border-top:0}
 .item .dot{width:10px;height:10px;border-radius:50%;margin-top:7px;flex:none;background:var(--sky)}
-.item .dot.h{background:var(--pk)}.item .dot.m{background:var(--wa)}.item .dot.b{background:var(--ok)}
+.item .dot.h{background:var(--bad)}.item .dot.m{background:var(--wa)}.item .dot.b{background:var(--ok)}
 .item .tx{flex:1}.item .tx b{display:block;font-weight:600}.item .tx small{color:var(--mut);font-size:13.5px;display:block}
 .item .go{background:var(--s2);border:0;border-radius:10px;padding:8px 12px;font-size:13px;flex:none;min-height:40px}
 .empty{color:var(--mut);font-size:14.5px;padding:6px 0}
@@ -78,7 +78,7 @@ nav.tabs .add span.fab svg{width:30px;height:30px}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.chips::-webkit-scrollbar{display:none}
 .chips .chip{flex:none}
 .btn{background:var(--sky);color:var(--bg);border:0;border-radius:14px;padding:13px 18px;font-weight:800;min-height:48px}
-.btn.g{background:var(--s2);color:var(--ink);font-weight:600}.btn.p{background:var(--pk);color:#fff}
+.btn.g{background:var(--s2);color:var(--ink);font-weight:600}.btn.p{background:var(--pk);color:var(--on)}
 .btn.w{width:100%}
 </style>
 <main id="view"><div class="card">Chargement…</div></main>
@@ -91,7 +91,7 @@ nav.tabs .add span.fab svg{width:30px;height:30px}
 .kpi b{font-size:26px;font-weight:800;display:block;margin:4px 0 6px;line-height:1.05;overflow-wrap:anywhere}
 .kpi small{font-size:12px;color:var(--mut)}
 .kpi .track{height:6px;background:var(--s2);margin-top:4px}.kpi .track i{background:var(--sky)}
-.kpi .track i.r{background:var(--pk)}.kpi .track i.y{background:var(--wa)}.kpi .track i.g{background:var(--ok)}
+.kpi .track i.r{background:var(--bad)}.kpi .track i.y{background:var(--wa)}.kpi .track i.g{background:var(--ok)}
 .per{display:flex;align-items:center;gap:8px;margin:10px 0 14px}
 .per button.arr{width:44px;height:44px;border-radius:12px;border:0;background:var(--s1);font-size:20px;flex:none}
 .per .lb{flex:1;text-align:center}.per .lb b{display:block;font-size:18px}.per .lb span{font-size:13px;color:var(--mut)}
@@ -124,7 +124,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .sheet .ft .btn{flex:1}
 .f{margin-bottom:14px}
 .f>label{display:block;font-size:13.5px;color:var(--mut);margin-bottom:6px;font-weight:600}
-.f>label em{color:var(--pk);font-style:normal}
+.f>label em{color:var(--bad);font-style:normal}
 .f input,.f select,.f textarea{width:100%;background:var(--s1);border:1px solid var(--ln);border-radius:12px;padding:12px;font-size:16px;min-height:48px}
 .f textarea{min-height:76px;resize:vertical}
 .f select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--sky) 50%),linear-gradient(135deg,var(--sky) 50%,transparent 50%);background-position:calc(100% - 18px) 21px,calc(100% - 12px) 21px;background-size:6px 6px;background-repeat:no-repeat;padding-right:34px}
@@ -135,7 +135,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .reco{background:var(--sky);color:var(--bg);border-radius:18px;padding:16px;margin-bottom:12px}
 .reco small{font-weight:600;opacity:.8}.reco p{margin:6px 0 0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--sb));z-index:40;background:var(--ok);color:#06301c;padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:0 8px 24px #0008;max-width:90vw}
-.toast.e{background:var(--pk);color:#fff}
+.toast.e{background:var(--bad);color:#2a0805}
 </style>
 <div id="sheets"></div>
 
@@ -1199,7 +1199,7 @@ async function importXLSX(file){
 }
 
 function installCard(){if(!STANDALONE||matchMedia('(display-mode: standalone)').matches||navigator.standalone)return'';
- return `<div class="card" style="background:var(--pk)"><b style="font-size:18px">Installer l’application</b><p style="margin:6px 0 12px">${isIOS?'Dans Safari : touchez le bouton Partager (carré avec une flèche), puis « Sur l’écran d’accueil ».':DEFER?'Ajoutez l’icône UNI PHARMA sur l’écran d’accueil : elle s’ouvrira comme une application, même hors connexion.':'Dans Chrome : menu ⋮ puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».'}</p>${!isIOS&&DEFER?'<button class="btn" id="ins" style="background:#fff;color:var(--bg)">Installer</button>':''}</div>`}
+ return `<div class="card" style="background:var(--pk);color:var(--on)"><b style="font-size:18px">Installer l’application</b><p style="margin:6px 0 12px">${isIOS?'Dans Safari : touchez le bouton Partager (carré avec une flèche), puis « Sur l’écran d’accueil ».':DEFER?'Ajoutez l’icône UNI PHARMA sur l’écran d’accueil : elle s’ouvrira comme une application, même hors connexion.':'Dans Chrome : menu ⋮ puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».'}</p>${!isIOS&&DEFER?'<button class="btn" id="ins" style="background:#fff;color:var(--bg)">Installer</button>':''}</div>`}
 let DEFER=null;
 async function installApp(){if(!DEFER)return;DEFER.prompt();try{await DEFER.userChoice}catch(e){}DEFER=null;render()}
 if(STANDALONE){
@@ -1219,7 +1219,7 @@ initSync();
 #lock h2{font-size:26px;margin-bottom:6px}#lock p{color:var(--mut);margin:0 0 18px;max-width:340px}
 #lock input{width:100%;max-width:320px;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:14px;font-size:22px;text-align:center;letter-spacing:2px;min-height:56px}
 #lock .btn{width:100%;max-width:320px;margin-top:12px}
-#lock .er{color:var(--pk);min-height:24px;margin-top:10px;font-weight:600}
+#lock .er{color:var(--bad);min-height:24px;margin-top:10px;font-weight:600}
 #lock .lk{background:none;border:0;color:var(--sky);margin-top:14px;font-size:15px;min-height:44px}
 </style>
 <script>
