@@ -563,7 +563,7 @@ const svg=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 function fixSemZero(){const K=['ov','op','opr','ost','oc','ovc','oco'];for(const id in st.recs){const r=st.recs[id];if(r.t==='sem'&&!r.del&&K.every(k=>r[k]===0)){const n=Object.assign({},r);K.forEach(k=>delete n[k]);put(n)}}}
 let fixedZ=false;
 function render(){
- setTimeout(pillDraw,0);
+ setTimeout(pillDraw,0);migrateCdeStock();
  if(!fixedZ){fixedZ=true;try{fixSemZero()}catch(e){}}
  applyLists();
  try{syncAutoPla()}catch(e){}
@@ -594,7 +594,7 @@ function vHome(){
  <div class="sec">Alertes (${al.length})</div><div class="card">${al.length?al.slice(0,10).map((x,i)=>itemHTML(x,i,'al')).join(''):'<div class="empty">Aucune alerte.</div>'}</div>`;
 }
 function label(t,r){
- if(t==='stc')return[(r.mvt||'')+' – '+(r.prod||''),[fd(r.date),num(r.qte)+' u.',r.lot?'lot '+r.lot:'',r.struct].filter(Boolean).join(' · '),''];
+ if(t==='stc')return[(r.mvt||'')+' – '+(r.prod||''),[fd(r.date),num(r.qte)+' u.',r.lot?'lot '+r.lot:'',r.struct].filter(Boolean).join(' · '),r.cde?'↻ Commande':''];
  if(t==='vis')return[r.prof||r.struct,[fd(r.date),r.struct,[r.p1,r.p2,r.p3].filter(Boolean).join(', ')].filter(Boolean).join(' · '),r.fini?'✓ Terminée':(r.reaction||'')];
  if(t==='pln')return[(r.type||'Activité')+' – '+(r.struct||''),[fd(r.date),r.prof,r.p1].filter(Boolean).join(' · '),r.prio||''];
  if(t==='act')return[(r.type||'')+' – '+(r.prod||''),[fd(r.date),r.struct,r.nature,(r.part?r.part+' part.':'')].filter(Boolean).join(' · '),''];
@@ -704,7 +704,7 @@ function vStocks(){
  <div class="chips"><button class="chip ${stkPer==='jour'?'on':''}" data-skp="jour">Par jour</button><button class="chip ${stkPer==='sem'?'on':''}" data-skp="sem">Par semaine</button></div>
  <div class="row" style="align-items:center;justify-content:space-between;margin:6px 0 10px"><button class="btn" data-skn="-1">‹</button><b>${esc(R0.lab)}</b><button class="btn" data-skn="1">›</button></div>`;
  if(!stkProd){const T0=stkTable(stkM,R0.a,R0.b);
-  h+=`<button class="btn p w" data-new="${S.add}" style="margin-bottom:10px">+ ${stkM==='com'?'Mouvement de stock commercial':'Mouvement d’échantillons'}</button>`;
+  h+=`<div class="row" style="margin-bottom:10px"><button class="btn" data-skini>+ Stock initial</button><button class="btn p" data-new="${S.add}">+ Mouvement</button></div>${stkM==='com'?'<p class="note" style="margin-top:0">Les livraisons des <b>commandes</b> (statut « Livrée » ou « Partiellement livrée ») sortent automatiquement de la fiche. Les autres mouvements (réceptions, retours, pertes, inventaires) se saisissent ici, car l’application n’est pas reliée au système de stock d’UNI PHARMA.</p>':''}`;
   h+=T0.length?`<div class="card" style="overflow-x:auto;padding:8px"><table class="tb"><thead><tr><th>Produit</th><th class="n">Début</th><th class="n">Entrées</th><th class="n">Sorties</th><th class="n">Fin</th></tr></thead><tbody>${T0.map(([n,x,f])=>`<tr data-skprod="${esc(n)}" style="cursor:pointer"><td><b>${esc(n)}</b></td><td class="n">${x.ini}</td><td class="n">${x.inq||''}</td><td class="n">${x.outq||''}</td><td class="n"><b style="color:${f<=0?'#ffb4aa':'inherit'}">${f}</b></td></tr>`).join('')}</tbody></table><p class="note">Touchez un produit pour voir sa fiche de stock.${T0.some(x=>x[2]<=0)?' En rouge : rupture.':''}</p></div>`:`<div class="empty">Aucun ${stkM==='com'?'mouvement de stock commercial':'mouvement d’échantillons'} enregistré.</div>`;
  }else{
   const rs=S.rs.filter(r=>r.prod===stkProd).sort((p,q)=>String(p.date).localeCompare(String(q.date))||String(p.cr||'').localeCompare(String(q.cr||''))||(p.u||0)-(q.u||0));
@@ -714,14 +714,29 @@ function vStocks(){
   <div class="card"><div style="display:flex;justify-content:space-between;gap:10px"><div><small style="color:var(--mut)">${stkM==='com'?'Fiche de stock – produit commercial':'Fiche de stock – échantillons'}</small><b style="display:block;font-size:18px">${esc(stkProd)}</b></div><div style="text-align:right"><b style="font-size:26px">${sol}</b><small style="display:block;color:var(--mut)">stock actuel</small></div></div>
    <div class="g2" style="margin-top:8px;gap:6px"><div class="kpi"><small>Début de période</small><b>${ini}</b></div><div class="kpi"><small>Fin de période</small><b>${fin}</b></div></div>
    ${Object.keys(L0).length?`<table class="tb" style="margin-top:8px"><thead><tr><th>Lot</th><th>Péremption</th><th class="n">Stock</th></tr></thead><tbody>${Object.entries(L0).map(([k,x])=>{const dd=x.per?diffD(x.per,today()):null;return `<tr><td>${esc(k)}</td><td>${x.per?esc(fd(x.per)):'—'}${dd!=null&&x.q>0&&dd<=cfg().alertePerem?` <span style="color:${dd<0?'#ffb4aa':'var(--wa)'}">${dd<0?'périmé':'⚠ '+dd+' j'}</span>`:''}</td><td class="n">${x.q}</td></tr>`}).join('')}</tbody></table>`:''}
-   <div class="row" style="margin-top:10px"><button class="btn p" data-sknew="1">+ Mouvement</button><button class="btn" data-skpdf>Fiche de stock PDF</button></div></div>
+   <div class="row" style="margin-top:10px">${S.rs.some(r=>r.prod===stkProd&&r.mvt==='Stock initial'&&!r.del)?'':'<button class="btn p" data-skini2>Saisir le stock initial</button>'}<button class="btn p" data-sknew="1">+ Mouvement</button>${stkM==='com'?'<button class="btn" data-skinv>Inventaire (mise à jour manuelle)</button>':''}<button class="btn" data-skpdf>Fiche de stock PDF</button></div></div>
   <div class="sec">Mouvements de la période (${inP.length})</div>
   <div class="card" style="overflow-x:auto;padding:8px"><table class="tb"><thead><tr><th>Date</th><th>Mouvement</th><th>Lot</th><th class="n">Entrée</th><th class="n">Sortie</th><th class="n">Solde</th><th>${S.whoL}</th></tr></thead><tbody>
    <tr><td colspan="5"><i>Stock au début de la période</i></td><td class="n"><b>${ini}</b></td><td></td></tr>
-   ${inP.map(x=>`<tr data-ed="${esc(x.r.id)}" data-et="${S.add}" style="cursor:pointer"><td>${esc(fd(x.r.date))}</td><td>${esc(x.r.mvt||'')}</td><td>${esc(x.r.lot||'')}</td><td class="n">${x.d>0?x.d:''}</td><td class="n">${x.d<0?-x.d:''}</td><td class="n"><b>${x.sol}</b></td><td>${esc(S.who(x.r))}</td></tr>`).join('')}
+   ${inP.map(x=>`<tr data-ed="${esc(x.r.id)}" data-et="${S.add}" style="cursor:pointer"><td>${esc(fd(x.r.date))}</td><td>${esc(x.r.mvt||'')}${x.r.cde?' <small style="color:var(--sky)">↻ commande</small>':''}${x.r.motif==='Inventaire'?' <small style="color:var(--sky)">inventaire</small>':''}</td><td>${esc(x.r.lot||'')}</td><td class="n">${x.d>0?x.d:''}</td><td class="n">${x.d<0?-x.d:''}</td><td class="n"><b>${x.sol}</b></td><td>${esc(S.who(x.r))}</td></tr>`).join('')}
    <tr><td colspan="5"><i>Stock à la fin de la période</i></td><td class="n"><b>${fin}</b></td><td></td></tr></tbody></table></div>`;
  }
  return h}
+function stkInventaire(prod){const cur=all('stc').filter(x=>x.prod===prod).reduce((a,x)=>a+stcD(x),0);
+ const wrap=document.createElement('div');wrap.className='sheet';$('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';
+ wrap.innerHTML=`<div class="pn" role="dialog" aria-modal="true"><div class="hd"><h3>Inventaire · ${esc(prod)}</h3><button type="button" data-x aria-label="Fermer">✕</button></div><div class="bd">
+  <p class="note" style="margin-top:0">Saisissez la quantité réellement comptée (ou communiquée par la pharmacie UNI PHARMA). L’application enregistre l’ajustement nécessaire pour que la fiche corresponde.</p>
+  <div class="kpi" style="margin-bottom:12px"><small>Stock selon la fiche</small><b>${cur}</b></div>
+  <div class="f"><label for="ivq">Quantité comptée <em>*</em></label><input id="ivq" inputmode="numeric" autocomplete="off"></div>
+  <div class="f"><label for="ivd">Date de l’inventaire</label><input id="ivd" type="date" value="${today()}"></div>
+  <div class="f"><label for="ivo">Observations</label><input id="ivo" autocomplete="off" placeholder="Ex. : comptage avec le magasinier"></div>
+  <p class="note" id="ivr"></p><button class="btn p w" id="ivok">Mettre à jour la fiche</button></div></div>`;
+ const q=wrap.querySelector('#ivq'),r=wrap.querySelector('#ivr');q.oninput=()=>{const n=q.value.trim()===''?null:num(q.value);r.textContent=n==null?'':n===cur?'Aucun écart : rien à ajuster.':'Écart : '+(n>cur?'+':'')+(n-cur)+' → ajustement '+(n>cur?'(+)':'(−)')+' de '+Math.abs(n-cur)};
+ wrap.querySelector('[data-x]').onclick=()=>closeTop();
+ wrap.querySelector('#ivok').onclick=()=>{if(q.value.trim()===''){toast('Indiquez la quantité comptée',1);return}const n=num(q.value);if(n<0){toast('Quantité invalide',1);return}const d=n-cur;if(!d){closeTop();toast('Fiche déjà à jour');return}
+  const nw=new Date();put({id:uid(),t:'stc',date:wrap.querySelector('#ivd').value||today(),mvt:d>0?'Ajustement (+)':'Ajustement (-)',prod,qte:Math.abs(d),motif:'Inventaire',obs:('Inventaire : '+n+' compté(s), '+cur+' selon la fiche. '+wrap.querySelector('#ivo').value).trim(),cr:ymd(nw)+'T'+pad(nw.getHours())+':'+pad(nw.getMinutes())});
+  closeTop();toast('Fiche mise à jour : stock = '+n);render()};
+ setTimeout(()=>q.focus(),100)}
 async function stkPDF(){const R0=stkRange(),S=stkSrc(stkM),prod=stkProd;toast('Préparation du PDF…');let J;try{J=await loadPDF()}catch(e){toast('Réseau indisponible pour préparer le PDF',1);return}
  const c=cfg(),rs=S.rs.filter(r=>r.prod===prod).sort((p,q)=>String(p.date).localeCompare(String(q.date))||(p.u||0)-(q.u||0));let sol=0;const A0=rs.map(r=>{const d=S.d(r);sol+=d;return{r,d,sol}});
  const ini=A0.filter(x=>String(x.r.date)<R0.a).reduce((a,x)=>a+x.d,0),inP=A0.filter(x=>String(x.r.date)>=R0.a&&String(x.r.date)<=R0.b),fin=ini+inP.reduce((a,x)=>a+x.d,0);
@@ -1067,6 +1082,14 @@ function resumeDraft(){const d=draftGet();if(!d||!TYPES[d.t])return;if(d.id&&!re
 const MV_OUT=['Distribution','Perte / Destruction','Ajustement (-)'];
 const STC_PLUS=['Stock initial','Réception','Retour client','Ajustement (+)'],STC_OUT=['Livraison / Vente','Perte / Casse','Péremption / Destruction','Ajustement (-)'];
 const stcD=x=>STC_PLUS.includes(x.mvt)?num(x.qte):-num(x.qte);
+/* commande livrée -> sortie automatique de la fiche de stock commercial (mise à jour ou annulée si la commande change) */
+function cdeLivQ(c){if(!c||c.del)return 0;if(c.statut==='Livrée')return num(c.qLiv)||num(c.qte);if(c.statut==='Partiellement livrée')return num(c.qLiv);return 0}
+function syncCdeStock(c){const ex=all('stc').find(x=>x.cde===c.id),q=cdeLivQ(c);
+ if(q>0&&c.prod){const m=Object.assign({},ex||{id:uid(),t:'stc',cr:ymd(new Date())+'T00:00'},{mvt:'Livraison / Vente',prod:c.prod,qte:q,struct:c.struct||'',date:c.dLiv||c.date,cde:c.id,auto:1,doc:ex&&ex.doc||'',obs:'Créé automatiquement depuis la commande du '+fd(c.date)+(c.struct?' – '+c.struct:'')});delete m.del;
+  if(!ex||ex.qte!==m.qte||ex.prod!==m.prod||ex.struct!==m.struct||ex.date!==m.date||ex.del){put(m);return ex?'maj':'new'}}
+ else if(ex&&!ex.del){put(Object.assign({},ex,{del:1}));return 'del'}
+ return ''}
+function migrateCdeStock(){try{if(localStorage.getItem('unipharma_stcmig'))return;all('cde').forEach(c=>syncCdeStock(c));localStorage.setItem('unipharma_stcmig','1')}catch(e){}}
 function lotsOf(prod,exId){const m={};for(const e of all('ech')){if(e.prod!==prod||e.id===exId)continue;const k=(e.lot||'').trim();if(!k)continue;const L0=m[k]=m[k]||{q:0,per:''};L0.q+=delta(e.mvt,e.qte);if(e.perem&&!L0.per)L0.per=e.perem}return m}
 function lotUI(pn){const prod=(pn.querySelector('#f_prod')||{}).value,lot=pn.querySelector('#f_lot'),per=pn.querySelector('#f_perem');if(!lot)return;
  const mv=((pn.querySelector('[data-k="mvt"] .chip.on')||{}).dataset||{}).v||'';const L0=prod?lotsOf(prod):{};
@@ -1099,11 +1122,13 @@ function coherence(t,v,ex){const E=[],W=[];const pr=n=>prdBy(n),pf=n=>proBy(n),e
   if(v.dTrans&&v.date&&v.dTrans<v.date)E.push('La date de transmission est antérieure à la date de commande.');
   if(v.dLiv&&v.date&&v.dLiv<v.date)E.push('La date de livraison est antérieure à la date de commande.');
   if(['Livrée','Partiellement livrée'].includes(v.statut)&&!v.dLiv)W.push('Commande livrée sans date de livraison.');
+  if(v.statut==='Partiellement livrée'&&!(num(v.qLiv)>0))E.push('Indiquez la quantité livrée pour une livraison partielle.');
+  {const ql=v.statut==='Livrée'?(num(v.qLiv)||q):v.statut==='Partiellement livrée'?num(v.qLiv):0;if(ql>0){const ln=all('stc').find(x=>x.cde===exId&&!x.del);const sk=all('stc').filter(x=>x.prod===v.prod&&x.id!==(ln&&ln.id)).reduce((a,x)=>a+stcD(x),0);if(ql>sk)W.push('Stock commercial insuffisant dans la fiche ('+sk+' '+v.prod+') : la livraison sera quand même enregistrée et la fiche passera en négatif.')}}
   if(v.visite){const vv=rec(v.visite);if(vv&&vv.struct&&v.struct&&vv.struct!==v.struct)E.push('La visite liée a eu lieu à « '+vv.struct+' », pas à « '+v.struct+' ».')}}
  if(t==='stc'){const q=num(v.qte);if(!(q>0))E.push('La quantité doit être supérieure à 0.');const p=pr(v.prod);if(p&&p.statut==='Inactif'&&STC_OUT.includes(v.mvt))W.push('Le produit « '+v.prod+' » est marqué Inactif.');
   if(['Livraison / Vente','Retour client'].includes(v.mvt)&&!v.struct)E.push('Indiquez la structure bénéficiaire de la '+(v.mvt==='Retour client'?'reprise':'livraison')+'.');
-  if(STC_OUT.includes(v.mvt)){const sk=all('stc').filter(x=>x.prod===v.prod&&x.id!==exId).reduce((a,x)=>a+stcD(x),0);if(q>sk)E.push('Stock commercial insuffisant : il reste '+sk+' unité(s) de '+v.prod+'.');
-   const lot=(v.lot||'').trim();if(lot){const lq=all('stc').filter(x=>x.prod===v.prod&&(x.lot||'').trim()===lot&&x.id!==exId).reduce((a,x)=>a+stcD(x),0);if(q>lq)E.push('Le lot « '+lot+' » de '+v.prod+' n’a que '+lq+' unité(s) en stock.')}
+  if(STC_OUT.includes(v.mvt)){const sk=all('stc').filter(x=>x.prod===v.prod&&x.id!==exId).reduce((a,x)=>a+stcD(x),0);if(q>sk)W.push('Stock commercial insuffisant dans la fiche : il reste '+sk+' unité(s) de '+v.prod+' (la fiche passera en négatif ; vérifiez le stock initial ou faites un inventaire).');
+   const lot=(v.lot||'').trim();if(lot){const lq=all('stc').filter(x=>x.prod===v.prod&&(x.lot||'').trim()===lot&&x.id!==exId).reduce((a,x)=>a+stcD(x),0);if(q>lq)W.push('Le lot « '+lot+' » de '+v.prod+' n’a que '+lq+' unité(s) dans la fiche.')}
    if(v.mvt==='Livraison / Vente'&&v.perem&&v.perem<v.date)E.push('Ce lot est périmé : livraison impossible.');if(v.mvt!=='Livraison / Vente'&&!v.motif)W.push('Indiquez le motif de la perte ou de l’ajustement.')}}
  if(t==='act'){if(v.part!==''&&v.part!=null&&num(v.part)<0)E.push('Le nombre de participants ne peut pas être négatif.')}
  return{E,W}}
@@ -1116,7 +1141,7 @@ function openForm(t,id,pre,onDone,resumed){
  if(t==='sem'&&ex&&(d.jt==null||d.jt===''))d.jt=joursAuto(wkFromId(d.wk||ex.id)).length;
  const wrap=document.createElement('div');wrap.className='sheet';const drafty=!onDone;if(drafty)wrap.dataset.form='1';
  wrap.innerHTML=`<div class="pn" role="dialog" aria-modal="true"><div class="hd"><h3>${ex?'Modifier':'Nouvelle saisie'} · ${esc(TYPES[t].one)}</h3><span style="display:flex;gap:8px">${drafty?'<button type="button" data-min aria-label="Réduire" title="Réduire : reprendre plus tard">–</button>':''}<button type="button" data-x aria-label="Fermer">✕</button></span></div>
- <form class="bd" novalidate>${t==='vis'?'<div id="vguide"></div>':''}${AIDE[t]?`<details class="aide"${ex||t==='vis'?'':' open'}><summary>Pourquoi cette saisie est importante</summary><p>${esc(AIDE[t])}</p></details>`:''}${t==='pla'&&ex&&ex.auto?`<div class="reco"><small>Ligne créée automatiquement</small><p>Cette action provient de la planification du <b>${esc(fd(ex.ech))}</b>. Elle est mise à jour avec l’activité planifiée, et passe à « Fait » dès qu’une visite ou une activité est saisie ce jour-là dans la même structure.</p></div>`:''}${t==='pla'&&ex&&!ex.auto?(()=>{const L0=plaLinks(ex.id);const dn=L0.filter(plnDone).length;return `<div class="reco"><small>Activités planifiées pour cette action</small><p><b>${L0.length} prévue(s) · ${dn} réalisée(s)</b></p>${L0.map(p=>`<p style="font-size:14px">${plnDone(p)?'✓':'•'} ${esc(fd(p.date))} – ${esc(p.type||'')} – ${esc(p.struct||'')}${p.prof?' – '+esc(p.prof):''}</p>`).join('')}<button type="button" class="btn w" data-planif style="background:var(--bg);color:#fff;margin-top:10px">＋ Planifier une activité pour cette action</button></div>`})():''}${ex?`<p class="note" style="margin-top:0">Modifiez les champs puis touchez « Enregistrer » : la correction est gardée dans l’historique.</p>`:''}${t==='vis'&&ex?recoHTML(ex):''}${F[t].map(f=>fieldHTML(f,d,t)).join('')}${ex?`<div class="grp">Correction</div><div class="f"><label for="f__motif">Motif de la correction (facultatif)</label><input type="text" id="f__motif" autocomplete="off" placeholder="Ex. erreur de quantité, date corrigée…"></div>${(ex.hist||[]).length?`<div class="grp">Historique des corrections</div>${[...ex.hist].reverse().map(h=>`<div class="hist"><b>${esc(fd(h.at.slice(0,10)))} ${esc(h.at.slice(11,16))}</b> · ${esc(h.by||'')}${h.motif?' · '+esc(h.motif):''}<br>${h.ch.map(c=>esc(c[0])+' : '+esc(c[1]||'—')+' → '+esc(c[2]||'—')).join('<br>')}</div>`).join('')}`:''}`:''}</form>
+ <form class="bd" novalidate>${t==='stc'&&ex&&ex.cde?`<div class="reco"><small>Mouvement lié à une commande</small><p>Cette sortie a été créée automatiquement à la livraison de la commande. Pour la changer, modifiez plutôt la commande (statut, quantité livrée) : la fiche se mettra à jour.</p></div>`:''}${t==='vis'?'<div id="vguide"></div>':''}${AIDE[t]?`<details class="aide"${ex||t==='vis'?'':' open'}><summary>Pourquoi cette saisie est importante</summary><p>${esc(AIDE[t])}</p></details>`:''}${t==='pla'&&ex&&ex.auto?`<div class="reco"><small>Ligne créée automatiquement</small><p>Cette action provient de la planification du <b>${esc(fd(ex.ech))}</b>. Elle est mise à jour avec l’activité planifiée, et passe à « Fait » dès qu’une visite ou une activité est saisie ce jour-là dans la même structure.</p></div>`:''}${t==='pla'&&ex&&!ex.auto?(()=>{const L0=plaLinks(ex.id);const dn=L0.filter(plnDone).length;return `<div class="reco"><small>Activités planifiées pour cette action</small><p><b>${L0.length} prévue(s) · ${dn} réalisée(s)</b></p>${L0.map(p=>`<p style="font-size:14px">${plnDone(p)?'✓':'•'} ${esc(fd(p.date))} – ${esc(p.type||'')} – ${esc(p.struct||'')}${p.prof?' – '+esc(p.prof):''}</p>`).join('')}<button type="button" class="btn w" data-planif style="background:var(--bg);color:#fff;margin-top:10px">＋ Planifier une activité pour cette action</button></div>`})():''}${ex?`<p class="note" style="margin-top:0">Modifiez les champs puis touchez « Enregistrer » : la correction est gardée dans l’historique.</p>`:''}${t==='vis'&&ex?recoHTML(ex):''}${F[t].map(f=>fieldHTML(f,d,t)).join('')}${ex?`<div class="grp">Correction</div><div class="f"><label for="f__motif">Motif de la correction (facultatif)</label><input type="text" id="f__motif" autocomplete="off" placeholder="Ex. erreur de quantité, date corrigée…"></div>${(ex.hist||[]).length?`<div class="grp">Historique des corrections</div>${[...ex.hist].reverse().map(h=>`<div class="hist"><b>${esc(fd(h.at.slice(0,10)))} ${esc(h.at.slice(11,16))}</b> · ${esc(h.by||'')}${h.motif?' · '+esc(h.motif):''}<br>${h.ch.map(c=>esc(c[0])+' : '+esc(c[1]||'—')+' → '+esc(c[2]||'—')).join('<br>')}</div>`).join('')}`:''}`:''}</form>
  <div class="ft">${ex&&isAdmin()?'<button class="btn g" data-del type="button">Supprimer</button>':''}<button class="btn p" data-ok type="button">Enregistrer</button></div></div>`;
  $('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';pillDraw();
  const pn=wrap.querySelector('.pn');
@@ -1126,6 +1151,8 @@ function openForm(t,id,pre,onDone,resumed){
   const ad=e.target.closest('[data-addopt]');if(ad){const box=ad.parentNode;quickAddOpt(ad.dataset.addopt,v=>{const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.v=v;b.textContent=v;box.insertBefore(b,ad);box.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');refresh()});return}
  const mc=e.target.closest('[data-multi] .chip');if(mc){mc.classList.toggle('on');refresh();return}
  const c=e.target.closest('[data-chips] .chip');if(c){const on=c.classList.contains('on');c.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));if(!on)c.classList.add('on');refresh()}});
+ /* infos automatiques mises à jour pendant la frappe : évite un décalage de mise en page au moment de toucher un autre champ */
+ {let iT=0;pn.addEventListener('input',e=>{if(e.target.tagName==='INPUT'){clearTimeout(iT);iT=setTimeout(refresh,150)}})}
  pn.addEventListener('change',e=>{const s=e.target;if(s.tagName==='SELECT'&&s.value==='__opt'){s.value='';quickAddOpt(s.dataset.src,v=>{const o=document.createElement('option');o.value=o.textContent=v;s.insertBefore(o,s.lastElementChild);s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))});return}
  if(s.tagName==='SELECT'&&s.value==='__new'){s.value='';const tt=s.dataset.src;const pre2={};if(tt==='pro'){const st0=pn.querySelector('#f_struct');if(st0&&st0.value)pre2.struct=st0.value}
    openForm(tt,null,pre2,nr=>{const o=document.createElement('option');o.value=o.textContent=nr.nom;s.insertBefore(o,s.lastElementChild);s.value=nr.nom;refresh()});return}
@@ -1147,7 +1174,7 @@ function openForm(t,id,pre,onDone,resumed){
  wrap.addEventListener('click',e=>{if(e.target===wrap)leave()});
  const pf0=wrap.querySelector('[data-planif]');if(pf0)pf0.onclick=()=>{closeTop();planifierAction(ex)};
  const del=wrap.querySelector('[data-del]');
- if(del)del.onclick=()=>{if(del.dataset.sure){put(Object.assign({},ex,{del:1}));if(drafty)draftSet(null);closeTop();toast('Supprimé');render()}else{del.dataset.sure=1;del.textContent='Confirmer la suppression'}};
+ if(del)del.onclick=()=>{if(del.dataset.sure){put(Object.assign({},ex,{del:1}));if(t==='cde')syncCdeStock(Object.assign({},ex,{del:1}));if(drafty)draftSet(null);closeTop();toast('Supprimé');render()}else{del.dataset.sure=1;del.textContent='Confirmer la suppression'}};
  wrap.querySelector('[data-ok]').onclick=()=>{
   const v=readForm(pn);if(t==='vis'&&!('date' in v))v.date=ex?ex.date:today();const miss=F[t].filter(f=>f[3]&&!v[f[0]]).map(f=>f[1]);
   if(miss.length){toast('À compléter : '+miss.join(', '),1);return}
@@ -1168,7 +1195,8 @@ function openForm(t,id,pre,onDone,resumed){
    const nw=new Date(),mo=(pn.querySelector('#f__motif')||{}).value||'';r.hist=(ex.hist||[]).concat([{at:ymd(nw)+'T'+pad(nw.getHours())+':'+pad(nw.getMinutes()),by:cfg().delegue,motif:mo.trim(),ch}]);
    const wd=r.date||(r.sem&&wkFromId(r.sem).mon)||(t==='sem'&&wkFromId(r.wk||r.id).mon);if(wd&&typeof subStatus==='function'&&subStatus(wk(wd).id)&&!outbox()[wk(wd).id])setTimeout(()=>toast('Semaine '+wk(wd).w+' déjà soumise : pensez à la soumettre à nouveau'),2700)}
   if(t==='pro'&&r.structs!=null){r.structs=String(r.structs).split(SEP).map(x=>x.trim()).filter(x=>x&&x!==r.struct).join(SEP);if(!r.structs)delete r.structs}
-  put(r);if((t==='vis'||t==='pln')&&r.prof&&r.struct){const p0=proBy(r.prof);if(p0&&!proAt(p0,r.struct)){const o=Object.assign({},p0);if(!o.struct)o.struct=r.struct;else o.structs=proStructs(p0).filter(x=>x!==o.struct).concat([r.struct]).join(SEP);put(o);setTimeout(()=>toast(r.prof+' est maintenant rattaché(e) aussi à '+r.struct),2700)}}
+  put(r);if(t==='cde'){const sy=syncCdeStock(r);if(sy)setTimeout(()=>toast(sy==='del'?'Sortie de stock liée à cette commande annulée':'Fiche de stock mise à jour : '+cdeLivQ(r)+' × '+r.prod+' livré(s) à '+(r.struct||'la structure')),2700)}
+  if((t==='vis'||t==='pln')&&r.prof&&r.struct){const p0=proBy(r.prof);if(p0&&!proAt(p0,r.struct)){const o=Object.assign({},p0);if(!o.struct)o.struct=r.struct;else o.structs=proStructs(p0).filter(x=>x!==o.struct).concat([r.struct]).join(SEP);put(o);setTimeout(()=>toast(r.prof+' est maintenant rattaché(e) aussi à '+r.struct),2700)}}
   if(drafty)try{localStorage.removeItem(DK)}catch(e){};closeTop();pillDraw();toast(ex?'Correction enregistrée':'Enregistré');
   if(onDone)onDone(r);
   if(t==='vis'&&!onDone)showReco(r);
@@ -1254,6 +1282,9 @@ function bindView(){
  {const bk=v.querySelector('[data-skback]');if(bk)bk.onclick=()=>{stkProd='';render()}}
  {const sn=v.querySelector('[data-sknew]');if(sn)sn.onclick=()=>openForm(stkSrc(stkM).add,null,{prod:stkProd})}
  {const sp=v.querySelector('[data-skpdf]');if(sp)sp.onclick=()=>stkPDF()}
+ {const si=v.querySelector('[data-skini]');if(si)si.onclick=()=>openForm(stkSrc(stkM).add,null,{mvt:'Stock initial',date:today()})}
+ {const si=v.querySelector('[data-skini2]');if(si)si.onclick=()=>openForm(stkSrc(stkM).add,null,{mvt:'Stock initial',date:today(),prod:stkProd})}
+ {const iv=v.querySelector('[data-skinv]');if(iv)iv.onclick=()=>stkInventaire(stkProd)}
  v.querySelectorAll('[data-pp]').forEach(b=>b.onclick=e=>{e.stopPropagation();viewPhotos(phFor(b.dataset.pp),0)});
  v.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const all_=[];document.querySelectorAll('[data-pv]').forEach(x=>{const p=phIdx().find(y=>y.id===x.dataset.pv);if(p)all_.push(p)});viewPhotos(all_,all_.findIndex(p=>p.id===b.dataset.pv))});
  const gg=$('#goGal');if(gg)gg.onclick=()=>{regT='gal';q='';tab='reg';window.scrollTo(0,0);render()};
