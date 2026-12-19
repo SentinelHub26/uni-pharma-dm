@@ -1510,7 +1510,8 @@ const PIN=window.PIN={
   busy:false,
   async lock(){if(IDLE.busy||LOCK.open)return;IDLE.busy=true;
    await LOCK.ask({title:'Session expirée',sub:'Pour votre sécurité, l’application s’est verrouillée après '+(IDLE.mins()>=60?IDLE.mins()/60+' h':IDLE.mins()+' min')+' sans utilisation. Saisissez votre code (personnel, d’accès ou administrateur).',kind:'code',
-    check:async v=>{v=String(v||'').trim();const k=ls.get(AKEY);return (await shx('unipharma-access|'+v))===k||(await shx('unipharma-admin|'+v))===k}});
+    check:async v=>{v=String(v||'').trim();const k=ls.get(AKEY);return (await shx('unipharma-access|'+v))===k||(await shx('unipharma-admin|'+v))===k},
+    link:['Code changé ou autre utilisateur ? Se reconnecter',()=>{['unipharma_akey','unipharma_admkey','unipharma_admfp','unipharma_recv','unipharma_pin','unipharma_admin','unipharma_last'].forEach(x=>ls.del(x));try{const c=JSON.parse(ls.get('unipharma_conf')||'{}');delete c.dl;delete c.statuts;delete c.admin;ls.set('unipharma_conf',JSON.stringify(c))}catch(e){}location.reload()}]});
    IDLE.touch();IDLE.busy=false},
   check(){if(IDLE.due())IDLE.lock();else if(!document.hidden&&!LOCK.open)IDLE.touch()}};
  if(IDLE.due())await IDLE.lock();else IDLE.touch();
