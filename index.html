@@ -209,7 +209,7 @@ async function adminVerify(v){const k=await sha256hex('unipharma-admin|'+String(
 async function adminOn(){const ok=await LOCK.ask({title:'Mode administrateur',sub:'Saisissez le code administrateur.',kind:'code',cancel:1,check:v=>adminVerify(v)});if(ok){ADMIN_ON=true;toast('Mode administrateur activé');render();syncConfig(true)}}
 async function sha256hex(t){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('')}
 function adminOff(){ADMIN_ON=false;try{localStorage.removeItem(AK);localStorage.removeItem(PFX+'admkey');localStorage.removeItem(PFX+'admfp');localStorage.removeItem(PFX+'recv')}catch(e){}recvMode=false;RECV=null;toast('Mode administrateur fermé');render()}
-const ADMF={sem:[]};
+const ADMF={sem:['ov','op','opr','ost','oc','ovc','oco','montRemb']};
 const DELEG_REMB=['À soumettre','Soumis'];
 const REF=['pro','str','prd'];
 const noAdm=()=>toast('Réservé à l’administrateur',1);
@@ -1077,7 +1077,7 @@ let stack=[];
 function fieldHTML(f,d,t){
  const [k,lab,ty,req,cond]=f;if(k==='#')return `<div class="grp">${esc(lab)}</div>`;
  if(t==='vis'&&k==='date'&&!isAdmin())return `<div class="f"><label>${esc(lab)}</label><div style="background:var(--s1);border-radius:12px;padding:12px;font-weight:600">${esc(fd(d.date))} ${esc(String(d.date).slice(0,4))}</div><div class="auto">Date du jour de la saisie, non modifiable</div></div>`;
- const lockedF=!isAdmin()&&(ADMF[t]||[]).includes(k);
+ const lockedF=!isAdmin()&&((ADMF[t]||[]).includes(k)||(k==='statutRemb'&&d[k]&&!DELEG_REMB.includes(d[k])));
  if(lockedF)return `<div class="f"><label>${esc(lab)}</label><div style="background:var(--s1);border-radius:12px;padding:12px;opacity:.75">${esc(d[k]??'—')||'—'}</div><div class="auto">Modifiable par l’administrateur</div></div>`;
  const v=d[k]??'',L1=`<label for="f_${k}">${esc(lab)}${req?' <em>*</em>':''}</label>`;
  const hid=cond?` data-cond="${esc(cond)}"`:'';
@@ -1088,7 +1088,7 @@ function fieldHTML(f,d,t){
  else if(ty==='area')inner=`<textarea id="f_${k}" data-k="${k}">${esc(v)}</textarea>`;
  else if(ty.startsWith('multi:')){const sel=String(v||'').split(SEP).map(x=>x.trim()).filter(Boolean);const os=LSRC(ty.slice(6)).map(o=>Array.isArray(o)?o[0]:o);const all0=os.concat(sel.filter(x=>!os.includes(x)));
   inner=`<div class="opts" data-k="${k}" data-multi>${all0.length?all0.map(o=>`<button type="button" class="chip ${sel.includes(o)?'on':''}" data-v="${esc(o)}">${esc(o)}</button>`).join(''):'<span class="note">Aucune structure enregistrée</span>'}</div><div class="auto">Touchez une ou plusieurs structures</div>`}
- else if(ty.startsWith('chips:')){let os=LSRC(ty.slice(6));inner=`<div class="opts" data-k="${k}" data-chips>${os.map(o=>`<button type="button" class="chip ${o===v?'on':''}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}${LNAMES.some(x=>x[0]===ty.slice(6))&&PROT[ty.slice(6)]!=='*'?`<button type="button" class="chip" data-addopt="${ty.slice(6)}" aria-label="Ajouter une option">＋</button>`:''}</div>`}
+ else if(ty.startsWith('chips:')){let os=LSRC(ty.slice(6));if(k==='statutRemb'&&!isAdmin())os=os.filter(o=>DELEG_REMB.includes(o));inner=`<div class="opts" data-k="${k}" data-chips>${os.map(o=>`<button type="button" class="chip ${o===v?'on':''}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}${LNAMES.some(x=>x[0]===ty.slice(6))&&PROT[ty.slice(6)]!=='*'?`<button type="button" class="chip" data-addopt="${ty.slice(6)}" aria-label="Ajouter une option">＋</button>`:''}</div>`}
  else{const src=ty.slice(4);let os=LSRC(src).map(o=>Array.isArray(o)?o:[o,o]);
   if(v&&!os.some(o=>o[0]===v))os.unshift([v,src==='plaRef'?(rec(v)&&rec(v).auto?'Ligne automatique du plan d’action (créée avec cette activité)':String(refVal('pla',v))):v]);
   let opts=`<option value="">—</option>`;
