@@ -151,6 +151,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .vguide{background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;margin-bottom:12px}.vguide summary{font-weight:700;cursor:pointer}.vguide summary small{font-weight:400;color:var(--mut);margin-left:6px}.vguide ul{list-style:none;margin:8px 0 0;padding:0}
 .vguide li{display:flex;align-items:flex-start;gap:8px;padding:5px 0;font-size:14px}.vguide li i{flex:0 0 20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:var(--s2);color:var(--mut)}.vguide li.ok i{background:var(--pk);color:var(--on)}.vguide li.wa i{background:var(--bad);color:#2a0805}.vguide li.in i{background:#8fd3ff;color:#06263d}.vguide li span{flex:1}.vguide li.to span{color:var(--mut)}
 .lk2{background:var(--pk);color:var(--on);border:0;border-radius:99px;padding:4px 10px;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}
+.vst{display:block;margin-top:8px;color:var(--wa);font-weight:700;font-size:14px}
 .mlr select,.mlr input{width:100%;box-sizing:border-box;background:var(--s2);color:var(--ink);border:1px solid var(--ln);border-radius:12px;padding:11px 12px;font:inherit;font-size:16px;color-scheme:dark}.mlr .g2 label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
 .mlr{background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:10px;margin-bottom:8px;display:grid;gap:8px}.mlh{display:flex;justify-content:space-between;align-items:center}.mlx{background:var(--s2);border:0;color:#ffd2cc;border-radius:10px;width:34px;height:34px}
 .ckl{cursor:pointer}.ckgo{display:inline-block;margin-left:4px;color:var(--pk);font-weight:700;white-space:nowrap}.missf>label,.missf>label em{color:#ffb4aa!important}.missf input,.missf select,.missf textarea{border-color:var(--bad)!important;box-shadow:0 0 0 2px #ff7a6b55}
@@ -540,6 +541,7 @@ setTimeout(()=>photosLoad().then(()=>{if(!stack.length&&Object.keys(PMEM).length
 if(STANDALONE){window.addEventListener('online',()=>{flushOutbox();syncConfig(true)});setTimeout(flushOutbox,3000);setTimeout(()=>syncConfig(true),1200);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncConfig()})}
 function todo(){
  const t=today(),V=all('vis'),out=[];
+ for(const v0 of all('vis').filter(x=>!x.fini&&x.date&&diffD(t,x.date)<=7).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,5))out.push({lvl:'m',t:'Visite à terminer – '+(v0.prof||v0.struct),s:fd(v0.date)+' · '+visPend(v0)+' étape(s) à traiter (échantillons, matériel, commande, suivi)',act:{lab:'Terminer',fn:()=>showReco(rec(v0.id))}});
  for(const m of (confGet().statuts||[]))if(m['Statut']===STV.ren)out.push({lvl:'h',t:'Rapport '+m.s+' renvoyé pour correction',s:(m['Commentaire direction']||m['Commentaire superviseur']||'Voir le commentaire du responsable'),act:{lab:'Voir',fn:()=>{tab='rep';recvMode=false;perT='sem';perK=m.s;render()}}});
  for(const p of all('pln').filter(p=>p.date===t)){const done=V.some(v=>v.date===p.date&&v.struct===p.struct);if(!done)out.push({lvl:'m',t:'Prévu aujourd’hui : '+(p.type||'Visite')+' – '+p.struct,s:[p.prof,p.p1,p.obj].filter(Boolean).join(' · '),act:{lab:'Saisir',fn:()=>openForm('vis',null,{date:t,struct:p.struct,prof:p.prof,p1:p.p1,p2:p.p2})}})}
  for(const v of V){const code=orient(v);
@@ -578,6 +580,7 @@ function render(){
 }
 function itemHTML(x,i,pre){return '<div class="item"'+(x.act?' data-row style="cursor:pointer"':'')+'><i class="dot '+x.lvl+'"></i><div class="tx"><b>'+esc(x.t)+'</b><small>'+esc(x.s)+'</small></div>'+(x.act?'<button class="go" data-'+pre+'="'+i+'">'+esc(x.act.lab)+'</button>':'')+'</div>'}
 let TODO=[],ALR=[];
+function visPend(v){const d=new Set([].concat(v.etapes||[],v.nonRequis||[]));return ['ech','mat','cde','pln'].filter(x=>!d.has(x)).length}
 function goStock(m,prod){tab='reg';regT='stk';stkM=m;stkProd=prod||'';q='';window.scrollTo(0,0);render()}
 function vHome(){
  const c=cfg(),w=wk(today()),o=compute('sem',w.id);TODO=todo();const al=alerts();ALR=al;
@@ -768,7 +771,7 @@ function vReg(){
  ${AIDE[regT]?`<details class="aide" style="margin-top:12px"><summary>À quoi sert « ${esc(TYPES[regT].n)} » ?</summary><p>${esc(AIDE[regT])}</p></details>`:''}
  <input class="search" id="q" type="search" placeholder="Rechercher dans ${esc(TYPES[regT].n.toLowerCase())}…" value="${esc(q)}">
  <button class="btn w" data-new="${regT}" style="margin-bottom:12px">+ ${esc(TYPES[regT].one)}</button>
- <div class="list" id="rl">${rs.length?rs.slice(0,300).map(r=>{const [a,b,tg]=label(regT,r);const ph=regT==='prd'?phFor(r.nom):[];return `<button class="li${ph.length?' lip':''}" data-ed="${esc(r.id)}">${ph.length?`<span class="pth" data-pp="${esc(r.nom)}">${phThumb(ph[0])}${ph.length>1?`<i>${ph.length}</i>`:''}</span>`:''}${tg?`<span class="tag">${esc(tg)}</span>`:''}<b>${esc(a)}</b><small>${esc(b)}</small><span class="mod">✎ Modifier${r.hist&&r.hist.length?' · corrigé '+r.hist.length+' fois':''}</span></button>`}).join(''):'<div class="empty">Aucune saisie.</div>'}</div>`;
+ <div class="list" id="rl">${rs.length?rs.slice(0,300).map(r=>{const [a,b,tg]=label(regT,r);const ph=regT==='prd'?phFor(r.nom):[];return `<button class="li${ph.length?' lip':''}" data-ed="${esc(r.id)}">${ph.length?`<span class="pth" data-pp="${esc(r.nom)}">${phThumb(ph[0])}${ph.length>1?`<i>${ph.length}</i>`:''}</span>`:''}${tg?`<span class="tag">${esc(tg)}</span>`:''}<b>${esc(a)}</b><small>${esc(b)}</small><span class="mod">✎ Modifier${r.hist&&r.hist.length?' · corrigé '+r.hist.length+' fois':''}</span>${regT==='vis'&&!r.fini?`<span class="vst" data-vst="${esc(r.id)}">▶ Terminer la visite · ${visPend(r)} étape(s) à traiter ›</span>`:''}</button>`}).join(''):'<div class="empty">Aucune saisie.</div>'}</div>`;
 }
 function kpi(lbl,val,ob,sub){let bar='';if(ob){const r=val/ob;const p=Math.min(100,r*100);bar=`<div class="track"><i class="${r>=1?'g':r>=.8?'y':'r'}" style="width:${p}%"></i></div><small>${pct(val,ob)} de ${fmt(ob)}</small>`}return `<div class="kpi"><span>${esc(lbl)}</span><b>${esc(typeof val==='number'?fmt(val):val)}</b>${bar}${sub?`<small>${esc(sub)}</small>`:''}</div>`}
 let REP=null;
@@ -1348,6 +1351,7 @@ function bindView(){
  v.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>openForm(b.dataset.new));
  v.querySelectorAll('[data-todo]').forEach(b=>b.onclick=e=>{e.stopPropagation();TODO[b.dataset.todo].act.fn()});
  v.querySelectorAll('[data-al]').forEach(b=>b.onclick=e=>{e.stopPropagation();ALR[b.dataset.al].act.fn()});
+ v.querySelectorAll('[data-vst]').forEach(b=>b.onclick=e=>{e.stopPropagation();const r=rec(b.dataset.vst);if(r)showReco(r)});
  v.querySelectorAll('[data-row]').forEach(r=>r.onclick=()=>{const b=r.querySelector('.go');if(b)b.click()});
  v.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{regT=b.dataset.rt;q='';render()});
  v.querySelectorAll('[data-skm]').forEach(b=>b.onclick=()=>{stkM=b.dataset.skm;stkProd='';render()});
