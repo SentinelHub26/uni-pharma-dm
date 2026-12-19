@@ -691,10 +691,10 @@ function phEdit(p){phForm(p)}
 
 
 /* ============ Niveaux de stock : produits commerciaux et échantillons, par jour ou par semaine ============ */
-let stkM='com',stkPer='jour',stkD='',stkProd='';
+let stkM='com',stkPer='jour',stkD='',stkProd='',stkA='',stkB='';
 const dfr=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
 function stkSrc(m){return m==='com'?{rs:all('stc'),d:stcD,who:stcBenef,whoL:'Bénéficiaire',add:'stc'}:{rs:all('ech'),d:e=>delta(e.mvt,e.qte),who:r=>r.benef||r.motif||'',whoL:'Bénéficiaire / motif',add:'ech'}}
-function stkRange(){const d=stkD||today();if(stkPer==='jour')return{a:d,b:d,lab:(d===today()?'Aujourd’hui · ':'')+fd(d)};const w=wk(d),W0=wkFromId(w.id);return{a:W0.mon,b:W0.sun,lab:'Semaine '+w.w+' · '+fd(W0.mon)+' → '+fd(W0.sun)}}
+function stkRange(){const d=stkD||today();if(stkPer==='int'){let a=stkA||addD(today(),-30),b=stkB||today();if(b<a){const x=a;a=b;b=x}return{a,b,lab:'Du '+fd(a)+' au '+fd(b)+' ('+(diffD(b,a)+1)+' j)'}}if(stkPer==='jour')return{a:d,b:d,lab:(d===today()?'Aujourd’hui · ':'')+fd(d)};const w=wk(d),W0=wkFromId(w.id);return{a:W0.mon,b:W0.sun,lab:'Semaine '+w.w+' · '+fd(W0.mon)+' → '+fd(W0.sun)}}
 function stkTable(m,a,b){const S=stkSrc(m),P0={};
  for(const p of all('prd'))if(p.statut!=='Inactif')P0[p.nom]={ini:0,inq:0,outq:0};
  for(const r of S.rs){if(!r.prod)continue;const x=P0[r.prod]=P0[r.prod]||{ini:0,inq:0,outq:0};const d=S.d(r);if(String(r.date)<a||(r.mvt==='Stock initial'&&String(r.date)<=b))x.ini+=d;else if(String(r.date)<=b){d>0?x.inq+=d:x.outq-=d}}
@@ -704,8 +704,9 @@ function vStocks(){
  const R0=stkRange(),S=stkSrc(stkM);
  let h=`<details class="aide" style="margin-top:12px"><summary>À quoi sert « Stocks » ?</summary><p>Suivez le niveau de stock de vos <b>produits commerciaux</b> (livrés aux structures) et de vos <b>échantillons</b> (remis aux professionnels), séparément, pour la journée ou pour la semaine : stock au début, entrées, sorties et stock à la fin de la période. Touchez un produit pour sa fiche de stock détaillée.</p></details>
  <div class="chips" style="margin-top:10px"><button class="chip ${stkM==='com'?'on':''}" data-skm="com">📦 Produits commerciaux</button><button class="chip ${stkM==='ech'?'on':''}" data-skm="ech">💊 Échantillons</button></div>
- <div class="chips"><button class="chip ${stkPer==='jour'?'on':''}" data-skp="jour">Par jour</button><button class="chip ${stkPer==='sem'?'on':''}" data-skp="sem">Par semaine</button></div>
- <div class="row" style="align-items:center;justify-content:space-between;margin:6px 0 10px"><button class="btn" data-skn="-1">‹</button><b>${esc(R0.lab)}</b><button class="btn" data-skn="1">›</button></div>`;
+ <div class="chips"><button class="chip ${stkPer==='jour'?'on':''}" data-skp="jour">Par jour</button><button class="chip ${stkPer==='sem'?'on':''}" data-skp="sem">Par semaine</button><button class="chip ${stkPer==='int'?'on':''}" data-skp="int">Intervalle de dates</button></div>
+ ${stkPer==='int'?`<div class="g2" style="margin:6px 0 4px"><div class="f"><label for="ska">Du</label><input type="date" id="ska" value="${esc(R0.a)}"></div><div class="f"><label for="skb">Au</label><input type="date" id="skb" value="${esc(R0.b)}"></div></div>
+ <div class="chips" style="margin-bottom:6px">${[['7 derniers jours',-6],['30 derniers jours',-29],['Ce mois',0]].map(([l,n])=>`<button class="chip" data-skq="${n}">${l}</button>`).join('')}</div><p class="note" style="margin:0 0 10px"><b>${esc(R0.lab)}</b></p>`:`<div class="row" style="align-items:center;justify-content:space-between;margin:6px 0 10px"><button class="btn" data-skn="-1">‹</button><b>${esc(R0.lab)}</b><button class="btn" data-skn="1">›</button></div>`}`;
  if(!stkProd){const T0=stkTable(stkM,R0.a,R0.b);
   h+=`<div class="row" style="margin-bottom:10px"><button class="btn" data-skini>+ Stock initial</button><button class="btn p" data-new="${S.add}">+ Mouvement</button></div>${stkM==='com'?'<p class="note" style="margin-top:0">Les livraisons des <b>commandes</b> (statut « Livrée » ou « Partiellement livrée ») sortent automatiquement de la fiche. Les autres mouvements (réceptions, retours, pertes, inventaires) se saisissent ici, car l’application n’est pas reliée au système de stock d’UNI PHARMA.</p>':''}`;
   h+=T0.length?`<div class="card" style="overflow-x:auto;padding:8px"><table class="tb"><thead><tr><th>Produit</th><th class="n">Début</th><th class="n">Entrées</th><th class="n">Sorties</th><th class="n">Fin</th></tr></thead><tbody>${T0.map(([n,x,f])=>`<tr data-skprod="${esc(n)}" style="cursor:pointer"><td><b>${esc(n)}</b></td><td class="n">${x.ini}</td><td class="n">${x.inq||''}</td><td class="n">${x.outq||''}</td><td class="n"><b style="color:${f<=0?'#ffb4aa':'inherit'}">${f}</b></td></tr>`).join('')}</tbody></table><p class="note">Touchez un produit pour voir sa fiche de stock.${T0.some(x=>x[2]<=0)?' En rouge : rupture.':''}</p></div>`:`<div class="empty">Aucun ${stkM==='com'?'mouvement de stock commercial':'mouvement d’échantillons'} enregistré.</div>`;
@@ -1324,6 +1325,8 @@ function bindView(){
  v.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{regT=b.dataset.rt;q='';render()});
  v.querySelectorAll('[data-skm]').forEach(b=>b.onclick=()=>{stkM=b.dataset.skm;stkProd='';render()});
  v.querySelectorAll('[data-skp]').forEach(b=>b.onclick=()=>{stkPer=b.dataset.skp;render()});
+ {const a=v.querySelector('#ska'),b=v.querySelector('#skb');if(a)a.onchange=()=>{stkA=a.value;render()};if(b)b.onchange=()=>{stkB=b.value;render()}}
+ v.querySelectorAll('[data-skq]').forEach(b=>b.onclick=()=>{const n=+b.dataset.skq;stkB=today();stkA=n?addD(today(),n):today().slice(0,8)+'01';render()});
  v.querySelectorAll('[data-skn]').forEach(b=>b.onclick=()=>{stkD=addD(stkD||today(),(stkPer==='jour'?1:7)*(+b.dataset.skn));render()});
  v.querySelectorAll('[data-skprod]').forEach(b=>b.onclick=()=>{stkProd=b.dataset.skprod;render();window.scrollTo(0,0)});
  {const bk=v.querySelector('[data-skback]');if(bk)bk.onclick=()=>{stkProd='';render()}}
