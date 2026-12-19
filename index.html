@@ -141,6 +141,11 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .ph0{display:grid;place-items:center;background:var(--s2);color:var(--mut)}span.pgimg.ph0{aspect-ratio:1}
 .li.lip{padding-left:84px;position:relative;min-height:84px}.pth{position:absolute;left:10px;top:10px;width:64px;height:64px}.pth .pt{width:64px;height:64px;border-radius:10px;object-fit:contain;background:#fff;display:grid}.pth i{position:absolute;right:-4px;bottom:-4px;background:var(--pk);color:var(--on);font-style:normal;font-size:11px;font-weight:700;border-radius:99px;padding:1px 6px}
 .dcom{background:var(--s1);color:var(--ink);border:1px solid var(--ln);border-radius:12px;padding:10px;font:inherit;font-size:15px}.who{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 12px;font-size:14px;color:var(--mut)}.who b{color:var(--ink)}.who button{background:var(--s2);color:#ffb4aa;border:0;border-radius:99px;padding:8px 14px;font:inherit;font-weight:700;font-size:13px;white-space:nowrap}
+#dpill{position:fixed;left:12px;right:12px;top:calc(70px + var(--st));z-index:6;display:flex;align-items:center;gap:6px;background:#0b3d1d;border:1px solid var(--pk);border-radius:16px;padding:6px;box-shadow:0 8px 24px #0006}
+#dpill button{background:none;border:0;color:var(--ink);font:inherit;border-radius:12px;padding:8px 10px}#dpill [data-pr]{flex:1;min-width:0;text-align:left;display:flex;flex-direction:column}#dpill [data-pr] span{font-size:12px;color:var(--wa);font-weight:700}#dpill [data-pr] b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dpill .pres{background:var(--pk);color:var(--on);font-weight:700;white-space:nowrap}#dpill [data-pdel]{color:#ffb4aa;font-weight:700}
+.haspill main{padding-top:66px}
+.hd [data-min]{font-size:26px;line-height:1}
 .stp{display:flex;align-items:center;gap:12px;width:100%;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:12px;margin-bottom:8px;color:var(--ink);text-align:left;font:inherit}.stp.ok{border-color:var(--pk);background:#0e6a33}
 .stn{flex:0 0 32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--s2);font-weight:700}.stp.ok .stn{background:var(--pk);color:var(--on)}.stx{flex:1;min-width:0}.stx b{display:block;font-size:15px}.stx em{font-style:normal;font-size:11px;background:var(--wa);color:#3a2a00;border-radius:99px;padding:1px 7px;margin-left:4px;vertical-align:middle}.stx small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.sta{color:var(--sky);font-weight:600;font-size:13px;white-space:nowrap}
 .stb{display:inline-block;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:700;white-space:nowrap}.stb.ok{background:var(--pk);color:var(--on)}.stb.b{background:#8fd3ff;color:#06263d}.stb.h{background:var(--bad);color:#2a0805}.stb.m{background:var(--wa);color:#3a2a00}
@@ -549,6 +554,7 @@ const svg=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 function fixSemZero(){const K=['ov','op','opr','ost','oc','ovc','oco'];for(const id in st.recs){const r=st.recs[id];if(r.t==='sem'&&!r.del&&K.every(k=>r[k]===0)){const n=Object.assign({},r);K.forEach(k=>delete n[k]);put(n)}}}
 let fixedZ=false;
 function render(){
+ setTimeout(pillDraw,0);
  if(!fixedZ){fixedZ=true;try{fixSemZero()}catch(e){}}
  applyLists();
  try{syncAutoPla()}catch(e){}
@@ -981,18 +987,31 @@ function fieldHTML(f,d,t){
   inner=`<select id="f_${k}" data-k="${k}" data-src="${src}">${opts}</select>`}
  return `<div class="f"${hid}>${L1}${inner}<div class="auto" id="a_${k}"></div></div>`;
 }
+/* ============ Brouillon : saisie réduite ou quittée par mégarde ============ */
+const DK='unipharma_draft';
+const draftGet=()=>{try{return JSON.parse(localStorage.getItem(DK)||'null')}catch(e){return null}};
+function draftSet(o){try{o?localStorage.setItem(DK,JSON.stringify(o)):localStorage.removeItem(DK)}catch(e){}pillDraw()}
+function draftLabel(d){if(!d||!TYPES[d.t])return '';const v=d.vals||{};return TYPES[d.t].one+(d.id?' (correction)':'')+((v.prof||v.struct||v.prod||v.nom)?' · '+(v.prof||v.struct||v.prod||v.nom):'')}
+function pillDraw(){let p=document.getElementById('dpill');const d=draftGet();const open=stack.some(w=>w.dataset.form);
+ document.body.classList.toggle('haspill',!!(d&&!open&&TYPES[d.t]));
+ if(!d||open||!TYPES[d.t]){if(p)p.remove();return}
+ if(!p){p=document.createElement('div');p.id='dpill';document.body.appendChild(p)}
+ p.innerHTML=`<button data-pr><span>✎ Saisie en cours</span><b>${esc(draftLabel(d))}</b></button><button data-pres class="pres">Reprendre</button><button data-pdel aria-label="Abandonner le brouillon">✕</button>`;
+ p.querySelector('[data-pr]').onclick=p.querySelector('[data-pres]').onclick=()=>resumeDraft();
+ p.querySelector('[data-pdel]').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Abandonner ?';b.classList.add('pres');return}draftSet(null);toast('Brouillon abandonné')}}
+function resumeDraft(){const d=draftGet();if(!d||!TYPES[d.t])return;if(d.id&&!rec(d.id)){draftSet(null);return}openForm(d.t,d.id||null,Object.assign({},d.pre||{},d.vals||{}),null,true)}
 function readForm(pn){const d={};pn.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.hasAttribute('data-chips')){const on=el.querySelector('.chip.on');d[k]=on?on.dataset.v:''}else d[k]=el.value.trim()});return d}
-function openForm(t,id,pre,onDone){
+function openForm(t,id,pre,onDone,resumed){
  const ex=id?rec(id):null;const d=Object.assign({},ex||{},pre||{});
  if(!ex){if(TYPES[t].k==='date'&&!d.date)d.date=today();if(['sui','pla'].includes(t)&&!d.sem)d.sem=t==='pla'?wk(addD(today(),7)).id:wk(today()).id;if(t==='sem'&&!d.wk)d.wk=wk(today()).id;if(t==='sem'&&(d.jt==null||d.jt===''))d.jt=joursAuto(wkFromId(d.wk)).length;
   if(t==='vis'&&!d.type)d.type='Suivi';if(t==='vis'&&!isAdmin())d.date=today();if(t==='cde'){d.statut=d.statut||'Reçue';d.resp=d.resp||'Délégué médical'}if(t==='act'&&!d.nature)d.nature='Individuelle';if(t==='pro'){d.seg=d.seg||'C';d.freq=d.freq??2}if(t==='prd')d.statut=d.statut||'Actif';if(t==='sem')d.zone=d.zone||cfg().zone}
  if(t==='sem'&&!ex){const s=semRec(d.wk);if(s){return openForm('sem',s.id,pre,onDone)}}
  if(t==='sem'&&ex&&(d.jt==null||d.jt===''))d.jt=joursAuto(wkFromId(d.wk||ex.id)).length;
- const wrap=document.createElement('div');wrap.className='sheet';
- wrap.innerHTML=`<div class="pn" role="dialog" aria-modal="true"><div class="hd"><h3>${ex?'Modifier':'Nouvelle saisie'} · ${esc(TYPES[t].one)}</h3><button type="button" data-x aria-label="Fermer">✕</button></div>
+ const wrap=document.createElement('div');wrap.className='sheet';const drafty=!onDone;if(drafty)wrap.dataset.form='1';
+ wrap.innerHTML=`<div class="pn" role="dialog" aria-modal="true"><div class="hd"><h3>${ex?'Modifier':'Nouvelle saisie'} · ${esc(TYPES[t].one)}</h3><span style="display:flex;gap:8px">${drafty?'<button type="button" data-min aria-label="Réduire" title="Réduire : reprendre plus tard">–</button>':''}<button type="button" data-x aria-label="Fermer">✕</button></span></div>
  <form class="bd" novalidate>${AIDE[t]?`<details class="aide"${ex?'':' open'}><summary>Pourquoi cette saisie est importante</summary><p>${esc(AIDE[t])}</p></details>`:''}${t==='pla'&&ex&&ex.auto?`<div class="reco"><small>Ligne créée automatiquement</small><p>Cette action provient de la planification du <b>${esc(fd(ex.ech))}</b>. Elle est mise à jour avec l’activité planifiée, et passe à « Fait » dès qu’une visite ou une activité est saisie ce jour-là dans la même structure.</p></div>`:''}${t==='pla'&&ex&&!ex.auto?(()=>{const L0=plaLinks(ex.id);const dn=L0.filter(plnDone).length;return `<div class="reco"><small>Activités planifiées pour cette action</small><p><b>${L0.length} prévue(s) · ${dn} réalisée(s)</b></p>${L0.map(p=>`<p style="font-size:14px">${plnDone(p)?'✓':'•'} ${esc(fd(p.date))} – ${esc(p.type||'')} – ${esc(p.struct||'')}${p.prof?' – '+esc(p.prof):''}</p>`).join('')}<button type="button" class="btn w" data-planif style="background:var(--bg);color:#fff;margin-top:10px">＋ Planifier une activité pour cette action</button></div>`})():''}${ex?`<p class="note" style="margin-top:0">Modifiez les champs puis touchez « Enregistrer » : la correction est gardée dans l’historique.</p>`:''}${t==='vis'&&ex?recoHTML(ex):''}${F[t].map(f=>fieldHTML(f,d,t)).join('')}${ex?`<div class="grp">Correction</div><div class="f"><label for="f__motif">Motif de la correction (facultatif)</label><input type="text" id="f__motif" autocomplete="off" placeholder="Ex. erreur de quantité, date corrigée…"></div>${(ex.hist||[]).length?`<div class="grp">Historique des corrections</div>${[...ex.hist].reverse().map(h=>`<div class="hist"><b>${esc(fd(h.at.slice(0,10)))} ${esc(h.at.slice(11,16))}</b> · ${esc(h.by||'')}${h.motif?' · '+esc(h.motif):''}<br>${h.ch.map(c=>esc(c[0])+' : '+esc(c[1]||'—')+' → '+esc(c[2]||'—')).join('<br>')}</div>`).join('')}`:''}`:''}</form>
  <div class="ft">${ex&&isAdmin()?'<button class="btn g" data-del type="button">Supprimer</button>':''}<button class="btn p" data-ok type="button">Enregistrer</button></div></div>`;
- $('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';
+ $('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';pillDraw();
  const pn=wrap.querySelector('.pn');
  const refresh=()=>{const cur=readForm(pn);pn.querySelectorAll('[data-cond]').forEach(el=>{const [a,b]=el.dataset.cond.split('=');el.style.display=cur[a]===b?'':'none'});autoInfo(t,cur,pn)};
  pn.addEventListener('click',e=>{const ad=e.target.closest('[data-addopt]');if(ad){const box=ad.parentNode;quickAddOpt(ad.dataset.addopt,v=>{const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.v=v;b.textContent=v;box.insertBefore(b,ad);box.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');refresh()});return}
@@ -1002,11 +1021,20 @@ function openForm(t,id,pre,onDone){
    openForm(tt,null,pre2,nr=>{const o=document.createElement('option');o.value=o.textContent=nr.nom;s.insertBefore(o,s.lastElementChild);s.value=nr.nom;refresh()});return}
   if(s.id==='f_struct'&&t==='vis'){const p=pn.querySelector('#f_prof');const cur=readForm(pn);const box=p.closest('.f');box.outerHTML=fieldHTML(F.vis.find(f=>f[0]==='prof'),cur);}
   refresh()});
- wrap.querySelector('[data-x]').onclick=()=>closeTop();
- wrap.addEventListener('click',e=>{if(e.target===wrap)closeTop()});
+ /* brouillon automatique : rien n'est perdu si on quitte la saisie */
+ const v0=JSON.stringify(readForm(pn));let dT=0;
+ const keep=()=>{if(!drafty||!wrap.isConnected)return false;const cur=readForm(pn);if(JSON.stringify(cur)===v0&&!resumed)return false;
+  const old=draftGet();if(old&&!(old.t===t&&(old.id||null)===(id||null))&&!wrap.dataset.warned){wrap.dataset.warned=1;toast('Le brouillon précédent ('+draftLabel(old)+') est remplacé par cette saisie')}
+  try{localStorage.setItem(DK,JSON.stringify({t,id:id||null,pre:pre||{},vals:cur,at:Date.now()}))}catch(e){}return true};
+ if(drafty){pn.addEventListener('input',()=>{clearTimeout(dT);dT=setTimeout(keep,500)});pn.addEventListener('change',()=>setTimeout(keep,50));pn.addEventListener('click',()=>setTimeout(keep,50))}
+ if(resumed)toast('Saisie reprise là où vous l’aviez laissée');
+ const leave=()=>{const k=keep();closeTop();pillDraw();if(k)toast('Saisie gardée : touchez « Reprendre » pour la continuer')};
+ wrap.querySelector('[data-x]').onclick=leave;
+ const mn=wrap.querySelector('[data-min]');if(mn)mn.onclick=leave;
+ wrap.addEventListener('click',e=>{if(e.target===wrap)leave()});
  const pf0=wrap.querySelector('[data-planif]');if(pf0)pf0.onclick=()=>{closeTop();planifierAction(ex)};
  const del=wrap.querySelector('[data-del]');
- if(del)del.onclick=()=>{if(del.dataset.sure){put(Object.assign({},ex,{del:1}));closeTop();toast('Supprimé');render()}else{del.dataset.sure=1;del.textContent='Confirmer la suppression'}};
+ if(del)del.onclick=()=>{if(del.dataset.sure){put(Object.assign({},ex,{del:1}));if(drafty)draftSet(null);closeTop();toast('Supprimé');render()}else{del.dataset.sure=1;del.textContent='Confirmer la suppression'}};
  wrap.querySelector('[data-ok]').onclick=()=>{
   const v=readForm(pn);if(t==='vis'&&!('date' in v))v.date=ex?ex.date:today();const miss=F[t].filter(f=>f[3]&&!v[f[0]]).map(f=>f[1]);
   if(miss.length){toast('À compléter : '+miss.join(', '),1);return}
@@ -1018,10 +1046,10 @@ function openForm(t,id,pre,onDone){
   for(const k in r)if(r[k]===''&&!ex)delete r[k];
   if(!ex){const nw0=new Date();r.cr=ymd(nw0)+'T'+pad(nw0.getHours())+':'+pad(nw0.getMinutes())}
   if(ex){const ch=[];for(const f of F[t]){const k=f[0];if(k==='#'||!(k in v))continue;const a=String(ex[k]??''),b=String(r[k]??'');if(a!==b)ch.push([f[1],a,b])}
-   if(!ch.length){closeTop();toast('Aucune modification');return}
+   if(!ch.length){if(drafty)try{localStorage.removeItem(DK)}catch(e){};closeTop();pillDraw();toast('Aucune modification');return}
    const nw=new Date(),mo=(pn.querySelector('#f__motif')||{}).value||'';r.hist=(ex.hist||[]).concat([{at:ymd(nw)+'T'+pad(nw.getHours())+':'+pad(nw.getMinutes()),by:cfg().delegue,motif:mo.trim(),ch}]);
    const wd=r.date||(r.sem&&wkFromId(r.sem).mon)||(t==='sem'&&wkFromId(r.wk||r.id).mon);if(wd&&typeof subStatus==='function'&&subStatus(wk(wd).id)&&!outbox()[wk(wd).id])setTimeout(()=>toast('Semaine '+wk(wd).w+' déjà soumise : pensez à la soumettre à nouveau'),2700)}
-  put(r);closeTop();toast(ex?'Correction enregistrée':'Enregistré');
+  put(r);if(drafty)try{localStorage.removeItem(DK)}catch(e){};closeTop();pillDraw();toast(ex?'Correction enregistrée':'Enregistré');
   if(onDone)onDone(r);
   if(t==='vis'&&!onDone)showReco(r);
   if(!stack.length)render();
