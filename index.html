@@ -690,7 +690,7 @@ function phEdit(p){phForm(p)}
 /* ============ Niveaux de stock : produits commerciaux et échantillons, par jour ou par semaine ============ */
 let stkM='com',stkPer='jour',stkD='',stkProd='';
 const dfr=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
-function stkSrc(m){return m==='com'?{rs:all('stc'),d:stcD,who:r=>r.struct||r.motif||'',whoL:'Structure / motif',add:'stc'}:{rs:all('ech'),d:e=>delta(e.mvt,e.qte),who:r=>r.benef||r.motif||'',whoL:'Bénéficiaire / motif',add:'ech'}}
+function stkSrc(m){return m==='com'?{rs:all('stc'),d:stcD,who:stcBenef,whoL:'Bénéficiaire',add:'stc'}:{rs:all('ech'),d:e=>delta(e.mvt,e.qte),who:r=>r.benef||r.motif||'',whoL:'Bénéficiaire / motif',add:'ech'}}
 function stkRange(){const d=stkD||today();if(stkPer==='jour')return{a:d,b:d,lab:(d===today()?'Aujourd’hui · ':'')+fd(d)};const w=wk(d),W0=wkFromId(w.id);return{a:W0.mon,b:W0.sun,lab:'Semaine '+w.w+' · '+fd(W0.mon)+' → '+fd(W0.sun)}}
 function stkTable(m,a,b){const S=stkSrc(m),P0={};
  for(const p of all('prd'))if(p.statut!=='Inactif')P0[p.nom]={ini:0,inq:0,outq:0};
@@ -733,8 +733,8 @@ function stkInventaire(prod){const cur=all('stc').filter(x=>x.prod===prod).reduc
   <p class="note" id="ivr"></p><button class="btn p w" id="ivok">Mettre à jour la fiche</button></div></div>`;
  const q=wrap.querySelector('#ivq'),r=wrap.querySelector('#ivr');q.oninput=()=>{const n=q.value.trim()===''?null:num(q.value);r.textContent=n==null?'':n===cur?'Aucun écart : rien à ajuster.':'Écart : '+(n>cur?'+':'')+(n-cur)+' → ajustement '+(n>cur?'(+)':'(−)')+' de '+Math.abs(n-cur)};
  wrap.querySelector('[data-x]').onclick=()=>closeTop();
- wrap.querySelector('#ivok').onclick=()=>{if(q.value.trim()===''){toast('Indiquez la quantité comptée',1);return}const n=num(q.value);if(n<0){toast('Quantité invalide',1);return}const d=n-cur;if(!d){closeTop();toast('Fiche déjà à jour');return}
-  const nw=new Date();put({id:uid(),t:'stc',date:wrap.querySelector('#ivd').value||today(),mvt:d>0?'Ajustement (+)':'Ajustement (-)',prod,qte:Math.abs(d),motif:'Inventaire',obs:('Inventaire : '+n+' compté(s), '+cur+' selon la fiche. '+wrap.querySelector('#ivo').value).trim(),cr:ymd(nw)+'T'+pad(nw.getHours())+':'+pad(nw.getMinutes())});
+ wrap.querySelector('#ivok').onclick=()=>{if(q.value.trim()===''){toast('Indiquez la quantité comptée',1);return}const n=num(q.value);if(n<0){toast('Quantité invalide',1);return}const d=n-cur;if(!d&&all('stc').some(x=>x.prod===prod&&x.mvt==='Stock initial')){closeTop();toast('Fiche déjà à jour');return}if(!all('stc').some(x=>x.prod===prod&&x.mvt==='Stock initial')&&!(n>0)){toast('Indiquez une quantité supérieure à 0 pour le stock initial',1);return}
+  const nw=new Date(),hasIni=all('stc').some(x=>x.prod===prod&&x.mvt==='Stock initial');put({id:uid(),t:'stc',date:wrap.querySelector('#ivd').value||today(),mvt:!hasIni?'Stock initial':d>0?'Ajustement (+)':'Ajustement (-)',prod,qte:!hasIni?n:Math.abs(d),struct:!hasIni||d>0?'UNI PHARMA':'',motif:'Inventaire',obs:('Inventaire : '+n+' compté(s), '+cur+' selon la fiche. '+wrap.querySelector('#ivo').value).trim(),cr:ymd(nw)+'T'+pad(nw.getHours())+':'+pad(nw.getMinutes())});
   closeTop();toast('Fiche mise à jour : stock = '+n);render()};
  setTimeout(()=>q.focus(),100)}
 async function stkPDF(){const R0=stkRange(),S=stkSrc(stkM),prod=stkProd;toast('Préparation du PDF…');let J;try{J=await loadPDF()}catch(e){toast('Réseau indisponible pour préparer le PDF',1);return}
@@ -1058,7 +1058,13 @@ function fieldHTML(f,d,t){
   let opts=`<option value="">—</option>`;
   if(src==='pro'&&d.struct){const inS=all('pro').filter(p=>proAt(p,d.struct)).map(p=>p.nom),oth=all('pro').filter(p=>!proAt(p,d.struct)).map(p=>p.nom);
    opts+=`<optgroup label="Exerce à ${esc(d.struct)}">${inS.map(o=>`<option ${o===v?'selected':''} value="${esc(o)}">${esc(o)}</option>`).join('')}</optgroup>`+(oth.length?`<optgroup label="Autres professionnels (seront rattachés à ${esc(d.struct)})">${oth.map(o=>{const st=proStructs(proBy(o));return `<option ${o===v?'selected':''} value="${esc(o)}">${esc(o)}${st.length?' – '+esc(st.join(', ')):''}</option>`}).join('')}</optgroup>`:'')}
-  else if(src==='prd')opts+=os.filter(o=>o[0]===v||((prdBy(o[0])||{}).statut||'Actif')!=='Inactif').map(o=>`<option ${o[0]===v?'selected':''} value="${esc(o[0])}">${esc(o[1])}</option>`).join('');
+  else if(src==='prd'){const act=os.filter(o=>o[0]===v||((prdBy(o[0])||{}).statut||'Actif')!=='Inactif');
+   const ini=n=>all('stc').some(x=>x.prod===n&&x.mvt==='Stock initial'),skC=n=>all('stc').filter(x=>x.prod===n).reduce((a,x)=>a+stcD(x),0),skE=n=>all('ech').filter(x=>x.prod===n).reduce((a,x)=>a+delta(x.mvt,x.qte),0);
+   const lab=o=>{const n=o[0];if(t==='ech'){const q=skE(n);return o[1]+' · '+q+' échantillon(s)'}return ini(n)?o[1]+' · '+skC(n)+' en stock':o[1]};
+   const opt=(o,dis)=>`<option ${o[0]===v?'selected':''} ${dis&&o[0]!==v?'disabled':''} value="${esc(o[0])}">${esc(lab(o))}</option>`;
+   if(t==='ech')opts+=act.map(o=>opt(o)).join('');
+   else{const A=act.filter(o=>ini(o[0])),B=act.filter(o=>!ini(o[0]));
+    opts+=(A.length?`<optgroup label="Produits en stock">${A.map(o=>opt(o,t==='cde'&&skC(o[0])<=0)).join('')}</optgroup>`:'')+(B.length?`<optgroup label="${t==='cde'?'Sans stock initial (saisir le stock d’abord)':'Sans fiche de stock'}">${B.map(o=>opt(o,t==='cde')).join('')}</optgroup>`:'')}}
   else opts+=os.map(o=>`<option ${o[0]===v?'selected':''} value="${esc(o[0])}">${esc(o[1])}</option>`).join('');
   if(['str','pro','prd'].includes(src))opts+=`<option value="__new">＋ Ajouter…</option>`;
   else if(LNAMES.some(x=>x[0]===src))opts+=`<option value="__opt">＋ Ajouter une option…</option>`;
@@ -1082,6 +1088,8 @@ function resumeDraft(){const d=draftGet();if(!d||!TYPES[d.t])return;if(d.id&&!re
 const MV_OUT=['Distribution','Perte / Destruction','Ajustement (-)'];
 const STC_PLUS=['Stock initial','Réception','Retour client','Ajustement (+)'],STC_OUT=['Livraison / Vente','Perte / Casse','Péremption / Destruction','Ajustement (-)'];
 const stcD=x=>STC_PLUS.includes(x.mvt)?num(x.qte):-num(x.qte);
+const STC_IN_UP=['Stock initial','Réception','Ajustement (+)'];
+const stcBenef=r=>STC_IN_UP.includes(r.mvt)?'UNI PHARMA':r.mvt==='Retour client'?'UNI PHARMA (retour de '+(r.struct||'?')+')':(r.struct||r.motif||'');
 /* commande livrée -> sortie automatique de la fiche de stock commercial (mise à jour ou annulée si la commande change) */
 function cdeLivQ(c){if(!c||c.del)return 0;if(c.statut==='Livrée')return num(c.qLiv)||num(c.qte);if(c.statut==='Partiellement livrée')return num(c.qLiv);return 0}
 function syncCdeStock(c){const ex=all('stc').find(x=>x.cde===c.id),q=cdeLivQ(c);
@@ -1123,12 +1131,13 @@ function coherence(t,v,ex){const E=[],W=[];const pr=n=>prdBy(n),pf=n=>proBy(n),e
   if(v.dLiv&&v.date&&v.dLiv<v.date)E.push('La date de livraison est antérieure à la date de commande.');
   if(['Livrée','Partiellement livrée'].includes(v.statut)&&!v.dLiv)W.push('Commande livrée sans date de livraison.');
   if(v.statut==='Partiellement livrée'&&!(num(v.qLiv)>0))E.push('Indiquez la quantité livrée pour une livraison partielle.');
-  {const ql=v.statut==='Livrée'?(num(v.qLiv)||q):v.statut==='Partiellement livrée'?num(v.qLiv):0;if(ql>0){const ln=all('stc').find(x=>x.cde===exId&&!x.del);const sk=all('stc').filter(x=>x.prod===v.prod&&x.id!==(ln&&ln.id)).reduce((a,x)=>a+stcD(x),0);if(ql>sk)W.push('Stock commercial insuffisant dans la fiche ('+sk+' '+v.prod+') : la livraison sera quand même enregistrée et la fiche passera en négatif.')}}
+  {const ql=v.statut==='Livrée'?(num(v.qLiv)||q):v.statut==='Partiellement livrée'?num(v.qLiv):0;if(ql>0){const ln=all('stc').find(x=>x.cde===exId&&!x.del);const sk=all('stc').filter(x=>x.prod===v.prod&&x.id!==(ln&&ln.id)).reduce((a,x)=>a+stcD(x),0);if(!all('stc').some(x=>x.prod===v.prod&&x.mvt==='Stock initial'))E.push('Aucun stock initial pour '+v.prod+' : saisissez-le dans Registres → Stocks avant d’enregistrer une livraison.');else if(ql>sk)E.push('Stock insuffisant pour livrer '+ql+' '+v.prod+' : il reste '+sk+' unité(s) dans la fiche de stock.')}}
   if(v.visite){const vv=rec(v.visite);if(vv&&vv.struct&&v.struct&&vv.struct!==v.struct)E.push('La visite liée a eu lieu à « '+vv.struct+' », pas à « '+v.struct+' ».')}}
- if(t==='stc'){const q=num(v.qte);if(!(q>0))E.push('La quantité doit être supérieure à 0.');const p=pr(v.prod);if(p&&p.statut==='Inactif'&&STC_OUT.includes(v.mvt))W.push('Le produit « '+v.prod+' » est marqué Inactif.');
+ if(t==='stc'){const q=num(v.qte);if(!(q>0))E.push('La quantité doit être supérieure à 0.');
+  {const hasIni=all('stc').some(x=>x.prod===v.prod&&x.mvt==='Stock initial'&&x.id!==exId);if(v.mvt==='Stock initial'&&hasIni)E.push('Le stock initial de '+v.prod+' est déjà enregistré. Utilisez « Réception » pour une nouvelle arrivée, ou « Inventaire » pour corriger.');if(v.mvt!=='Stock initial'&&v.prod&&!hasIni)E.push('Saisissez d’abord le stock initial de '+v.prod+' : tous les mouvements se calculent à partir de lui.')}const p=pr(v.prod);if(p&&p.statut==='Inactif'&&STC_OUT.includes(v.mvt))W.push('Le produit « '+v.prod+' » est marqué Inactif.');
   if(['Livraison / Vente','Retour client'].includes(v.mvt)&&!v.struct)E.push('Indiquez la structure bénéficiaire de la '+(v.mvt==='Retour client'?'reprise':'livraison')+'.');
-  if(STC_OUT.includes(v.mvt)){const sk=all('stc').filter(x=>x.prod===v.prod&&x.id!==exId).reduce((a,x)=>a+stcD(x),0);if(q>sk)W.push('Stock commercial insuffisant dans la fiche : il reste '+sk+' unité(s) de '+v.prod+' (la fiche passera en négatif ; vérifiez le stock initial ou faites un inventaire).');
-   const lot=(v.lot||'').trim();if(lot){const lq=all('stc').filter(x=>x.prod===v.prod&&(x.lot||'').trim()===lot&&x.id!==exId).reduce((a,x)=>a+stcD(x),0);if(q>lq)W.push('Le lot « '+lot+' » de '+v.prod+' n’a que '+lq+' unité(s) dans la fiche.')}
+  if(STC_OUT.includes(v.mvt)){const sk=all('stc').filter(x=>x.prod===v.prod&&x.id!==exId).reduce((a,x)=>a+stcD(x),0);if(q>sk)E.push('Stock insuffisant : il reste '+sk+' unité(s) de '+v.prod+' dans la fiche de stock. Enregistrez d’abord une réception, ou faites un inventaire si la fiche n’est pas à jour.');
+   const lot=(v.lot||'').trim();if(lot){const lq=all('stc').filter(x=>x.prod===v.prod&&(x.lot||'').trim()===lot&&x.id!==exId).reduce((a,x)=>a+stcD(x),0);if(q>lq)E.push('Le lot « '+lot+' » de '+v.prod+' n’a que '+lq+' unité(s) en stock.')}
    if(v.mvt==='Livraison / Vente'&&v.perem&&v.perem<v.date)E.push('Ce lot est périmé : livraison impossible.');if(v.mvt!=='Livraison / Vente'&&!v.motif)W.push('Indiquez le motif de la perte ou de l’ajustement.')}}
  if(t==='act'){if(v.part!==''&&v.part!=null&&num(v.part)<0)E.push('Le nombre de participants ne peut pas être négatif.')}
  return{E,W}}
@@ -1183,8 +1192,14 @@ function openForm(t,id,pre,onDone,resumed){
     bx.innerHTML=(ck.E.length?`<b>À corriger avant d’enregistrer</b><ul>${ck.E.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+(ck.W.length?`<b class="w">Points à vérifier</b><ul>${ck.W.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${ck.E.length?'':'<p>Touchez de nouveau « Enregistrer » pour confirmer.</p>'}`:'');
     const fm=pn.querySelector('form.bd');fm.insertBefore(bx,fm.firstChild);fm.scrollTo({top:0,behavior:'smooth'});
     if(!ck.E.length){okb.dataset.wok=1;okb.textContent='Enregistrer quand même'}toast(ck.E.length?'Saisie incohérente : voir les corrections demandées':'Vérifiez les points signalés',ck.E.length?1:0);return}}
-  if(['pro','str','prd'].includes(t)&&all(t).some(r=>r.nom.toLowerCase()===v.nom.toLowerCase()&&(!ex||r.id!==ex.id))){toast('Ce nom existe déjà',1);return}
+  if(t==='pro'){const dup=all('pro').find(r=>r.nom.toLowerCase()===v.nom.toLowerCase()&&(!ex||r.id!==ex.id));
+   if(dup){const want=[v.struct].concat(String(v.structs||'').split(SEP)).map(x=>String(x||'').trim()).filter(Boolean).filter(x=>!proAt(dup,x));
+    if(!want.length){toast(dup.nom+' existe déjà'+(v.struct?' à '+v.struct:'')+' : choisissez-le dans la liste',1);return}
+    const o=Object.assign({},dup);if(!o.struct)o.struct=want.shift();o.structs=proStructs(dup).filter(x=>x!==o.struct).concat(want).join(SEP);if(!o.structs)delete o.structs;put(o);
+    if(drafty)try{localStorage.removeItem(DK)}catch(e){};closeTop();pillDraw();toast(dup.nom+' était déjà enregistré(e) : '+proStructs(o).join(', ')+' ajouté(es) à sa fiche');if(onDone)onDone(o);if(!stack.length)render();return}}
+  if(['str','prd'].includes(t)&&all(t).some(r=>r.nom.toLowerCase()===v.nom.toLowerCase()&&(!ex||r.id!==ex.id))){toast('Ce nom existe déjà',1);return}
   if(t==='sem'&&('jt' in v)){const ja=joursAuto(wkFromId(v.wk||(ex&&ex.id)||wk(today()).id)).length;if(v.jt===''||num(v.jt)===ja)v.jt=''}
+  if(t==='stc'&&STC_IN_UP.includes(v.mvt))v.struct='UNI PHARMA';
   for(const f of F[t])if(f[2]==='num'&&(f[0] in v)&&v[f[0]]!=='')v[f[0]]=num(v[f[0]]);
   const r=Object.assign({},ex||{id:t==='sem'?v.wk:uid(),t},v);
   if(t==='sem'&&r.jt==='')delete r.jt;
@@ -1223,6 +1238,11 @@ function visitGuide(d){
  const req=F.vis.filter(f=>f[3]&&f[0]!=='date'),ok=req.filter(f=>d[f[0]]).length;
  return stepper(2)+`<details class="vguide" open><summary>Prérequis et points à vérifier <small>${ok}/${req.length} obligatoires</small></summary><ul>${L0.join('')}</ul></details>`}
 function autoInfo(t,d,pn){
+ if(t==='stc'){const f=(pn.querySelector('#f_struct')||{}).closest?pn.querySelector('#f_struct').closest('.f'):null;if(f){const lab=f.querySelector('label');const inn=STC_IN_UP.includes(d.mvt);
+   f.querySelectorAll('select').forEach(x=>x.style.display=inn?'none':'');let fx=f.querySelector('.fixb');if(inn&&!fx){fx=document.createElement('div');fx.className='fixb';fx.style.cssText='background:var(--s1);border-radius:12px;padding:12px;font-weight:600';fx.textContent='UNI PHARMA';lab.after(fx)}if(!inn&&fx)fx.remove();
+   if(lab)lab.firstChild.textContent=inn?'Bénéficiaire (entrée en stock) ':d.mvt==='Retour client'?'Structure qui retourne le produit ':'Structure bénéficiaire / cliente ';
+   const a=pn.querySelector('#a_struct');if(a&&inn)a.textContent='Les entrées (stock initial, réceptions, ajustements +) sont au bénéfice d’UNI PHARMA.'}
+  const ap=pn.querySelector('#a_prod');if(ap&&d.prod){const sk=all('stc').filter(x=>x.prod===d.prod).reduce((a,x)=>a+stcD(x),0),ini=all('stc').some(x=>x.prod===d.prod&&x.mvt==='Stock initial');ap.textContent=ini?'Stock disponible : '+sk:'Aucun stock initial pour ce produit'}}
  if(t==='vis'){const g=pn.querySelector('#vguide');if(g){const op=g.querySelector('details');const was=op?op.open:true;g.innerHTML=visitGuide(d);const nd=g.querySelector('details');if(nd)nd.open=was}}
  const set=(k,tx)=>{const el=pn.querySelector('#a_'+k);if(el)el.textContent=tx||''};
  if(d.date&&pn.querySelector('#a_date'))set('date',wk(d.date).id);
