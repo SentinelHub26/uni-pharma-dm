@@ -258,6 +258,8 @@ async function initSync(){
 const prdBy=n=>all('prd').find(p=>p.nom===n);
 const strBy=n=>all('str').find(p=>p.nom===n);
 const proBy=n=>all('pro').find(p=>p.nom===n);
+const SEP=' ; ';const proStructs=p=>!p?[]:[p.struct].concat(String(p.structs||'').split(SEP)).map(x=>String(x||'').trim()).filter((x,i,a)=>x&&a.indexOf(x)===i);
+const proAt=(p,s)=>proStructs(p).includes(s);
 const proStatut=p=>!p?'Prospect':p.dFid?'Fidélisé':p.dIdent?'Prescripteur':'Prospect';
 function visCode(v){if(v.id.startsWith('x_vis_'))return 'V-'+String(v.date).slice(0,4)+'-'+String(v.r-5).padStart(4,'0');return 'V-'+String(v.date).slice(0,4)+'-'+v.id.slice(-5).toUpperCase()}
 function niveau(v){if(!v.interet&&!v.reaction)return null;const ri=L.reactions.indexOf(v.reaction),ii=L.interet.indexOf(v.interet);const a=ri>=0&&L.reactNiv[ri]?L.reactNiv[ri]:9,b=ii>=0&&L.intNiv[ii]?L.intNiv[ii]:9;const m=Math.min(a,b);return m===9?4:m}
@@ -603,7 +605,7 @@ function label(t,r){
  if(t==='pla'){const L0=plaLinks(r.id);return[r.desc,[r.sem,r.elem,r.ech?'échéance '+fd(r.ech):'',L0.length?L0.length+' activité(s) planifiée(s), '+L0.filter(plnDone).length+' réalisée(s)':'aucune activité planifiée'].filter(Boolean).join(' · '),r.statut||'']}
  if(t==='pln'&&r.pla){const pp=rec(r.pla);return[(r.type||'Activité')+' – '+(r.struct||''),[fd(r.date),r.prof,r.p1,pp&&!pp.del?'action : '+String(pp.desc||'').slice(0,40):''].filter(Boolean).join(' · '),r.prio||'']}
  if(t==='sem'){const w=wkFromId(r.wk||r.id);return['Semaine '+w.w+' · '+w.y,[fd(w.mon)+' → '+fd(w.sun),r.jt!=null?r.jt+' j travaillés':'',r.zone].filter(Boolean).join(' · '),r.statutRemb||'']}
- if(t==='pro')return[r.nom,[r.fonction,r.spec,r.struct].filter(Boolean).join(' · '),proStatut(r)];
+ if(t==='pro')return[r.nom,[r.fonction,r.spec,proStructs(r).join(', ')].filter(Boolean).join(' · '),proStatut(r)];
  if(t==='str')return[r.nom,[r.cat,r.comm,r.prov].filter(Boolean).join(' · '),''];
  if(t==='prd')return[r.nom,[r.dci,r.dosage,r.pu?bif(num(r.pu)):''].filter(Boolean).join(' · '),r.statut||''];
 }
@@ -923,7 +925,7 @@ const F={
   ['#','Analyse qualitative'],['forts','Points forts','area'],['diff','Difficultés','area'],['opps','Opportunités identifiées','area'],['nonReal','Activités non réalisées','area'],['causes','Causes des écarts','area'],['prioSuiv','Priorités et actions correctives pour la semaine suivante','area'],
   ['#','Frais de transport (forfait)'],['statutRemb','Statut du remboursement','chips:statutRemb'],['dSoum','Date de soumission','date'],['montRemb','Montant remboursé (BIF, option)','num'],
   ['#','Objectifs de la semaine (laisser vide = défaut)'],['ov','Visites','num'],['op','Présentations','num'],['opr','Nouveaux prescripteurs','num'],['ost','Nouvelles structures','num'],['oc','Nb commandes','num'],['ovc','Valeur commandes (BIF)','num'],['oco','Activités collectives','num']],
- pro:[['nom','Nom du professionnel','text',1],['fonction','Fonction','sel:fonctions'],['spec','Spécialité','sel:specialites'],['struct','Structure','sel:str'],['seg','Segment','chips:segment'],['freq','Fréquence cible (visites/mois)','num'],['prod','Produit principal','sel:prd'],['dIdent',"Date d'identification comme prescripteur",'date'],['dFid','Date de fidélisation','date']],
+ pro:[['nom','Nom du professionnel','text',1],['fonction','Fonction','sel:fonctions'],['spec','Spécialité','sel:specialites'],['struct','Structure principale','sel:str'],['structs','Autres structures où il/elle exerce','multi:str'],['seg','Segment','chips:segment'],['freq','Fréquence cible (visites/mois)','num'],['prod','Produit principal','sel:prd'],['dIdent',"Date d'identification comme prescripteur",'date'],['dFid','Date de fidélisation','date']],
  str:[['nom','Nom de la structure','text',1],['cat','Catégorie','sel:catStruct'],['prov','Province','sel:provinces'],['comm','Commune','sel:communes'],['loc','Localité / quartier','text'],['contact','Contact','text']],
  prd:[['nom','Nom du produit','text',1],['dci','DCI','text'],['classe','Classe thérapeutique','sel:classes'],['forme','Forme galénique','sel:formes'],['dosage','Dosage','text'],['pack','Unités par boîte','num'],['pu','Prix unitaire (BIF)','num'],['statut','Statut','chips:statutProd']]};
 /* ============ Listes déroulantes modifiables (ajout / suppression par tous) ============ */
@@ -983,12 +985,14 @@ function fieldHTML(f,d,t){
  else if(ty==='num')inner=`<input type="text" inputmode="decimal" id="f_${k}" data-k="${k}" value="${esc(v)}">`;
  else if(ty==='text')inner=`<input type="text" id="f_${k}" data-k="${k}" value="${esc(v)}" autocomplete="off">`;
  else if(ty==='area')inner=`<textarea id="f_${k}" data-k="${k}">${esc(v)}</textarea>`;
+ else if(ty.startsWith('multi:')){const sel=String(v||'').split(SEP).map(x=>x.trim()).filter(Boolean);const os=LSRC(ty.slice(6)).map(o=>Array.isArray(o)?o[0]:o);const all0=os.concat(sel.filter(x=>!os.includes(x)));
+  inner=`<div class="opts" data-k="${k}" data-multi>${all0.length?all0.map(o=>`<button type="button" class="chip ${sel.includes(o)?'on':''}" data-v="${esc(o)}">${esc(o)}</button>`).join(''):'<span class="note">Aucune structure enregistrée</span>'}</div><div class="auto">Touchez une ou plusieurs structures</div>`}
  else if(ty.startsWith('chips:')){let os=LSRC(ty.slice(6));if(k==='statutRemb'&&!isAdmin())os=os.filter(o=>DELEG_REMB.includes(o));inner=`<div class="opts" data-k="${k}" data-chips>${os.map(o=>`<button type="button" class="chip ${o===v?'on':''}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}${LNAMES.some(x=>x[0]===ty.slice(6))&&PROT[ty.slice(6)]!=='*'?`<button type="button" class="chip" data-addopt="${ty.slice(6)}" aria-label="Ajouter une option">＋</button>`:''}</div>`}
  else{const src=ty.slice(4);let os=LSRC(src).map(o=>Array.isArray(o)?o:[o,o]);
   if(v&&!os.some(o=>o[0]===v))os.unshift([v,src==='plaRef'?(rec(v)&&rec(v).auto?'Ligne automatique du plan d’action (créée avec cette activité)':String(refVal('pla',v))):v]);
   let opts=`<option value="">—</option>`;
-  if(src==='pro'&&d.struct){const inS=all('pro').filter(p=>p.struct===d.struct).map(p=>p.nom),noS=all('pro').filter(p=>!p.struct).map(p=>p.nom);
-   opts+=`<optgroup label="À ${esc(d.struct)}">${inS.map(o=>`<option ${o===v?'selected':''} value="${esc(o)}">${esc(o)}</option>`).join('')}</optgroup>`+(noS.length?`<optgroup label="Sans structure enregistrée">${noS.map(o=>`<option ${o===v?'selected':''} value="${esc(o)}">${esc(o)}</option>`).join('')}</optgroup>`:'')+(v&&!inS.includes(v)&&!noS.includes(v)?`<option selected value="${esc(v)}">${esc(v)} (autre structure)</option>`:'')}
+  if(src==='pro'&&d.struct){const inS=all('pro').filter(p=>proAt(p,d.struct)).map(p=>p.nom),oth=all('pro').filter(p=>!proAt(p,d.struct)).map(p=>p.nom);
+   opts+=`<optgroup label="Exerce à ${esc(d.struct)}">${inS.map(o=>`<option ${o===v?'selected':''} value="${esc(o)}">${esc(o)}</option>`).join('')}</optgroup>`+(oth.length?`<optgroup label="Autres professionnels (seront rattachés à ${esc(d.struct)})">${oth.map(o=>{const st=proStructs(proBy(o));return `<option ${o===v?'selected':''} value="${esc(o)}">${esc(o)}${st.length?' – '+esc(st.join(', ')):''}</option>`}).join('')}</optgroup>`:'')}
   else if(src==='prd')opts+=os.filter(o=>o[0]===v||((prdBy(o[0])||{}).statut||'Actif')!=='Inactif').map(o=>`<option ${o[0]===v?'selected':''} value="${esc(o[0])}">${esc(o[1])}</option>`).join('');
   else opts+=os.map(o=>`<option ${o[0]===v?'selected':''} value="${esc(o[0])}">${esc(o[1])}</option>`).join('');
   if(['str','pro','prd'].includes(src))opts+=`<option value="__new">＋ Ajouter…</option>`;
@@ -1019,7 +1023,7 @@ function lotUI(pn){const prod=(pn.querySelector('#f_prod')||{}).value,lot=pn.que
  const x=L0[lot.value.trim()];if(x&&x.per&&per&&per.value!==x.per){per.value=x.per}
  const info=pn.querySelector('#a_lot');if(info)info.textContent=!prod?'Choisissez d’abord le produit':MV_OUT.includes(mv)?(Object.keys(L0).length?'Lots disponibles : '+Object.entries(L0).filter(([,y])=>y.q>0).map(([k,y])=>k+' ('+y.q+')').join(', ')||'aucun lot en stock':'Aucun lot reçu pour ce produit'):(x?'Lot déjà connu : péremption reprise':'')}
 function coherence(t,v,ex){const E=[],W=[];const pr=n=>prdBy(n),pf=n=>proBy(n),exId=ex&&ex.id;
- const chkProf=()=>{if(v.prof&&v.struct){const p=pf(v.prof);if(p&&p.struct&&p.struct!==v.struct)E.push(v.prof+' est enregistré à « '+p.struct+' », pas à « '+v.struct+' ». Choisissez la bonne structure ou corrigez la fiche du professionnel.')}};
+ const chkProf=()=>{if(v.prof&&v.struct){const p=pf(v.prof);if(p&&!proAt(p,v.struct))W.push(v.prof+' n’est pas encore rattaché(e) à « '+v.struct+' »'+(proStructs(p).length?' (exerce à '+proStructs(p).join(', ')+')':'')+' : cette structure sera ajoutée à sa fiche à l’enregistrement.')}};
  const chkPrd=(...ks)=>{const vs=ks.map(k=>v[k]).filter(Boolean);if(new Set(vs).size<vs.length)E.push('Le même produit est choisi plusieurs fois : chaque produit présenté doit être différent.');
   vs.forEach(n=>{const p=pr(n);if(p&&p.statut==='Inactif')W.push('Le produit « '+n+' » est marqué Inactif dans le registre des produits.')})};
  if(t==='vis'){chkProf();chkPrd('p1','p2','p3');if(v.dSuivi&&v.date&&v.dSuivi<v.date)E.push('La date de suivi prévue est antérieure à la date de visite.');if(v.opp==='Oui'&&!v.oppDesc)W.push('Opportunité de commande « Oui » sans description.')}
@@ -1046,7 +1050,7 @@ function coherence(t,v,ex){const E=[],W=[];const pr=n=>prdBy(n),pf=n=>proBy(n),e
   if(v.visite){const vv=rec(v.visite);if(vv&&vv.struct&&v.struct&&vv.struct!==v.struct)E.push('La visite liée a eu lieu à « '+vv.struct+' », pas à « '+v.struct+' ».')}}
  if(t==='act'){if(v.part!==''&&v.part!=null&&num(v.part)<0)E.push('Le nombre de participants ne peut pas être négatif.')}
  return{E,W}}
-function readForm(pn){const d={};pn.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.hasAttribute('data-chips')){const on=el.querySelector('.chip.on');d[k]=on?on.dataset.v:''}else d[k]=el.value.trim()});return d}
+function readForm(pn){const d={};pn.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.hasAttribute('data-multi')){d[k]=[...el.querySelectorAll('.chip.on')].map(x=>x.dataset.v).join(SEP)}else if(el.hasAttribute('data-chips')){const on=el.querySelector('.chip.on');d[k]=on?on.dataset.v:''}else d[k]=el.value.trim()});return d}
 function openForm(t,id,pre,onDone,resumed){
  const ex=id?rec(id):null;const d=Object.assign({},ex||{},pre||{});
  if(!ex){if(TYPES[t].k==='date'&&!d.date)d.date=today();if(['sui','pla'].includes(t)&&!d.sem)d.sem=t==='pla'?wk(addD(today(),7)).id:wk(today()).id;if(t==='sem'&&!d.wk)d.wk=wk(today()).id;if(t==='sem'&&(d.jt==null||d.jt===''))d.jt=joursAuto(wkFromId(d.wk)).length;
@@ -1063,12 +1067,13 @@ function openForm(t,id,pre,onDone,resumed){
  pn.addEventListener('click',e=>{const ga=e.target.closest('[data-gact]');if(ga){e.preventDefault();const tt=ga.dataset.gact;const sel=tt==='str'?pn.querySelector('#f_struct'):tt==='pro'?pn.querySelector('#f_prof'):pn.querySelector('#f_p1');const pre2=tt==='pro'?{struct:(pn.querySelector('#f_struct')||{}).value||''}:{};
   openForm(tt,null,pre2,nr=>{if(sel){const o=document.createElement('option');o.value=o.textContent=nr.nom;sel.insertBefore(o,sel.lastElementChild);sel.value=nr.nom;sel.dispatchEvent(new Event('change',{bubbles:true}))}refresh()});return}
   const ad=e.target.closest('[data-addopt]');if(ad){const box=ad.parentNode;quickAddOpt(ad.dataset.addopt,v=>{const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.v=v;b.textContent=v;box.insertBefore(b,ad);box.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');refresh()});return}
+ const mc=e.target.closest('[data-multi] .chip');if(mc){mc.classList.toggle('on');refresh();return}
  const c=e.target.closest('[data-chips] .chip');if(c){const on=c.classList.contains('on');c.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));if(!on)c.classList.add('on');refresh()}});
  pn.addEventListener('change',e=>{const s=e.target;if(s.tagName==='SELECT'&&s.value==='__opt'){s.value='';quickAddOpt(s.dataset.src,v=>{const o=document.createElement('option');o.value=o.textContent=v;s.insertBefore(o,s.lastElementChild);s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))});return}
  if(s.tagName==='SELECT'&&s.value==='__new'){s.value='';const tt=s.dataset.src;const pre2={};if(tt==='pro'){const st0=pn.querySelector('#f_struct');if(st0&&st0.value)pre2.struct=st0.value}
    openForm(tt,null,pre2,nr=>{const o=document.createElement('option');o.value=o.textContent=nr.nom;s.insertBefore(o,s.lastElementChild);s.value=nr.nom;refresh()});return}
   if(s.id==='f_struct'&&(t==='vis'||t==='pln')){const p=pn.querySelector('#f_prof');if(p){const cur=readForm(pn);const box=p.closest('.f');box.outerHTML=fieldHTML(F[t].find(f=>f[0]==='prof'),cur)}}
-  if(s.id==='f_prof'&&(t==='vis'||t==='pln')){const pr=proBy(s.value),st0=pn.querySelector('#f_struct');if(pr&&pr.struct&&st0&&!st0.value){st0.value=pr.struct;const cur=readForm(pn);const box=s.closest('.f');box.outerHTML=fieldHTML(F[t].find(f=>f[0]==='prof'),cur);toast('Structure renseignée : '+pr.struct)}}
+  if(s.id==='f_prof'&&(t==='vis'||t==='pln')){const pr=proBy(s.value),st0=pn.querySelector('#f_struct'),sts=proStructs(pr);if(sts.length===1&&st0&&!st0.value){st0.value=sts[0];const cur=readForm(pn);const box=s.closest('.f');box.outerHTML=fieldHTML(F[t].find(f=>f[0]==='prof'),cur);toast('Structure renseignée : '+sts[0])}}
   if(t==='ech'&&(s.id==='f_prod'||s.id==='f_lot'||s.id==='f_mvt'))lotUI(pn);
   refresh()});
  /* brouillon automatique : rien n'est perdu si on quitte la saisie */
@@ -1105,7 +1110,9 @@ function openForm(t,id,pre,onDone,resumed){
    if(!ch.length){if(drafty)try{localStorage.removeItem(DK)}catch(e){};closeTop();pillDraw();toast('Aucune modification');return}
    const nw=new Date(),mo=(pn.querySelector('#f__motif')||{}).value||'';r.hist=(ex.hist||[]).concat([{at:ymd(nw)+'T'+pad(nw.getHours())+':'+pad(nw.getMinutes()),by:cfg().delegue,motif:mo.trim(),ch}]);
    const wd=r.date||(r.sem&&wkFromId(r.sem).mon)||(t==='sem'&&wkFromId(r.wk||r.id).mon);if(wd&&typeof subStatus==='function'&&subStatus(wk(wd).id)&&!outbox()[wk(wd).id])setTimeout(()=>toast('Semaine '+wk(wd).w+' déjà soumise : pensez à la soumettre à nouveau'),2700)}
-  put(r);if(drafty)try{localStorage.removeItem(DK)}catch(e){};closeTop();pillDraw();toast(ex?'Correction enregistrée':'Enregistré');
+  if(t==='pro'&&r.structs!=null){r.structs=String(r.structs).split(SEP).map(x=>x.trim()).filter(x=>x&&x!==r.struct).join(SEP);if(!r.structs)delete r.structs}
+  put(r);if((t==='vis'||t==='pln')&&r.prof&&r.struct){const p0=proBy(r.prof);if(p0&&!proAt(p0,r.struct)){const o=Object.assign({},p0);if(!o.struct)o.struct=r.struct;else o.structs=proStructs(p0).filter(x=>x!==o.struct).concat([r.struct]).join(SEP);put(o);setTimeout(()=>toast(r.prof+' est maintenant rattaché(e) aussi à '+r.struct),2700)}}
+  if(drafty)try{localStorage.removeItem(DK)}catch(e){};closeTop();pillDraw();toast(ex?'Correction enregistrée':'Enregistré');
   if(onDone)onDone(r);
   if(t==='vis'&&!onDone)showReco(r);
   if(!stack.length)render();
@@ -1121,7 +1128,7 @@ function visitGuide(d){
  const it=(st,tx,act)=>`<li class="${st}"><i>${st==='ok'?'✓':st==='wa'?'!':st==='in'?'i':'○'}</i><span>${tx}</span>${act?`<button type="button" class="lk2" data-gact="${act[0]}">${act[1]}</button>`:''}</li>`;
  const L0=[];const nS=all('str').length,nP=all('prd').length;
  L0.push(!nS?it('wa','Aucune structure enregistrée',['str','+ Ajouter']):d.struct?it('ok','Structure : <b>'+esc(d.struct)+'</b>'):it('to','Choisir la structure visitée'));
- if(d.struct){const inS=all('pro').filter(p=>p.struct===d.struct);L0.push(d.prof?it('ok','Professionnel : <b>'+esc(d.prof)+'</b>'):!inS.length?it('wa','Aucun professionnel enregistré pour '+esc(d.struct),['pro','+ Ajouter']):it('to','Choisir le professionnel rencontré ('+inS.length+' à '+esc(d.struct)+')'))}
+ if(d.struct){const inS=all('pro').filter(p=>proAt(p,d.struct));L0.push(d.prof?it('ok','Professionnel : <b>'+esc(d.prof)+'</b>'):!inS.length?it('wa','Aucun professionnel enregistré pour '+esc(d.struct),['pro','+ Ajouter']):it('to','Choisir le professionnel rencontré ('+inS.length+' à '+esc(d.struct)+')'))}
  else L0.push(it('to','Choisir le professionnel rencontré'));
  L0.push(!nP?it('wa','Aucun produit au référentiel',['prd','+ Ajouter']):d.p1?it('ok','Produit présenté : <b>'+esc([d.p1,d.p2,d.p3].filter(Boolean).join(', '))+'</b>'):it('to','Choisir au moins un produit présenté'));
  if(d.p1){const sk=all('ech').filter(e=>e.prod===d.p1).reduce((a,e)=>a+delta(e.mvt,e.qte),0);L0.push(sk>0?it('ok','Échantillons '+esc(d.p1)+' en stock : <b>'+sk+'</b>'):it('in','Pas d’échantillons de '+esc(d.p1)+' en stock (enregistrez d’abord une réception si vous en remettez)'))}
