@@ -6,6 +6,13 @@
 <title>UNI PHARMA – Délégué médical</title>
 <meta name="claude:search" content="Application mobile de rapportage pour délégué médical : saisie des visites, commandes, échantillons, matériels, activités promotionnelles et planification. Tableau de bord hebdomadaire, rapports par semaine, mois, trimestre, semestre et année, orientations automatiques et export Excel. Interface sombre bleu nuit avec navigation par onglets en bas, comme une application de terrain CRM pharmaceutique.">
 <meta name="theme-color" content="#054a22">
+<script>/* catégorie de produits : médicaments ou DMC (dispositifs, consommables, réactifs, équipements) */
+var CAT=(function(){try{var u=new URLSearchParams(location.search).get('cat');if(u==='dmc'||u==='med'){localStorage.setItem('unipharma'+'_cat',u);history.replaceState(null,'',location.pathname);return u}var c=localStorage.getItem('unipharma'+'_cat');if(c)return c;var m=!!localStorage.getItem('unipharma_akey'),d=!!localStorage.getItem('unipharmadmc_akey');return m&&!d?'med':d&&!m?'dmc':''}catch(e){return ''}})();
+var DMC=CAT==='dmc',PFX=DMC?'unipharmadmc_':'unipharma_';
+function setCat(c){try{localStorage.setItem('unipharma'+'_cat',c)}catch(e){}location.reload()}
+function catOK(c){try{return !!localStorage.getItem((c==='dmc'?'unipharmadmc_':'unipharma_')+'akey')}catch(e){return false}}
+if(DMC){var R0=document.documentElement.style;[['--bg','#0a2a52'],['--s1','#123766'],['--s2','#1b4579'],['--ln','#3a69a3'],['--mut','#b9cde6'],['--sky','#8ec5ff'],['--pk','#3d9be9'],['--on','#06203f'],['--ok','#7dd3a0']].forEach(function(x){R0.setProperty(x[0],x[1])});document.documentElement.classList.add('dmc');var tm=document.querySelector('meta[name=theme-color]');if(tm)tm.content='#0a2a52';document.title='UNI PHARMA DMC – Dispositifs et consommables médicaux'}
+</script>
 <link rel="manifest" href="manifest.webmanifest?v=3">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192-v2.png">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
@@ -165,6 +172,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .pvt button,.pvb button{background:#ffffff22;border:0;color:#fff;border-radius:99px;min-width:44px;height:44px;font-size:22px}.pvi{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;touch-action:pinch-zoom}.pvi img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}
 .pvb{display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 14px calc(14px + var(--sb));color:#fff}.pvb .pve{font-size:15px;padding:0 16px}
 .toast.e{background:var(--bad);color:#2a0805}
+html.dmc nav.tabs{background:#082447}html.dmc .toast{color:#072040}html.dmc .track{background:#06203f40}html.dmc .minis div{background:#06203f2a}
+.catbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-4px 0 10px;padding:6px 10px;border-radius:12px;background:var(--s1);font-size:13px;color:var(--mut)}.catbar b{color:#fff}.catbar button{border:0;border-radius:99px;padding:6px 12px;font:inherit;font-weight:700;font-size:12px;background:var(--s2);color:var(--sky)}
 </style>
 <div id="sheets"></div>
 
@@ -177,30 +186,35 @@ td.n,th.n{text-align:right;white-space:nowrap}
 </nav>
 
 <script id="seed" type="application/json">{"L": {"typesVisite": ["Première visite", "Suivi", "Prospection", "Visite commerciale"], "catStruct": ["Hôpital", "Centre de santé", "Clinique", "Cabinet médical", "Pharmacie", "Centre médical", "Autre structure"], "provinces": ["Buhumuza", "Bujumbura", "Burunga", "Butanyerera", "Gitega"], "fonctions": ["Médecin", "Pharmacien", "Infirmier(ère)", "Sage-femme", "Gérant de pharmacie", "Technicien de laboratoire", "Autre"], "interet": ["Élevé", "Moyen", "Faible", "Nul"], "statutCde": ["Reçue", "Transmise", "Confirmée", "Livrée", "Partiellement livrée", "En attente", "Annulée"], "statutRemb": ["À soumettre", "Soumis", "Approuvé", "Remboursé", "Rejeté"], "mvtEch": ["Stock initial", "Réception", "Distribution", "Perte / Destruction", "Ajustement (+)", "Ajustement (-)"], "typeMat": ["Brochure", "Dépliant", "Fiche produit", "Support scientifique", "Gadget promotionnel", "Matériel de démonstration", "Autre support marketing"], "mvtMat": ["Stock initial", "Réception", "Distribution", "Utilisation", "Perte", "Ajustement (+)", "Ajustement (-)"], "typeAct": ["Présentation de produit", "Démonstration", "Séance scientifique", "Réunion avec professionnels de santé"], "nature": ["Individuelle", "Collective"], "priorite": ["Haute", "Moyenne", "Basse"], "segment": ["A", "B", "C"], "typePlan": ["Visite médicale", "Prospection", "Visite commerciale", "Réunion", "Séance scientifique", "Livraison", "Autre"], "statutAction": ["À faire", "En cours", "Fait", "Reporté"], "elemPlan": ["Activité planifiée", "Activité prioritaire", "Structure à revisiter", "Nouveau prospect", "Professionnel à fidéliser", "Produit à renforcer", "Commande à suivre", "Réapprovisionnement échantillons/matériels"], "statutProd": ["Actif", "Inactif"], "reactions": ["Très favorable", "Favorable", "Neutre", "Réservée", "Défavorable"], "prochAction": ["Revisiter", "Envoyer des échantillons", "Livrer une commande", "Organiser une séance scientifique", "Relancer par téléphone", "Aucune"], "motifsCde": ["Rupture de stock", "Délai de livraison", "Annulation par le client", "Problème de paiement", "Erreur de commande", "Autre"], "motifsAjust": ["Perte", "Casse", "Péremption", "Erreur de saisie", "Don", "Autre"], "responsables": ["Délégué médical", "Responsable commercial", "Direction commerciale", "Logistique", "Qualité"], "specialites": ["Médecine générale", "Médecine interne", "Pédiatrie", "Gynécologie-obstétrique", "Cardiologie", "Chirurgie", "Pharmacie", "Soins infirmiers", "Laboratoire", "Autre"], "classes": ["Antibiotique", "Antalgique", "Antiépileptique", "Anticonvulsivant", "Antalgique et antipyrétique", "Antipaludique", "Anti-inflammatoire", "Cardiovasculaire", "Antidiabétique", "Antiparasitaire", "Gastro-entérologie", "Vitamines / compléments", "Dermatologie", "Anticoagulant", "Hypocholestérolémiant", "Autre"], "communes": ["Bubanza", "Bugendana", "Bukinanyana", "Bururi", "Busoni", "Butaganzwa", "Butihinda", "Cankuzo", "Cibitoke", "Gisagara", "Gishubi", "Gisuru", "Gitega", "Isare", "Karusi", "Kayanza", "Kiganda", "Kiremba", "Kirundo", "Makamba", "Matana", "Matongo", "Mpanda", "Mugere", "Mugina", "Muhanga", "Muhuta", "Mukaza", "Muramvya", "Musongati", "Muyinga", "Mwaro", "Ngozi", "Ntahangwa", "Nyabihanga", "Nyanza", "Rumonge", "Rutana", "Ruyigi", "Rwibaga", "Shombo", "Tangara"], "formes": ["Comprimé", "Comprimé pelliculé", "Comprimé effervescent", "Gélule", "Capsule molle", "Sirop", "Suspension buvable", "Solution buvable", "Gouttes buvables", "Poudre pour suspension buvable", "Sachet", "Solution injectable (ampoule)", "Poudre pour solution injectable", "Solution pour perfusion", "Suppositoire", "Ovule", "Crème", "Pommade", "Gel", "Collyre", "Spray nasal", "Aérosol / inhalateur", "Patch transdermique", "Autre"], "objections": [["Prix élevé / coût pour le patient", "argumenter le rapport coût-efficacité (coût du traitement complet, moins d'échecs), proposer la présentation la plus économique, vérifier les prix en pharmacie"], ["Doute sur l'efficacité", "présenter les études cliniques et recommandations, partager des retours de prescripteurs locaux, proposer un essai avec échantillons"], ["Crainte d'effets indésirables / tolérance", "présenter le profil de tolérance (notice, RCP) et les précautions d'emploi ; signaler tout effet indésirable rapporté à la pharmacovigilance"], ["Habitude d'un produit concurrent", "différencier par des avantages concrets (posologie, forme, tolérance, prix) et proposer un essai sur un profil de patient ciblé"], ["Produit indisponible / rupture en pharmacie", "vérifier le circuit de distribution (grossistes, pharmacies voisines), indiquer les points de vente, alerter la logistique"], ["Manque d'information sur le produit", "remettre la fiche produit et le support scientifique, programmer une présentation détaillée ou une séance scientifique"], ["Pas de patients concernés", "revoir le ciblage (spécialité, patientèle), présenter un produit plus adapté de la gamme ou réduire la fréquence"], ["Posologie / forme peu pratique", "mettre en avant les présentations disponibles et les conseils d'administration ; remonter l'information au marketing"], ["Protocole ou liste de la structure", "identifier les décideurs (comité, pharmacien chef) et fournir le dossier pour l'inscription sur la liste ou le protocole"], ["Aucune objection", ""], ["Autre (préciser en observation)", "préciser l'objection dans Observations et en discuter avec le responsable commercial"]], "besoins": [["Échantillons", "remettre des échantillons et enregistrer la distribution dans ECHANTILLONS"], ["Documentation scientifique", "apporter études et supports scientifiques à la prochaine visite"], ["Séance scientifique / formation", "planifier une séance scientifique ou une démonstration (ACTIVITES_PROMO)"], ["Information prix / disponibilité", "communiquer les prix et points de vente, vérifier la disponibilité chez les grossistes"], ["Approvisionnement / commande", "proposer et enregistrer une commande (COMMANDES)"], ["Matériel promotionnel", "remettre le matériel adapté et l'enregistrer dans MATERIELS"], ["Retour d'expérience / suivi de patients", "planifier une visite de suivi pour recueillir les résultats observés"], ["Aucun besoin particulier", ""], ["Autre (préciser en observation)", "préciser le besoin dans Observations"]], "reactNiv": [4, 4, 3, 2, 1], "intNiv": [4, 3, 2, 1], "mvtStc": ["Stock initial", "Réception", "Livraison / Vente", "Retour client", "Perte / Casse", "Péremption / Destruction", "Ajustement (+)", "Ajustement (-)"]}, "rules": {"OPP": {"sit": "Opportunité commerciale = Oui, mais aucune commande liée à la visite (COMMANDES, col. « ID visite liée »)", "txt": "Concrétiser l'opportunité : confirmer quantités et prix, transmettre la commande à la pharmacie ou au grossiste, puis suivre la livraison.", "prio": "Haute", "delai": 3, "resp": "Délégué médical"}, "INC": {"sit": "Intérêt et réaction non renseignés", "txt": "Compléter la saisie : l'intérêt et la réaction sont nécessaires pour proposer une orientation.", "prio": "Haute", "delai": 1, "resp": "Délégué médical"}, "NEG": {"sit": "Niveau 1 – réaction défavorable ou intérêt nul", "txt": "Ne pas insister sur ce produit à court terme ; traiter l'objection avec des preuves (études, recommandations) ; tester un autre angle ou l'avis d'un leader d'opinion ; revisiter dans 4 à 6 semaines.", "prio": "Moyenne", "delai": 30, "resp": "Délégué médical"}, "RES": {"sit": "Niveau 2 – réaction réservée ou intérêt faible", "txt": "Lever les doutes : apporter une preuve scientifique ciblée et des échantillons pour un essai sur quelques patients ; revisiter sous 2 semaines pour recueillir le retour.", "prio": "Haute", "delai": 14, "resp": "Délégué médical"}, "NEU": {"sit": "Niveau 3 – réaction neutre ou intérêt moyen", "txt": "Approfondir les besoins ; présenter un cas clinique adapté à la patientèle ; inviter à une séance scientifique.", "prio": "Moyenne", "delai": 21, "resp": "Délégué médical"}, "CONV": {"sit": "Niveau 4 – réaction positive, professionnel encore « Prospect »", "txt": "Convertir : obtenir un engagement de prescription (ou de référencement régulier pour une pharmacie), remettre des échantillons, revisiter sous 7 jours ; saisir la date d'identification dans PROFESSIONNELS dès la 1re prescription.", "prio": "Haute", "delai": 7, "resp": "Délégué médical"}, "FID": {"sit": "Niveau 4 – réaction positive, professionnel « Prescripteur »", "txt": "Fidéliser : visites régulières selon la fréquence cible, nouvelles informations produit, invitation aux séances scientifiques ; saisir la date de fidélisation quand la prescription devient régulière.", "prio": "Moyenne", "delai": 14, "resp": "Délégué médical"}, "ENT": {"sit": "Niveau 4 – réaction positive, professionnel « Fidélisé »", "txt": "Entretenir la relation et en faire un relais : partage d'expérience avec ses pairs, présentation des autres produits de la gamme.", "prio": "Basse", "delai": 30, "resp": "Délégué médical"}}, "seuils": {"neg": 0.3, "pos": 0.6, "conv": 0.5, "part": 0.05, "str": 60, "freq": 0.8}, "params": {"delegue": "Délégué médical (à renseigner)", "zone": "Bujumbura", "anneeDebut": 2026, "seuilCouv": 4, "alertePerem": 90, "forfait": 20000, "budgetMois": [400000, 400000, 400000, 400000, 400000, 400000, 400000, 400000, 400000, 400000, 400000, 400000], "obj": {"vis": 30, "pres": 45, "presc": 2, "str": 3, "cde": 6, "val": 1500000, "coll": 1}}, "D": {"prd": [], "str": [], "pro": [], "vis": [], "pln": [], "act": [], "sui": [], "ech": [], "mat": [], "cde": [], "pla": [], "sem": []}, "submit": {"url": "https://script.google.com/macros/s/AKfycbwCMEYH0qrafmi7iNe6Aye_Y5MSP9XS1IctA3QhB0bnTEci2WrIYPH707Se-W4qe23t/exec"}, "afp": "11973a8d4352d228"}</script>
+<script id="seeddmc" type="application/json">{"L": {"typesVisite": ["Première visite", "Suivi", "Prospection", "Visite commerciale", "Démonstration sur site", "Suivi après-vente"], "catStruct": ["Hôpital", "Centre de santé", "Clinique", "Cabinet médical", "Cabinet dentaire", "Laboratoire d’analyses", "Pharmacie", "Centre médical", "Grossiste / distributeur", "Autre structure"], "provinces": ["Buhumuza", "Bujumbura", "Burunga", "Butanyerera", "Gitega"], "fonctions": ["Médecin", "Chirurgien", "Pharmacien", "Infirmier(ère)", "Infirmier(ère) major / chef de service", "Sage-femme", "Technicien de laboratoire / biologiste", "Technicien biomédical", "Chef de bloc opératoire", "Dentiste", "Responsable des achats / approvisionnement", "Gestionnaire de stock", "Hygiéniste / responsable IPC", "Gérant de pharmacie", "Directeur / administrateur", "Autre"], "interet": ["Élevé", "Moyen", "Faible", "Nul"], "statutCde": ["Reçue", "Transmise", "Confirmée", "Livrée", "Partiellement livrée", "En attente", "Annulée"], "statutRemb": ["À soumettre", "Soumis", "Approuvé", "Remboursé", "Rejeté"], "mvtEch": ["Stock initial", "Réception", "Distribution", "Prêt pour démonstration", "Retour de démonstration", "Perte / Destruction", "Ajustement (+)", "Ajustement (-)"], "typeMat": ["Catalogue produits", "Fiche technique", "Notice d’utilisation", "Brochure", "Dépliant", "Vidéo / support numérique", "Matériel de démonstration", "Gadget promotionnel", "Autre support marketing"], "mvtMat": ["Stock initial", "Réception", "Distribution", "Utilisation", "Perte", "Ajustement (+)", "Ajustement (-)"], "typeAct": ["Présentation de produit", "Démonstration", "Formation des utilisateurs", "Installation / mise en service", "Essai du produit en service", "Séance scientifique", "Réunion avec professionnels de santé", "Suivi après-vente / maintenance"], "nature": ["Individuelle", "Collective"], "priorite": ["Haute", "Moyenne", "Basse"], "segment": ["A", "B", "C"], "typePlan": ["Visite médicale", "Prospection", "Visite commerciale", "Démonstration", "Formation / installation", "Réunion", "Séance scientifique", "Livraison", "Suivi après-vente", "Autre"], "statutAction": ["À faire", "En cours", "Fait", "Reporté"], "elemPlan": ["Activité planifiée", "Activité prioritaire", "Structure à revisiter", "Nouveau prospect", "Professionnel à fidéliser", "Produit à renforcer", "Commande à suivre", "Démonstration / formation à organiser", "Unité de démo à récupérer", "Réapprovisionnement échantillons/matériels"], "statutProd": ["Actif", "Inactif"], "reactions": ["Très favorable", "Favorable", "Neutre", "Réservée", "Défavorable"], "prochAction": ["Revisiter", "Organiser une démonstration", "Remettre un échantillon / une unité d’essai", "Envoyer fiche technique / devis", "Former les utilisateurs", "Livrer une commande", "Récupérer l’unité de démonstration", "Organiser une séance scientifique", "Relancer par téléphone", "Aucune"], "motifsCde": ["Rupture de stock", "Délai de livraison", "Budget ou appel d’offres en attente", "Produit non référencé par la structure", "Annulation par le client", "Problème de paiement", "Erreur de commande", "Autre"], "motifsAjust": ["Perte", "Casse", "Péremption", "Unité de démo endommagée", "Unité de démo non retournée", "Erreur de saisie", "Don", "Autre"], "responsables": ["Délégué médical", "Responsable commercial", "Direction commerciale", "Logistique", "Service technique / biomédical", "Qualité"], "specialites": ["Médecine générale", "Médecine interne", "Pédiatrie", "Gynécologie-obstétrique / maternité", "Chirurgie / bloc opératoire", "Urgences / réanimation", "Orthopédie / traumatologie", "Laboratoire / biologie", "Imagerie médicale", "Dentaire", "Dialyse / néphrologie", "Ophtalmologie", "Soins infirmiers", "Hygiène / prévention des infections", "Pharmacie", "Achats / logistique", "Maintenance biomédicale", "Autre"], "classes": ["Pansements et soins des plaies", "Injection et perfusion", "Sondes, cathéters et drainage", "Tests de diagnostic rapide", "Réactifs de laboratoire", "Consommables de laboratoire", "Équipements de protection (EPI)", "Instruments chirurgicaux", "Sutures et agrafes", "Appareils de mesure et de diagnostic", "Équipements médicaux", "Mobilier médical", "Orthopédie et contention", "Dispositifs gynéco-obstétricaux", "Dentaire", "Stérilisation", "Hygiène et désinfection", "Nutrition / parapharmacie", "Autre"], "communes": ["Bubanza", "Bugendana", "Bukinanyana", "Bururi", "Busoni", "Butaganzwa", "Butihinda", "Cankuzo", "Cibitoke", "Gisagara", "Gishubi", "Gisuru", "Gitega", "Isare", "Karusi", "Kayanza", "Kiganda", "Kiremba", "Kirundo", "Makamba", "Matana", "Matongo", "Mpanda", "Mugere", "Mugina", "Muhanga", "Muhuta", "Mukaza", "Muramvya", "Musongati", "Muyinga", "Mwaro", "Ngozi", "Ntahangwa", "Nyabihanga", "Nyanza", "Rumonge", "Rutana", "Ruyigi", "Rwibaga", "Shombo", "Tangara"], "formes": ["Unité / pièce", "Boîte", "Paquet", "Sachet", "Rouleau", "Kit", "Set", "Flacon", "Bidon", "Carton", "Paire", "Autre"], "objections": [["Prix élevé / budget de la structure", "montrer le coût par utilisation ou par patient (durée de vie, moins de gaspillage), proposer le conditionnement le plus économique, un devis ou un échelonnement"], ["Doute sur la qualité / robustesse", "présenter les certificats (marquage CE, ISO 13485…), les fiches techniques et des références d’utilisateurs ; proposer une unité d’essai"], ["Habitude d’une autre marque", "comparer point par point (qualité, facilité d’utilisation, prix, disponibilité) et proposer un essai dans le service"], ["Incompatibilité avec le matériel existant", "vérifier les références et les spécifications (taille, calibre, connectique) avec le service technique, proposer l’article compatible de la gamme"], ["Besoin de formation à l’utilisation", "organiser une démonstration ou une formation des utilisateurs et laisser la notice d’utilisation"], ["Crainte sur la maintenance / le service après-vente", "présenter la garantie, le délai d’intervention et la disponibilité des pièces détachées et des consommables"], ["Produit indisponible / délai de livraison", "vérifier le stock et le délai réel avec la logistique, proposer une livraison partielle ou un article de remplacement"], ["Achat par appel d’offres / liste de la structure", "identifier les décideurs (achats, pharmacie, comité) et fournir le dossier technique pour l’inscription au prochain appel d’offres"], ["Manque d’information sur le produit", "remettre la fiche technique et le catalogue, programmer une présentation ou une démonstration"], ["Pas de besoin dans le service", "revoir le ciblage (service, activité, volume) ou présenter un autre article de la gamme"], ["Aucune objection", ""], ["Autre (préciser en observation)", "préciser l’objection dans Observations et en discuter avec le responsable commercial"]], "besoins": [["Échantillon / unité d’essai", "remettre un échantillon ou prêter une unité de démonstration et l’enregistrer dans Échantillons / démo"], ["Démonstration", "planifier une démonstration dans le service (Activités promo)"], ["Formation des utilisateurs", "planifier une formation des utilisateurs (Activités promo) et laisser la notice"], ["Fiche technique / notice / certificats", "apporter la fiche technique, la notice et les certificats à la prochaine visite"], ["Devis / facture proforma", "préparer le devis avec le responsable commercial et le remettre rapidement"], ["Information prix / disponibilité", "communiquer les prix, le stock disponible et le délai de livraison"], ["Approvisionnement / commande", "proposer et enregistrer une commande (Commandes)"], ["Installation / service après-vente", "organiser l’installation ou l’intervention avec le service technique"], ["Matériel promotionnel", "remettre le support adapté et l’enregistrer dans Matériels"], ["Aucun besoin particulier", ""], ["Autre (préciser en observation)", "préciser le besoin dans Observations"]], "reactNiv": [4, 4, 3, 2, 1], "intNiv": [4, 3, 2, 1], "typesProd": ["Dispositif médical", "Consommable médical", "Réactif / test de diagnostic", "Équipement / appareil médical", "Instrument réutilisable", "Produit d’hygiène / désinfection", "Parapharmacie / nutrition", "Autre"], "mvtStc": ["Stock initial", "Réception", "Livraison / Vente", "Retour client", "Perte / Casse", "Péremption / Destruction", "Ajustement (+)", "Ajustement (-)"]}, "rules": {"OPP": {"sit": "Opportunité commerciale = Oui, mais aucune commande liée à la visite (COMMANDES, col. « ID visite liée »)", "txt": "Concrétiser l'opportunité : confirmer les références, quantités et prix (devis si besoin), transmettre la commande, puis suivre la livraison et l'installation.", "prio": "Haute", "delai": 3, "resp": "Délégué médical"}, "INC": {"sit": "Intérêt et réaction non renseignés", "txt": "Compléter la saisie : l'intérêt et la réaction sont nécessaires pour proposer une orientation.", "prio": "Haute", "delai": 1, "resp": "Délégué médical"}, "NEG": {"sit": "Niveau 1 – réaction défavorable ou intérêt nul", "txt": "Ne pas insister sur ce produit à court terme ; traiter l'objection avec des preuves (certificats, fiches techniques, références d'utilisateurs) ; tester un autre angle ou l'avis d'un utilisateur référent ; revisiter dans 4 à 6 semaines.", "prio": "Moyenne", "delai": 30, "resp": "Délégué médical"}, "RES": {"sit": "Niveau 2 – réaction réservée ou intérêt faible", "txt": "Lever les doutes : apporter la preuve ciblée (fiche technique, certificat) et proposer une démonstration ou une unité d'essai dans le service ; revisiter sous 2 semaines pour recueillir le retour.", "prio": "Haute", "delai": 14, "resp": "Délégué médical"}, "NEU": {"sit": "Niveau 3 – réaction neutre ou intérêt moyen", "txt": "Approfondir les besoins du service ; montrer un cas d'utilisation adapté ; proposer une démonstration ou une formation des utilisateurs.", "prio": "Moyenne", "delai": 21, "resp": "Délégué médical"}, "CONV": {"sit": "Niveau 4 – réaction positive, professionnel encore « Prospect »", "txt": "Convertir : obtenir un engagement d'utilisation ou de référencement, remettre un échantillon ou une unité d'essai, revisiter sous 7 jours ; saisir la date d'identification dans Professionnels dès la 1re commande ou recommandation.", "prio": "Haute", "delai": 7, "resp": "Délégué médical"}, "FID": {"sit": "Niveau 4 – réaction positive, professionnel « Prescripteur »", "txt": "Fidéliser : visites régulières selon la fréquence cible, nouveautés de la gamme, formation des nouveaux utilisateurs, suivi après-vente ; saisir la date de fidélisation quand l'utilisation devient régulière.", "prio": "Moyenne", "delai": 14, "resp": "Délégué médical"}, "ENT": {"sit": "Niveau 4 – réaction positive, professionnel « Fidélisé »", "txt": "Entretenir la relation et en faire un relais : partage d'expérience avec ses pairs, présentation des autres articles de la gamme et des consommables associés.", "prio": "Basse", "delai": 30, "resp": "Délégué médical"}}, "seuils": {"neg": 0.3, "pos": 0.6, "conv": 0.5, "part": 0.05, "str": 60, "freq": 0.8}, "params": {"delegue": "Délégué médical (à renseigner)", "zone": "Bujumbura", "anneeDebut": 2026, "seuilCouv": 4, "alertePerem": 90, "forfait": 20000, "budgetMois": [400000, 400000, 400000, 400000, 400000, 400000, 400000, 400000, 400000, 400000, 400000, 400000], "obj": {"vis": 30, "pres": 45, "presc": 2, "str": 3, "cde": 6, "val": 1500000, "coll": 1}}, "D": {"prd": [], "str": [], "pro": [], "vis": [], "pln": [], "act": [], "sui": [], "ech": [], "mat": [], "cde": [], "pla": [], "sem": []}, "submit": {"url": "https://script.google.com/macros/s/AKfycbxwXp0RfHFA6dY-JdpKet05IT8je1zLVzS-VGhYhwf1q4S6M5yATYQK6ra21Ortao-n/exec"}, "afp": "106c1227221319bd"}</script>
 <script>
 window.__start=function(SEED){
 /* ============ Données de référence (issues du classeur) ============ */
 const STANDALONE=true;
 /* ===== Mode administrateur : verrouille référentiels, prix, paramètres, suppressions, import ===== */
-const ADM={"s": "mQnbnABZI/JBZlHIKexbxQ==", "h": "T9eorxl5PxDoxiYCBOfmD9ifRZFa91ZzsTRC2yiTf0A=", "n": 150000},AK='unipharma_admin';
+const ADM=DMC?{"s": "Bb2N/N2VnDZo+ncFzO4ckg==", "h": "iwu0JrvTc+OTsMk4lRtP2wEXF3dmVHtdoDWUJ4vRnUk=", "n": 150000}:{"s": "mQnbnABZI/JBZlHIKexbxQ==", "h": "T9eorxl5PxDoxiYCBOfmD9ifRZFa91ZzsTRC2yiTf0A=", "n": 150000},AK=PFX+'admin';
 /* configuration centrale de l'équipe (paramètres, référentiel, listes) reçue du Google Sheets */
-let _cs=null,_cv={};function confGet(){let s=null;try{s=localStorage.getItem('unipharma_conf')}catch(e){}if(s!==_cs){_cs=s;try{_cv=JSON.parse(s||'{}')||{}}catch(e){_cv={}}}return _cv}
-function confSet(o){try{localStorage.setItem('unipharma_conf',JSON.stringify(o))}catch(e){}}
-const tok=()=>{try{return localStorage.getItem('unipharma_akey')||''}catch(e){return ''}};
-let ADMIN_ON=!STANDALONE||!ADM;try{const ak=localStorage.getItem('unipharma_admkey'),afp=localStorage.getItem('unipharma_admfp'),C0=confGet();if(ADM&&ak&&(C0.fp?C0.fp===afp:localStorage.getItem(AK)===ADM.h))ADMIN_ON=true}catch(e){}
+let _cs=null,_cv={};function confGet(){let s=null;try{s=localStorage.getItem(PFX+'conf')}catch(e){}if(s!==_cs){_cs=s;try{_cv=JSON.parse(s||'{}')||{}}catch(e){_cv={}}}return _cv}
+function confSet(o){try{localStorage.setItem(PFX+'conf',JSON.stringify(o))}catch(e){}}
+function catBar(big){const o=DMC?'med':'dmc',lab={med:'💊 Médicaments',dmc:'🩺 DMC'},oc=catOK(o);
+ return big?`<div class="card" style="margin-top:12px"><small style="color:var(--mut)">Catégorie de produits de ce portefeuille</small><b style="display:block;margin:2px 0 8px">${DMC?'🩺 Dispositifs, consommables, réactifs et équipements (DMC)':'💊 Médicaments'}</b><p class="note" style="margin:0 0 10px">Chaque catégorie a ses propres saisies, produits, rapports et Google Sheets. ${oc?'Vous êtes déjà connecté à l’autre catégorie sur ce téléphone.':'Votre code personnel de l’autre catégorie sera demandé.'}</p><button class="btn" data-swcat style="width:100%;background:${DMC?'#7bb318':'#3d9be9'};color:${DMC?'#05331a':'#06203f'}">Passer à ${lab[o]} ⇄</button></div>`
+ :`<div class="catbar"><span>Portefeuille : <b>${lab[CAT||'med']}</b></span><button data-swcat>${lab[o]} ⇄</button></div>`}
+function hasDraftWarn(){try{if(localStorage.getItem(PFX+'draft')&&!confirm('Une saisie réduite est en attente dans cette catégorie. Elle sera conservée et vous la retrouverez en revenant. Changer de catégorie ?'))return true}catch(e){}return false}
+const tok=()=>{try{return localStorage.getItem(PFX+'akey')||''}catch(e){return ''}};
+let ADMIN_ON=!STANDALONE||!ADM;try{const ak=localStorage.getItem(PFX+'admkey'),afp=localStorage.getItem(PFX+'admfp'),C0=confGet();if(ADM&&ak&&(C0.fp?C0.fp===afp:localStorage.getItem(AK)===ADM.h))ADMIN_ON=true}catch(e){}
 const isAdmin=()=>ADMIN_ON;
 async function admHash(v){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(v).trim()),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:Uint8Array.from(atob(ADM.s),c=>c.charCodeAt(0)),iterations:ADM.n,hash:'SHA-256'},km,256);return btoa(String.fromCharCode(...new Uint8Array(b)))}
 async function adminVerify(v){const k=await sha256hex('unipharma-admin|'+String(v).trim());const fp=(await sha256hex(k+'|fp')).slice(0,16);const C=confGet();
- const ok=C.fp?fp===C.fp:(await admHash(v))===ADM.h;if(!ok)return false;try{localStorage.setItem('unipharma_admkey',k);localStorage.setItem('unipharma_admfp',fp);localStorage.setItem(AK,ADM.h)}catch(e){}return k}
+ const ok=C.fp?fp===C.fp:(await admHash(v))===ADM.h;if(!ok)return false;try{localStorage.setItem(PFX+'admkey',k);localStorage.setItem(PFX+'admfp',fp);localStorage.setItem(AK,ADM.h)}catch(e){}return k}
 async function adminOn(){const ok=await LOCK.ask({title:'Mode administrateur',sub:'Saisissez le code administrateur.',kind:'code',cancel:1,check:v=>adminVerify(v)});if(ok){ADMIN_ON=true;toast('Mode administrateur activé');render();syncConfig(true)}}
 async function sha256hex(t){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('')}
-function adminOff(){ADMIN_ON=false;try{localStorage.removeItem(AK);localStorage.removeItem('unipharma_admkey');localStorage.removeItem('unipharma_admfp');localStorage.removeItem('unipharma_recv')}catch(e){}recvMode=false;RECV=null;toast('Mode administrateur fermé');render()}
+function adminOff(){ADMIN_ON=false;try{localStorage.removeItem(AK);localStorage.removeItem(PFX+'admkey');localStorage.removeItem(PFX+'admfp');localStorage.removeItem(PFX+'recv')}catch(e){}recvMode=false;RECV=null;toast('Mode administrateur fermé');render()}
 const ADMF={sem:['ov','op','opr','ost','oc','ovc','oco','montRemb']};
 const DELEG_REMB=['À soumettre','Soumis'];
 const REF=['pro','str','prd'];
 const noAdm=()=>toast('Réservé à l’administrateur',1);
 const L=SEED.L, RULES=SEED.rules, SEUIL=SEED.seuils;
-const LS='uhc_dm_v1';
+const LS=DMC?'uhc_dmc_v1':'uhc_dm_v1';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -226,7 +240,7 @@ function wkFromId(id){const [y,w]=id.split('-S').map(Number);const j4=ymd(new Da
 /* ============ Stockage : local d'abord, synchronisé quand c'est possible ============ */
 const TYPES={
  vis:{n:'Visites',one:'Visite',k:'date'},pln:{n:'Planification',one:'Planification',k:'date'},act:{n:'Activités promo',one:'Activité promotionnelle',k:'date'},
- cde:{n:'Commandes',one:'Commande',k:'date'},ech:{n:'Échantillons',one:'Mouvement d’échantillons',k:'date'},mat:{n:'Matériels',one:'Mouvement de matériel',k:'date'},stc:{n:'Stock commercial',one:'Mouvement de stock commercial',k:'date'},
+ cde:{n:'Commandes',one:'Commande',k:'date'},ech:DMC?{n:'Échantillons / démo',one:'Mouvement d’échantillons / unités de démo',k:'date'}:{n:'Échantillons',one:'Mouvement d’échantillons',k:'date'},mat:{n:'Matériels',one:'Mouvement de matériel',k:'date'},stc:{n:'Stock commercial',one:'Mouvement de stock commercial',k:'date'},
  sui:{n:'Suivi produits',one:'Suivi produit',k:'sem'},sem:{n:'Semaines',one:'Semaine',k:'id'},
  pro:{n:'Professionnels',one:'Professionnel',k:'nom'},str:{n:'Structures',one:'Structure',k:'nom'},prd:{n:'Produits',one:'Produit',k:'nom'}};
 const BASE={};
@@ -277,7 +291,8 @@ function echeance(v,code){return v.dSuivi||addD(v.date,(RULES[code]||{}).delai??
 function enRetard(v,vis){const code=orient(v),e=echeance(v,code);return e<today()&&!vis.some(x=>x.prof===v.prof&&x.date>v.date)}
 const objRep=o=>(L.objections.find(x=>x[0]===o)||[])[1]||'';
 const besRep=o=>(L.besoins.find(x=>x[0]===o)||[])[1]||'';
-const MV_PLUS=['Stock initial','Réception','Ajustement (+)'];
+const MV_PLUS=DMC?['Stock initial','Réception','Retour de démonstration','Ajustement (+)']:['Stock initial','Réception','Ajustement (+)'];
+const PRESA=DMC?['Présentation de produit','Démonstration','Formation des utilisateurs','Essai du produit en service']:['Présentation de produit'];
 const delta=(m,q)=>MV_PLUS.includes(m)?num(q):-num(q);
 const cdePU=c=>c.pu!=null&&c.pu!==''?num(c.pu):num((prdBy(c.prod)||{}).pu);
 
@@ -285,7 +300,7 @@ const cdePU=c=>c.pu!=null&&c.pu!==''?num(c.pu):num((prdBy(c.prod)||{}).pu);
 /* jours travaillés calculés : dates distinctes de la semaine ayant au moins une saisie de terrain */
 function joursAuto(w){const inW=d=>d&&d>=w.mon&&d<=w.sun;const ds=new Set();
  for(const r of all('vis'))if(inW(r.date))ds.add(r.date);for(const r of all('act'))if(inW(r.date))ds.add(r.date);for(const r of all('cde'))if(inW(r.date))ds.add(r.date);
- for(const r of all('ech'))if(inW(r.date)&&r.mvt==='Distribution')ds.add(r.date);for(const r of all('mat'))if(inW(r.date)&&(r.mvt==='Distribution'||r.mvt==='Utilisation'))ds.add(r.date);
+ for(const r of all('ech'))if(inW(r.date)&&(r.mvt==='Distribution'||r.mvt==='Prêt pour démonstration'||r.mvt==='Retour de démonstration'))ds.add(r.date);for(const r of all('mat'))if(inW(r.date)&&(r.mvt==='Distribution'||r.mvt==='Utilisation'))ds.add(r.date);
  return [...ds].sort()}
 const JC=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
 const PT=[['sem','Semaine'],['mois','Mois'],['trim','Trimestre'],['semestre','Semestre'],['an','Année']];
@@ -305,8 +320,8 @@ function compute(type,k){
  const ech=all('ech').filter(e=>inP(e.date)),mat=all('mat').filter(e=>inP(e.date));
  const pros=all('pro');
  const presV=vis.reduce((s,v)=>s+['p1','p2','p3'].filter(f=>v[f]).length,0);
- const presInd=act.filter(a=>a.type==='Présentation de produit'&&a.nature!=='Collective').length;
- const presCol=act.filter(a=>a.type==='Présentation de produit'&&a.nature==='Collective').length;
+ const presInd=act.filter(a=>PRESA.includes(a.type)&&a.nature!=='Collective').length;
+ const presCol=act.filter(a=>PRESA.includes(a.type)&&a.nature==='Collective').length;
  const firstStr={};for(const v of [...V].sort((a,b)=>a.date<b.date?-1:1))if(v.struct&&!firstStr[v.struct])firstStr[v.struct]=v.date;
  const firstPro={};for(const v of [...V].sort((a,b)=>a.date<b.date?-1:1))if(v.prof&&!firstPro[v.prof])firstPro[v.prof]=v.date;
  const o={vis:vis.length,pres:presV+presInd+presCol,
@@ -320,7 +335,7 @@ function compute(type,k){
   coll:act.filter(a=>a.nature==='Collective').length,part:act.filter(a=>a.nature==='Collective').reduce((s,a)=>s+num(a.part),0),
   demo:act.filter(a=>a.type==='Démonstration').length,seances:act.filter(a=>a.type==='Séance scientifique').length,
   plan:pln.length,planOk:pln.filter(p=>V.some(v=>v.date===p.date&&v.struct===p.struct)||all('act').some(a=>a.date===p.date&&a.struct===p.struct)).length,
-  echDist:ech.filter(e=>e.mvt==='Distribution').reduce((s,e)=>s+num(e.qte),0),echRecu:ech.filter(e=>e.mvt==='Réception').reduce((s,e)=>s+num(e.qte),0),
+  echDist:ech.filter(e=>e.mvt==='Distribution').reduce((s,e)=>s+num(e.qte),0),demoPret:ech.filter(e=>e.mvt==='Prêt pour démonstration').reduce((s,e)=>s+num(e.qte),0),form:act.filter(a=>a.type==='Formation des utilisateurs'||a.type==='Installation / mise en service').length,echRecu:ech.filter(e=>e.mvt==='Réception').reduce((s,e)=>s+num(e.qte),0),
   matDist:mat.filter(e=>e.mvt==='Distribution'||e.mvt==='Utilisation').reduce((s,e)=>s+num(e.qte),0),
   couverture:pros.length?new Set(vis.map(v=>v.prof).filter(Boolean)).size/pros.length:0,
   weeks};
@@ -342,10 +357,11 @@ function compute(type,k){
  const P={};for(const p of all('prd'))P[p.nom]={pres:0,ech:0,val:0,qte:0};
  const g=n=>P[n]||(P[n]={pres:0,ech:0,val:0,qte:0});
  for(const v of vis)for(const f of['p1','p2','p3'])if(v[f])g(v[f]).pres++;
- for(const a of act)if(a.prod&&a.type==='Présentation de produit')g(a.prod).pres++;
+ for(const a of act)if(a.prod&&PRESA.includes(a.type))g(a.prod).pres++;
  for(const e of ech)if(e.prod&&e.mvt==='Distribution')g(e.prod).ech+=num(e.qte);
  for(const x of cdeOk)if(x.prod){g(x.prod).val+=num(x.qte)*cdePU(x);g(x.prod).qte+=num(x.qte)}
  o.byProd=P;
+ if(DMC){const TY={};for(const [n,x] of Object.entries(P)){if(!x.pres&&!x.ech&&!x.val)continue;const ty=(prdBy(n)||{}).type||'Type non renseigné';const y=TY[ty]||(TY[ty]={pres:0,ech:0,val:0,qte:0,n:0});y.pres+=x.pres;y.ech+=x.ech;y.val+=x.val;y.qte+=x.qte;y.n++}o.byType=TY}
  /* orientations */
  const cnt=(f)=>{const m={};for(const v of vis){const x=v[f];if(x&&!/^Aucun/.test(x))m[x]=(m[x]||0)+1}return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,5)};
  o.objs=cnt('objection');o.bes=cnt('besoin');
@@ -359,8 +375,8 @@ const SUB=SEED.submit||{};
 const SUBOK=()=>STANDALONE&&!!SUB.url;
 const lsg=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??d}catch(e){return d}};
 const lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const sentMap=()=>lsg('unipharma_sent',{}),outbox=()=>lsg('unipharma_outbox',{});
-function devId(){let d=lsg('unipharma_dev',null);if(!d){d=uid();lss('unipharma_dev',d)}return d}
+const sentMap=()=>lsg(PFX+'sent',{}),outbox=()=>lsg(PFX+'outbox',{});
+function devId(){let d=lsg(PFX+'dev',null);if(!d){d=uid();lss(PFX+'dev',d)}return d}
 function weekPayload(k){
  const c=cfg(),o=compute('sem',k),w=wkFromId(k),inW=d=>d&&d>=w.mon&&d<=w.sun,s=semRec(k)||{};
  const tab=(t,rs)=>{const keys=F[t].filter(f=>f[0]!=='#').map(f=>f[0]);return{headers:keys.map(x=>labelOf(t,x)).concat(t==='vis'?['Code orientation','Réaction adaptée']:t==='cde'?['PU retenu','Montant (BIF)']:[]),
@@ -372,32 +388,32 @@ function weekPayload(k){
   T['Journal des corrections']={headers:['Corrigé le','Registre','Enregistrement','Champ corrigé','Ancienne valeur','Nouvelle valeur','Motif'],rows:jr}}
  return{token:tok(),delegue:c.delegue,device:devId(),semaine:k,du:w.mon,au:w.sun,envoye:new Date().toISOString(),
   resume:{'Visites':o.vis,'Obj. visites':o.ob.vis,'Présentations':o.pres,'Obj. présentations':o.ob.pres,'Professionnels sensibilisés':o.profs,'Structures visitées':o.structs,'Nouveaux prescripteurs':o.presc,'Nouvelles structures':o.newStr,
-   'Opportunités':o.opp,'Commandes':o.cde,'Valeur commandes (BIF)':o.val,'Valeur livrée (BIF)':o.valLiv,'Activités collectives':o.coll,'Participants':o.part,'Échantillons distribués':o.echDist,
+   'Opportunités':o.opp,'Commandes':o.cde,'Valeur commandes (BIF)':o.val,'Valeur livrée (BIF)':o.valLiv,'Activités collectives':o.coll,'Participants':o.part,'Échantillons distribués':o.echDist,...(DMC?{'Unités prêtées en démo':o.demoPret,'Formations / installations':o.form}:{}),
    'Jours travaillés':o.jours,'Transport engagé (BIF)':o.eng,'Obj. nouveaux prescripteurs':o.ob.presc,'Obj. nouvelles structures':o.ob.str,'Obj. commandes':o.ob.cde,'Obj. valeur commandes (BIF)':o.ob.val,'Obj. activités collectives':o.ob.coll,'Remboursé (BIF)':o.remb,'Budget transport (BIF)':Math.round(o.bud),'Prescripteurs fidélisés':o.fid,'Statut remboursement':o.eng?(s.statutRemb||'À soumettre'):'',
    'Points forts':s.forts||'','Difficultés':s.diff||'','Opportunités identifiées':s.opps||'','Activités non réalisées':s.nonReal||'','Causes des écarts':s.causes||'','Priorités semaine suivante':s.prioSuiv||''},
   tables:T};
 }
 let LASTBK='';
 async function postReport(p){
- try{const r=await fetch(SUB.url,{method:'POST',body:JSON.stringify(p)});const j=await r.json();LASTBK=j.backup||'';if(j.backup==='ok'){const nw=new Date();lss('unipharma_lastbk',ymd(nw)+'T'+pad(nw.getHours())+':'+pad(nw.getMinutes()))}if(!j.ok){if(j.error==='verrou'){setTimeout(()=>syncConfig(true),300);throw Object.assign(new Error('Rapport '+(j.statut||'verrouillé')+' : il ne peut plus être renvoyé'),{refus:1})}if(j.error==='code'){setTimeout(()=>syncConfig(true),300);throw Object.assign(new Error('Code d’accès modifié par l’administrateur : saisissez le nouveau code puis renvoyez'),{refus:1})}throw Object.assign(new Error(j.error||'refus'),{refus:1})}if(p.mail)return j.mail==='envoyé'?'mail':'nomail:'+(j.mail||'script à mettre à jour');return 'ok'}
+ try{const r=await fetch(SUB.url,{method:'POST',body:JSON.stringify(p)});const j=await r.json();LASTBK=j.backup||'';if(j.backup==='ok'){const nw=new Date();lss(PFX+'lastbk',ymd(nw)+'T'+pad(nw.getHours())+':'+pad(nw.getMinutes()))}if(!j.ok){if(j.error==='verrou'){setTimeout(()=>syncConfig(true),300);throw Object.assign(new Error('Rapport '+(j.statut||'verrouillé')+' : il ne peut plus être renvoyé'),{refus:1})}if(j.error==='code'){setTimeout(()=>syncConfig(true),300);throw Object.assign(new Error('Code d’accès modifié par l’administrateur : saisissez le nouveau code puis renvoyez'),{refus:1})}throw Object.assign(new Error(j.error||'refus'),{refus:1})}if(p.mail)return j.mail==='envoyé'?'mail':'nomail:'+(j.mail||'script à mettre à jour');return 'ok'}
  catch(e){if(e.refus)throw e;await fetch(SUB.url,{method:'POST',mode:'no-cors',body:JSON.stringify(p)});return 'nc'}
 }
 let sending=false;
 async function flushOutbox(){
  if(!SUBOK()||sending)return;const ob=outbox();const ks=Object.keys(ob);if(!ks.length)return;sending=true;
- for(const k of ks){try{LASTBK='';const r=await postReport(Object.assign({},ob[k],{device:devId(),backup:JSON.stringify({app:'uni-pharma-dm',v:1,date:new Date().toISOString(),recs:st.recs})}));const sm=sentMap();const nw=new Date();const to=ob[k].mail&&ob[k].mail.to;sm[k]={at:ymd(nw)+'T'+pad(nw.getHours())+':'+pad(nw.getMinutes()),nc:r==='nc',to:r==='mail'?to:'',mailErr:String(r).startsWith('nomail')?String(r).slice(7):''};lss('unipharma_sent',sm);const o2=outbox();delete o2[k];lss('unipharma_outbox',o2);
+ for(const k of ks){try{LASTBK='';const r=await postReport(Object.assign({},ob[k],{device:devId(),backup:JSON.stringify({app:'uni-pharma-dm',v:1,date:new Date().toISOString(),recs:st.recs})}));const sm=sentMap();const nw=new Date();const to=ob[k].mail&&ob[k].mail.to;sm[k]={at:ymd(nw)+'T'+pad(nw.getHours())+':'+pad(nw.getMinutes()),nc:r==='nc',to:r==='mail'?to:'',mailErr:String(r).startsWith('nomail')?String(r).slice(7):''};lss(PFX+'sent',sm);const o2=outbox();delete o2[k];lss(PFX+'outbox',o2);
    if(r==='mail')toast('Rapport '+k+' soumis et envoyé par e-mail à '+String(to).split(',').join(', '));else if(String(r).startsWith('nomail'))toast('Rapport soumis, mais l’e-mail n’est pas parti ('+String(r).slice(7)+')',1);else toast('Rapport '+k+' envoyé à l’administrateur')}
-  catch(e){if(e.refus){toast('Envoi refusé : '+e.message,1);const o2=outbox();delete o2[k];lss('unipharma_outbox',o2)}break}}
+  catch(e){if(e.refus){toast('Envoi refusé : '+e.message,1);const o2=outbox();delete o2[k];lss(PFX+'outbox',o2)}break}}
  sending=false;if(tab==='rep'||tab==='home')render();
 }
 const okMail1=m=>/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(m);
 const mailList=m=>String(m||'').split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean);
 const okMail=m=>{const l=mailList(m);return l.length>0&&l.every(okMail1)};
 /* destinataires des rapports : liste centrale gérée par l'administrateur (Google Sheets) */
-const destList=()=>lsg('unipharma_dest',[]);let destAt=0,destSt='';
+const destList=()=>lsg(PFX+'dest',[]);let destAt=0,destSt='';
 async function fetchDest(force){if(!SUBOK())return;if(!force&&Date.now()-destAt<15000)return;destAt=Date.now();const prevSt=destSt;
  try{const r=await fetch(SUB.url+'?action=dest&t='+encodeURIComponent(tok())+'&_='+Date.now(),{cache:'no-store'});const j=await r.json();
-  if(j.ok&&Array.isArray(j.dest)){destSt='ok';const old=JSON.stringify(destList());lss('unipharma_dest',j.dest);if((old!==JSON.stringify(j.dest)||prevSt!=='ok')&&(tab==='rep'||tab==='set')&&!stack.length)render()}
+  if(j.ok&&Array.isArray(j.dest)){destSt='ok';const old=JSON.stringify(destList());lss(PFX+'dest',j.dest);if((old!==JSON.stringify(j.dest)||prevSt!=='ok')&&(tab==='rep'||tab==='set')&&!stack.length)render()}
   else{destSt='old';if(prevSt!=='old'&&(tab==='rep'||tab==='set')&&!stack.length)render()}}
  catch(e){destSt='net'}}
 
@@ -440,7 +456,7 @@ function dlSheet(){
    const code=genCode();await run({op:'add',nom,zone,email,code,role});const d=D.dls.find(x=>x.code===code);if(d){shown[d.id]=1;draw();toast('Délégué créé. Son code : '+code)}};
   const cn=wrap.querySelector('[data-cancel]');if(cn)cn.onclick=()=>{edit=null;draw()};
   wrap.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{shown[b.dataset.show]=!shown[b.dataset.show];draw()});
-  wrap.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{const d=by(b.dataset.cp);const t='UNI PHARMA – application des délégués\n'+location.href.split('#')[0].split('?')[0]+'\nVotre code personnel : '+d.code+'\n(ne le communiquez à personne)';try{await navigator.clipboard.writeText(t);toast('Message copié : collez-le dans un SMS ou WhatsApp')}catch(e){toast('Code : '+d.code)}});
+  wrap.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{const d=by(b.dataset.cp);const t=(DMC?'UNI PHARMA DMC':'UNI PHARMA')+' – application des délégués\n'+location.href.split('#')[0].split('?')[0]+'\nVotre code personnel : '+d.code+'\n(ne le communiquez à personne)';try{await navigator.clipboard.writeText(t);toast('Message copié : collez-le dans un SMS ou WhatsApp')}catch(e){toast('Code : '+d.code)}});
   wrap.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{edit=by(b.dataset.ed);draw();wrap.querySelector('.bd').scrollTo(0,0)});
   wrap.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer (l’ancien code ne marchera plus)';return}const code=genCode();shown[b.dataset.rs]=1;await run({op:'reset',id:b.dataset.rs,code},'Nouveau code : '+code)});
   wrap.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{const d=by(b.dataset.ac);if(d.actif&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer';return}run({op:'set',id:d.id,actif:!d.actif},d.actif?'Délégué désactivé':'Délégué réactivé')});
@@ -461,7 +477,7 @@ async function decide(row,decision,com){
  if(!isRev()){const key=await getAdmKey();if(!key)return false;body.k=key}else body.t=tok();
  try{const r=await fetch(SUB.url,{method:'POST',body:JSON.stringify(body)});const j=await r.json();
   if(!j.ok){toast(j.error==='code'?'Le script du Google Sheets n’est pas encore à jour (version 12)':j.error||'Refusé',1);return false}
-  Object.assign(row,j.val||{});if(RECV)lss('unipharma_recv',RECV);toast(decision==='valider'?'Rapport validé : la direction est prévenue':decision==='approuver'?'Rapport approuvé':'Rapport renvoyé au délégué pour correction');return true}
+  Object.assign(row,j.val||{});if(RECV)lss(PFX+'recv',RECV);toast(decision==='valider'?'Rapport validé : la direction est prévenue':decision==='approuver'?'Rapport approuvé':'Rapport renvoyé au délégué pour correction');return true}
  catch(e){toast('Envoi impossible : réseau ou script non à jour (version 12)',1);return false}}
 function decList(D){const role=isRev()?myRole():'admin';
  const want=r=>{const st=r['Statut']||'';return role==='Superviseur'?st===STV.att:role==='Directeur'?st===STV.val:(st===STV.att||st===STV.val)};
@@ -483,19 +499,19 @@ function bindDecide(v){const D=recvData();if(!D)return;const L0=decList(D);
 async function logout(btn){
  const n=Object.keys(outbox()).length;
  if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='Confirmer la déconnexion';toast(n?'Attention : '+n+' rapport(s) pas encore envoyé(s). Connectez-vous au réseau avant de vous déconnecter.':'Vos saisies restent sur ce téléphone ; le code sera redemandé à la prochaine ouverture.',n?1:0);return}
- try{['unipharma_akey','unipharma_admkey','unipharma_admfp','unipharma_recv','unipharma_pin',AK].forEach(k=>localStorage.removeItem(k));const C=confGet();delete C.dl;delete C.statuts;confSet(C)}catch(e){}
+ try{[PFX+'akey',PFX+'admkey',PFX+'admfp',PFX+'recv',PFX+'pin',AK].forEach(k=>localStorage.removeItem(k));const C=confGet();delete C.dl;delete C.statuts;confSet(C)}catch(e){}
  ADMIN_ON=false;location.reload()}
 let confAt=0;
 async function syncConfig(force){if(!STANDALONE||!SUB.url)return;if(!force&&Date.now()-confAt<300000)return;confAt=Date.now();const key=tok();if(!key)return;
  try{const r=await fetch(SUB.url+'?action=config&t='+encodeURIComponent(key)+'&d='+encodeURIComponent(cfg().delegue||'')+'&_='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j.ok&&j.v8){const old=confGet();const nv={admin:old.admin,config:j.config||{},fp:j.fp,at:Date.now(),photos:old.photos||[],dl:j.v11?(j.dl||null):(old.dl||null),statuts:j.v12?(j.statuts||[]):(old.statuts||[])};const changed=JSON.stringify(old.config||{})!==JSON.stringify(nv.config)||old.fp!==nv.fp||JSON.stringify(old.dl||null)!==JSON.stringify(nv.dl)||JSON.stringify(old.statuts||[])!==JSON.stringify(nv.statuts);confSet(nv);
-   if(Array.isArray(j.dest))lss('unipharma_dest',j.dest);
-   if(STANDALONE&&ADM&&isAdmin()&&localStorage.getItem('unipharma_admfp')!==j.fp){adminOff();toast('Le code administrateur a changé : saisissez le nouveau code',1)}
+   if(Array.isArray(j.dest))lss(PFX+'dest',j.dest);
+   if(STANDALONE&&ADM&&isAdmin()&&localStorage.getItem(PFX+'admfp')!==j.fp){adminOff();toast('Le code administrateur a changé : saisissez le nouveau code',1)}
    if(j.v9){const C=confGet();const op=JSON.stringify(C.photos||[]);confSet(Object.assign({},C,{photos:j.photos||[]}));if(op!==JSON.stringify(j.photos||[])&&!stack.length)render();syncPhotos()}
    if(changed&&!stack.length)render()}
-  else if(j.v8&&j.error==='code'){try{localStorage.removeItem('unipharma_akey')}catch(e){}
+  else if(j.v8&&j.error==='code'){try{localStorage.removeItem(PFX+'akey')}catch(e){}
    const k=await LOCK.ask({title:'Nouveau code d’accès',sub:'Votre code d’accès n’est plus valide (modifié ou désactivé par l’administrateur). Saisissez votre nouveau code personnel (réseau nécessaire).',kind:'code',check:v=>ACCESS.check(v)});
-   try{localStorage.setItem('unipharma_akey',k)}catch(e){}confAt=0;syncConfig(true)}}
+   try{localStorage.setItem(PFX+'akey',k)}catch(e){}confAt=0;syncConfig(true)}}
  catch(e){}}
 async function pushConfig(patch,msg){const key=await getAdmKey();if(!key)return false;const cur=Object.assign({},confGet().config||{});const cfgN=Object.assign(cur,patch);delete cfgN.version;
  try{const r=await fetch(SUB.url,{method:'POST',body:JSON.stringify({action:'setConfig',k:key,config:cfgN})});const j=await r.json();if(!j.ok){toast(j.error||'Refusé',1);return false}
@@ -512,31 +528,31 @@ async function changeCode(kind){
  const key=await getAdmKey();if(!key)return;const h=await sha256hex((kind==='access'?'unipharma-access|':'unipharma-admin|')+a);
  try{const r=await fetch(SUB.url,{method:'POST',body:JSON.stringify(Object.assign({action:'setCodes',k:key},kind==='access'?{access:h}:{admin:h}))});const j=await r.json();
   if(!j.ok){toast(j.error||'Refusé',1);return}
-  if(kind==='access'){try{localStorage.setItem('unipharma_akey',h)}catch(e){}toast('Nouveau code d’accès actif. Communiquez-le aux délégués : ils devront le saisir à la prochaine ouverture.')}
-  else{try{localStorage.setItem('unipharma_admkey',h);localStorage.setItem('unipharma_admfp',j.fp)}catch(e){}const C=confGet();confSet(Object.assign({},C,{fp:j.fp}));toast('Nouveau code administrateur actif sur ce téléphone.')}
+  if(kind==='access'){try{localStorage.setItem(PFX+'akey',h)}catch(e){}toast('Nouveau code d’accès actif. Communiquez-le aux délégués : ils devront le saisir à la prochaine ouverture.')}
+  else{try{localStorage.setItem(PFX+'admkey',h);localStorage.setItem(PFX+'admfp',j.fp)}catch(e){}const C=confGet();confSet(Object.assign({},C,{fp:j.fp}));toast('Nouveau code administrateur actif sur ce téléphone.')}
   render()}catch(e){toast('Changement impossible : réseau ou script du Google Sheets non à jour (version 8)',1)}}
-async function getAdmKey(){let key=null;try{key=localStorage.getItem('unipharma_admkey')}catch(e){}
+async function getAdmKey(){let key=null;try{key=localStorage.getItem(PFX+'admkey')}catch(e){}
  if(key)return key;const k=await LOCK.ask({title:'Code administrateur',sub:'Nécessaire pour cette action.',kind:'code',cancel:1,check:v=>adminVerify(v)});return k||null}
 async function saveDest(val){val=mailList(val).join(', ');if(val&&!okMail(val)){toast('Adresse(s) e-mail non valide(s)',1);return false}
  const key=await getAdmKey();if(!key)return false;
- try{const r=await fetch(SUB.url,{method:'POST',body:JSON.stringify({action:'setDest',k:key,dest:val})});const j=await r.json();if(!j.ok){toast(j.error||'Refusé',1);return false}lss('unipharma_dest',j.dest);toast('Destinataires enregistrés pour tous les délégués');return true}
+ try{const r=await fetch(SUB.url,{method:'POST',body:JSON.stringify({action:'setDest',k:key,dest:val})});const j=await r.json();if(!j.ok){toast(j.error||'Refusé',1);return false}lss(PFX+'dest',j.dest);toast('Destinataires enregistrés pour tous les délégués');return true}
  catch(e){toast('Enregistrement impossible : réseau ou script non à jour (version 6)',1);return false}}
 const blobB64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(b)});
 async function submitWeek(k,mailTo){
  const c=cfg();if(!c.delegue||/à renseigner/.test(c.delegue)){toast('Indiquez d’abord votre nom (onglet Plus)',1);tab='set';render();return}
  const p=weekPayload(k);
- if(mailTo){if(!okMail(mailTo)){toast('Adresse e-mail non valide',1);return}lss('unipharma_lastmail',mailTo);
+ if(mailTo){if(!okMail(mailTo)){toast('Adresse e-mail non valide',1);return}lss(PFX+'lastmail',mailTo);
   toast('Préparation des pièces jointes…');
   const syn=await pdfWeek(k,{blob:true}),rp=await pdfWeekRaw(k,{raw:true}),rx=await exportXLSX('sem',k,{blob:true,raw:true});
   if(!syn||!rp||!rx){toast('Pièces jointes impossibles à préparer (réseau ?) : rapport non envoyé',1);return}
   const nm=(k+' '+c.delegue).replace(/[\\/:*?"<>|]+/g,' ').trim();const sb=await blobB64(syn);
   const me=(st.recs.cfg||{}).myEmail||'';p.mail={to:mailList(mailTo).join(','),replyTo:okMail1(me)?me:'',de:c.delegue,nom:'1 Rapport hebdo synthetique '+nm+'.pdf',pdf:sb,
    pj:[{nom:'1 Rapport hebdo synthetique '+nm+'.pdf',type:'pdf',b64:sb},{nom:'2 Donnees brutes '+nm+'.xlsx',type:'xlsx',b64:await blobB64(rx)},{nom:'3 Donnees brutes '+nm+'.pdf',type:'pdf',b64:await blobB64(rp)}]}}
- const ob=outbox();ob[k]=p;lss('unipharma_outbox',ob);
+ const ob=outbox();ob[k]=p;lss(PFX+'outbox',ob);
  if(!navigator.onLine){toast('Pas de réseau : le rapport partira automatiquement au retour de la connexion');render();return}
  toast('Envoi du rapport…');flushOutbox();
 }
-function subStatus(k){const ob=outbox(),sm=sentMap();if(ob[k])return{t:'En attente d’envoi (partira dès qu’il y aura du réseau)',c:'m'};if(sm[k])return{t:'Soumis le '+fd(sm[k].at.slice(0,10))+' à '+sm[k].at.slice(11,16)+(sm[k].nc?' (réception non confirmée)':'')+(sm[k].to?' · e-mail envoyé à '+String(sm[k].to).split(',').join(', '):'')+(sm[k].mailErr?' · e-mail non envoyé':'')+(lsg('unipharma_lastbk','')?' · données sauvegardées en ligne le '+fd(lsg('unipharma_lastbk','').slice(0,10))+' à '+lsg('unipharma_lastbk','').slice(11,16):''),c:'b'};return null}
+function subStatus(k){const ob=outbox(),sm=sentMap();if(ob[k])return{t:'En attente d’envoi (partira dès qu’il y aura du réseau)',c:'m'};if(sm[k])return{t:'Soumis le '+fd(sm[k].at.slice(0,10))+' à '+sm[k].at.slice(11,16)+(sm[k].nc?' (réception non confirmée)':'')+(sm[k].to?' · e-mail envoyé à '+String(sm[k].to).split(',').join(', '):'')+(sm[k].mailErr?' · e-mail non envoyé':'')+(lsg(PFX+'lastbk','')?' · données sauvegardées en ligne le '+fd(lsg(PFX+'lastbk','').slice(0,10))+' à '+lsg(PFX+'lastbk','').slice(11,16):''),c:'b'};return null}
 setTimeout(()=>photosLoad().then(()=>{if(!stack.length&&Object.keys(PMEM).length)render()}),0);
 if(STANDALONE){window.addEventListener('online',()=>{flushOutbox();syncConfig(true)});setTimeout(flushOutbox,3000);setTimeout(()=>syncConfig(true),1200);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncConfig()})}
 function todo(){
@@ -556,7 +572,9 @@ function todo(){
 function alerts(){
  const c=cfg(),t=today(),out=[],V=all('vis');
  const lots={};for(const e of all('ech')){const k=e.prod+'|'+(e.lot||'');lots[k]=lots[k]||{prod:e.prod,lot:e.lot,q:0,per:null};lots[k].q+=delta(e.mvt,e.qte);if(e.perem)lots[k].per=e.perem}
- for(const l of Object.values(lots)){if(l.q>0&&l.per&&diffD(l.per,t)<=c.alertePerem)out.push({lvl:'h',t:'Péremption proche – '+l.prod,s:'Lot '+(l.lot||'?')+' · '+l.q+' unités · expire le '+fd(l.per),act:{lab:'Voir le stock',fn:()=>goStock('ech',l.prod)}});if(l.q<0)out.push({lvl:'h',t:'Stock négatif – '+l.prod,s:'Lot '+(l.lot||'?')+' : vérifier les mouvements saisis',act:{lab:'Corriger',fn:()=>goStock('ech',l.prod)}})}
+ for(const l of Object.values(lots)){if(l.q>0&&l.per&&(prdBy(l.prod)||{}).perem!=='Non'&&diffD(l.per,t)<=c.alertePerem)out.push({lvl:'h',t:'Péremption proche – '+l.prod,s:'Lot '+(l.lot||'?')+' · '+l.q+' unités · expire le '+fd(l.per),act:{lab:'Voir le stock',fn:()=>goStock('ech',l.prod)}});if(l.q<0)out.push({lvl:'h',t:'Stock négatif – '+l.prod,s:'Lot '+(l.lot||'?')+' : vérifier les mouvements saisis',act:{lab:'Corriger',fn:()=>goStock('ech',l.prod)}})}
+ if(DMC){const pr={};for(const e of all('ech')){if(e.mvt!=='Prêt pour démonstration'&&e.mvt!=='Retour de démonstration')continue;const k=e.prod+'|'+(e.benef||'');const x=pr[k]||(pr[k]={prod:e.prod,benef:e.benef,q:0,d:''});x.q+=e.mvt==='Prêt pour démonstration'?num(e.qte):-num(e.qte);if(e.mvt==='Prêt pour démonstration'&&e.date>x.d)x.d=e.date}
+  for(const x of Object.values(pr))if(x.q>0&&x.d&&diffD(t,x.d)>30)out.push({lvl:'m',t:'Unité de démo à récupérer – '+x.prod,s:x.q+' unité(s) prêtée(s)'+(x.benef?' à '+x.benef:'')+' depuis le '+fd(x.d),act:{lab:'Enregistrer le retour',fn:()=>openForm('ech',null,{date:t,mvt:'Retour de démonstration',prod:x.prod,benef:x.benef||'',qte:x.q})}})}
  for(const s of all('str')){const last=V.filter(v=>v.struct===s.nom).map(v=>v.date).sort().pop();if(!last)out.push({lvl:'b',t:'Structure jamais visitée – '+s.nom,s:'Planifier une première visite',act:{lab:'Planifier',fn:()=>openForm('pln',null,{struct:s.nom,type:'Visite médicale'})}});else if(diffD(t,last)>SEUIL.str)out.push({lvl:'m',t:'Structure délaissée – '+s.nom,s:'Aucune visite depuis '+diffD(t,last)+' jours',act:{lab:'Planifier',fn:()=>openForm('pln',null,{struct:s.nom,type:'Visite médicale'})}})}
  for(const p of all('pro')){const f=num(p.freq);if(!f)continue;const n=V.filter(v=>v.prof===p.nom&&diffD(t,v.date)<=30&&v.date<=t).length;if(n/f<SEUIL.freq)out.push({lvl:'b',t:'Sous-visité – '+p.nom,s:n+' visite(s) en 30 j pour une cible de '+f+'/mois',act:{lab:'Planifier',fn:()=>openForm('pln',null,{struct:p.struct||'',prof:p.nom,type:'Visite médicale'})}})}
  return out;
@@ -585,8 +603,8 @@ function goStock(m,prod){tab='reg';regT='stk';stkM=m;stkProd=prod||'';q='';windo
 function vHome(){
  const c=cfg(),w=wk(today()),o=compute('sem',w.id);TODO=todo();const al=alerts();ALR=al;
  const p=o.ob.vis?Math.min(100,o.vis/o.ob.vis*100):0;
- $('#hTitle').textContent=c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:'Rapportage DM';$('#hSub').textContent='UNI PHARMA · '+w.id+(STANDALONE&&ADM&&isAdmin()?' · Admin':'');
- return `${STANDALONE?(()=>{const w=confGet().dl,c0=cfg();return `<div class="who"><span>👤 <b>${esc(w?w.nom:(confGet().admin?'Administrateur':c0.delegue&&!/à renseigner/.test(c0.delegue)?c0.delegue:'Code commun'))}</b>${w&&w.role&&w.role!=='Délégué'?' · '+esc(w.role):''}${isAdmin()?' · Admin':''}</span><button id="logout">Se déconnecter</button></div>`})():''}${installCard()}${(()=>{const P=phIdx().filter(p=>PMEM[p.id]);return P.length?`<div class="sec" style="display:flex;justify-content:space-between;align-items:center;margin-top:0">📷 Galerie des produits<button class="lnk" id="goGal">Tout voir (${phIdx().length}) ›</button></div>
+ $('#hTitle').textContent=c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:(DMC?'Rapportage DMC':'Rapportage DM');$('#hSub').textContent=(DMC?'UNI PHARMA DMC · ':'UNI PHARMA · ')+w.id+(STANDALONE&&ADM&&isAdmin()?' · Admin':'');
+ return `${STANDALONE?(()=>{const w=confGet().dl,c0=cfg();return `<div class="who"><span>👤 <b>${esc(w?w.nom:(confGet().admin?'Administrateur':c0.delegue&&!/à renseigner/.test(c0.delegue)?c0.delegue:'Code commun'))}</b>${w&&w.role&&w.role!=='Délégué'?' · '+esc(w.role):''}${isAdmin()?' · Admin':''}</span><button id="logout">Se déconnecter</button></div>${catBar()}`})():''}${installCard()}${(()=>{const P=phIdx().filter(p=>PMEM[p.id]);return P.length?`<div class="sec" style="display:flex;justify-content:space-between;align-items:center;margin-top:0">📷 Galerie des produits<button class="lnk" id="goGal">Tout voir (${phIdx().length}) ›</button></div>
  <div class="pg pgh">${P.map(p=>`<button class="pgi" data-pv="${esc(p.id)}">${phThumb(p,'pgimg')}<span><b>${esc(p.nom)}</b>${p.leg?' · '+esc(p.leg):''}</span></button>`).join('')}</div>`
  :`<button class="btn w" id="goGal" style="margin-top:10px">📷 Galerie des produits${phIdx().length?' ('+phIdx().length+' photos)':''}</button>`})()}
  <section class="hero"><div class="wk">Semaine ${w.w} · ${esc(fd(w.mon))} → ${esc(fd(w.sun))}</div>
@@ -594,7 +612,7 @@ function vHome(){
  <div class="track"><i style="width:${p}%"></i></div>
  <div class="minis"><div><b>${o.pres}</b><span>présentations</span></div><div><b>${o.cde}</b><span>commandes</span></div><div><b>${o.jours}</b><span>jours travaillés</span></div></div></section>
  <div class="qa">
-  <button class="main" data-new="vis">${svg('vis')}Visite</button><button data-new="cde">${svg('cde')}Commande</button><button data-new="ech">${svg('ech')}Échantillons</button>
+  <button class="main" data-new="vis">${svg('vis')}Visite</button><button data-new="cde">${svg('cde')}Commande</button><button data-new="ech">${svg('ech')}${DMC?'Échant. / démo':'Échantillons'}</button>
   <button data-new="act">${svg('act')}Activité</button><button data-new="pln">${svg('pln')}Planifier</button><button data-new="sem">${svg('sem')}Ma semaine</button></div>
 
  <div class="sec">À faire (${TODO.length})</div><div class="card">${TODO.length?TODO.slice(0,12).map((x,i)=>itemHTML(x,i,'todo')).join(''):'<div class="empty">Rien d’urgent. Les suivis et opportunités apparaîtront ici.</div>'}</div>
@@ -616,12 +634,12 @@ function label(t,r){
  if(t==='sem'){const w=wkFromId(r.wk||r.id);return['Semaine '+w.w+' · '+w.y,[fd(w.mon)+' → '+fd(w.sun),r.jt!=null?r.jt+' j travaillés':'',r.zone].filter(Boolean).join(' · '),r.statutRemb||'']}
  if(t==='pro')return[r.nom,[r.fonction,r.spec,proStructs(r).join(', ')].filter(Boolean).join(' · '),proStatut(r)];
  if(t==='str')return[r.nom,[r.cat,r.comm,r.prov].filter(Boolean).join(' · '),''];
- if(t==='prd')return[r.nom,[r.dci,r.dosage,r.pu?bif(num(r.pu)):''].filter(Boolean).join(' · '),r.statut||''];
+ if(t==='prd')return[r.nom,[DMC?r.type:'',DMC?r.marque:'',r.dci,r.dosage,r.pu?bif(num(r.pu)):''].filter(Boolean).join(' · '),r.statut||''];
 }
 
 /* ============ Galerie des photos des produits (publiée par l'administrateur, gardée hors ligne) ============ */
 const PMEM={};let PDB_=null;
-function pdb(){if(PDB_)return PDB_;PDB_=new Promise((ok,ko)=>{try{const r=indexedDB.open('unipharma_photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}});return PDB_}
+function pdb(){if(PDB_)return PDB_;PDB_=new Promise((ok,ko)=>{try{const r=indexedDB.open(PFX+'photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}});return PDB_}
 async function pdbDo(mode,fn){const db=await pdb();return new Promise((ok,ko)=>{const tx=db.transaction('p',mode);const st=tx.objectStore('p');const r=fn(st);tx.oncomplete=()=>ok(r&&r.result);tx.onerror=()=>ko(tx.error)})}
 async function photosLoad(){try{const db=await pdb();await new Promise(ok=>{const tx=db.transaction('p','readonly');const c=tx.objectStore('p').openCursor();c.onsuccess=()=>{const k=c.result;if(k){PMEM[k.key]=k.value;k.continue()}else ok()};c.onerror=()=>ok()})}catch(e){}}
 const nrm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -751,7 +769,7 @@ function stkInventaire(prod){const cur=all('stc').filter(x=>x.prod===prod).reduc
 async function stkPDF(){const R0=stkRange(),S=stkSrc(stkM),prod=stkProd;toast('Préparation du PDF…');let J;try{J=await loadPDF()}catch(e){toast('Réseau indisponible pour préparer le PDF',1);return}
  const c=cfg(),rs=S.rs.filter(r=>r.prod===prod).sort((p,q)=>String(p.date).localeCompare(String(q.date))||(p.u||0)-(q.u||0));let sol=0;const A0=rs.map(r=>{const d=S.d(r);sol+=d;return{r,d,sol}});
  const iniIn=A0.filter(x=>x.r.mvt==='Stock initial'&&String(x.r.date)>=R0.a&&String(x.r.date)<=R0.b),ini=A0.filter(x=>String(x.r.date)<R0.a).reduce((a,x)=>a+x.d,0)+iniIn.reduce((a,x)=>a+x.d,0),inP=A0.filter(x=>String(x.r.date)>=R0.a&&String(x.r.date)<=R0.b&&x.r.mvt!=='Stock initial'),fin=ini+inP.reduce((a,x)=>a+x.d,0);
- const doc=new J.jsPDF({unit:'mm',format:'a4',compress:true});const G=[3,96,42],M=12;let y=12;const logo=document.querySelector('header .logo');if(logo&&logo.src.startsWith('data:image/png')){try{doc.addImage(logo.src,'PNG',M,y,22,18)}catch(e){}}
+ const doc=new J.jsPDF({unit:'mm',format:'a4',compress:true});const G=DMC?[10,60,120]:[3,96,42],M=12;let y=12;const logo=document.querySelector('header .logo');if(logo&&logo.src.startsWith('data:image/png')){try{doc.addImage(logo.src,'PNG',M,y,22,18)}catch(e){}}
  doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...G);doc.text(P('FICHE DE STOCK – '+(stkM==='com'?'PRODUIT COMMERCIAL':'ÉCHANTILLONS')),M+26,y+7);
  doc.setFontSize(9.5);doc.setFont('helvetica','normal');doc.setTextColor(40);doc.text(P('Produit : '+prod+'   ·   Période : '+(stkPer==='jour'?dfr(R0.a):'du '+dfr(R0.a)+' au '+dfr(R0.b))),M+26,y+13);
  doc.text(P('Délégué médical : '+(c.delegue||'')+'   ·   Zone : '+(c.zone||'')+'   ·   Stock début : '+ini+'   ·   Stock fin : '+fin),M+26,y+18);y+=26;
@@ -787,7 +805,7 @@ async function loadRecv(){
  if(recvLoading)return;let qs;if(isRev())qs='?t='+encodeURIComponent(tok());else{const key=await getAdmKey();if(!key)return;qs='?k='+encodeURIComponent(key)}
  recvLoading=true;render();
  try{const r=await fetch(SUB.url+qs);const j=await r.json();
-  if(!j.soumissions){toast('Le script du Google Sheets doit être mis à jour (version 2)',1)}else{RECV={at:j.at,soumissions:j.soumissions,visites:j.visites||[],tables:j.tables||null};lss('unipharma_recv',RECV);toast(RECV.soumissions.length+' rapport(s) chargé(s)')}}
+  if(!j.soumissions){toast('Le script du Google Sheets doit être mis à jour (version 2)',1)}else{RECV={at:j.at,soumissions:j.soumissions,visites:j.visites||[],tables:j.tables||null};lss(PFX+'recv',RECV);toast(RECV.soumissions.length+' rapport(s) chargé(s)')}}
  catch(e){toast('Impossible de joindre le Google Sheets (réseau ?)',1)}
  recvLoading=false;render();
 }
@@ -795,7 +813,7 @@ let recvFrom=ymd(new Date(new Date().getFullYear(),new Date().getMonth(),1,12)),
 const recvLabel=()=>perT==='int'?['Du '+fd(recvFrom)+' '+recvFrom.slice(0,4)+' au '+fd(recvTo)+' '+recvTo.slice(0,4),'semaines qui touchent l’intervalle']:plabel(perT,perK);
 const inRecvP=du=>{du=String(du).slice(0,10);if(perT==='int')return du<=recvTo&&addD(du,6)>=recvFrom;return pkey(perT,du)===perK};
 function recvData(){
- const R0=RECV||lsg('unipharma_recv',null);if(!R0)return null;RECV=R0;
+ const R0=RECV||lsg(PFX+'recv',null);if(!R0)return null;RECV=R0;
  const dels=[...new Set(R0.soumissions.map(r=>String(r['Délégué']||'')))].filter(Boolean).sort();
  const inP=r=>r['Du']&&inRecvP(r['Du']);
  const all0=R0.soumissions.filter(r=>inP(r)&&selOK(r['Délégué']));const stc={};all0.forEach(r=>{const k=stOf(r);stc[k]=(stc[k]||0)+1});
@@ -860,7 +878,7 @@ async function exportRecvXLSX(){
 async function pdfCompiled(){
  const D=recvData();if(!D||!D.rows.length){toast('Aucun rapport à exporter pour cette période',1);return}
  toast('Préparation du PDF…');let J;try{J=await loadPDF()}catch(e){toast('Réseau indisponible pour préparer le PDF',1);return}
- const [l1,l2]=recvLabel();const doc=new J.jsPDF({unit:'mm',format:'a4',compress:true});const G=[3,96,42],GL=[230,242,234],W=210,M=12;let y=12;
+ const [l1,l2]=recvLabel();const doc=new J.jsPDF({unit:'mm',format:'a4',compress:true});const G=DMC?[10,60,120]:[3,96,42],GL=DMC?[228,238,250]:[230,242,234],W=210,M=12;let y=12;
  const logo=document.querySelector('header .logo');if(logo&&logo.src.startsWith('data:image/png')){try{doc.addImage(logo.src,'PNG',M,y,24,20)}catch(e){}}
  doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...G);doc.text(P(sel1()?'RAPPORT DU DÉLÉGUÉ – SYNTHÈSE':recvSel.length?'RAPPORT COMPILÉ – DÉLÉGUÉS SÉLECTIONNÉS':'RAPPORT COMPILÉ – ÉQUIPE DES DÉLÉGUÉS'),M+28,y+7);
  doc.setFontSize(9.5);doc.setTextColor(40);doc.setFont('helvetica','normal');
@@ -884,7 +902,7 @@ async function pdfCompiled(){
  if(Q.length){head('6. Analyse qualitative');tbl(['Délégué','Semaine','Points forts','Difficultés','Opportunités','Non réalisé / causes','Priorités sem. suivante'],Q.map(r=>[r['Délégué'],r['Semaine'],r['Points forts']||'',r['Difficultés']||'',r['Opportunités identifiées']||'',[r['Activités non réalisées'],r['Causes des écarts']].filter(Boolean).join(' / '),r['Priorités semaine suivante']||'']))}
  if(y>235){doc.addPage();y=14}
  head('Validation');y+=2;const bw=(W-2*M-4)/2;[['Visa du responsable','Date, signature et cachet'],['Observations / décisions','Commentaires']].forEach(([t,b],i)=>{const x=M+i*(bw+4);doc.setDrawColor(...G);doc.setLineWidth(.4);doc.rect(x,y,bw,30);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...G);doc.text(P(t),x+2,y+5);doc.setFont('helvetica','normal');doc.setTextColor(90);doc.text(P(b),x+2,y+27)});
- const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.text(P('UNI PHARMA – '+(sel1()||(recvSel.length?recvSel.length+' délégués':'Équipe'))+' – '+l1+' – édité le '+fd(today())+' '+new Date().getFullYear()),M,290);doc.text(P('Page '+i+' / '+np),W-M,290,{align:'right'})}
+ const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.text(P((DMC?'UNI PHARMA DMC – ':'UNI PHARMA – ')+''+(sel1()||(recvSel.length?recvSel.length+' délégués':'Équipe'))+' – '+l1+' – édité le '+fd(today())+' '+new Date().getFullYear()),M,290);doc.text(P('Page '+i+' / '+np),W-M,290,{align:'right'})}
  await saveFile('Rapport '+(sel1()||(recvSel.length?recvSel.length+' delegues':'compile equipe'))+' '+(perT==='int'?recvFrom+' au '+recvTo:perK)+'.pdf',new Blob([doc.output('blob')],{type:'application/pdf'}),'Fiche PDF enregistrée');
 }
 function vRep(){
@@ -905,13 +923,15 @@ function vRep(){
  <div class="sec">Objectifs et réalisations</div>
  <div class="kpis">${kpi('Visites',o.vis,o.ob.vis)}${kpi('Présentations produits',o.pres,o.ob.pres)}${kpi('Nouveaux prescripteurs',o.presc,o.ob.presc)}${kpi('Nouvelles structures',o.newStr,o.ob.str)}${kpi('Commandes obtenues',o.cde,o.ob.cde)}${kpi('Valeur commandes (BIF)',o.val,o.ob.val)}${kpi('Activités collectives',o.coll,o.ob.coll)}${kpi('Programme réalisé',o.plan?pct(o.planOk,o.plan):'–',0,o.planOk+' / '+o.plan+' planifiées')}${kpi('Prescripteurs fidélisés',o.fid)}</div>
  <div class="sec">Activité terrain</div>
- <div class="kpis">${kpi('Professionnels sensibilisés',o.profs,0,'couverture '+Math.round(o.couverture*100)+' % des cibles')}${kpi('Structures visitées',o.structs)}${kpi('Visites / jour travaillé',o.jours?(o.vis/o.jours).toFixed(1).replace('.',','):'–')}${kpi('Intérêt élevé',o.eleve)}${kpi('Démonstrations · séances',o.demo+' · '+o.seances)}${kpi('Participants (collectif)',o.part)}</div>
+ <div class="kpis">${kpi('Professionnels sensibilisés',o.profs,0,'couverture '+Math.round(o.couverture*100)+' % des cibles')}${kpi('Structures visitées',o.structs)}${kpi('Visites / jour travaillé',o.jours?(o.vis/o.jours).toFixed(1).replace('.',','):'–')}${kpi('Intérêt élevé',o.eleve)}${kpi('Démonstrations · séances',o.demo+' · '+o.seances)}${DMC?kpi('Formations · installations',o.form):''}${kpi('Participants (collectif)',o.part)}</div>
  <div class="sec">Performance commerciale</div>
  <div class="kpis">${kpi('Opportunités identifiées',o.opp)}${kpi('Taux de conversion',pct(o.cde,o.opp))}${kpi('Clients actifs',o.clients)}${kpi('Valeur livrée (BIF)',o.valLiv)}${kpi('Taux de livraison',pct(o.qLiv,o.qte))}${kpi('Reste à livrer (u.)',Math.max(0,o.qte-o.qLiv))}</div>
- <div class="sec">Échantillons, matériels et transport</div>
- <div class="kpis">${kpi('Échantillons distribués',o.echDist)}${kpi('Matériels distribués / utilisés',o.matDist)}${kpi('Transport engagé (BIF)',o.eng,0,o.jours+' j × '+fmt(cfg().forfait))}${kpi('Budget transport (BIF)',o.bud,0,o.bud?'consommé '+pct(o.eng,o.bud):'')}${kpi('Remboursé (BIF)',o.remb)}${kpi('Reste à rembourser (BIF)',o.reste)}</div>
+ <div class="sec">${DMC?'Échantillons, unités de démo, matériels et transport':'Échantillons, matériels et transport'}</div>
+ <div class="kpis">${kpi('Échantillons distribués',o.echDist)}${DMC?kpi('Unités prêtées en démo',o.demoPret):''}${kpi('Matériels distribués / utilisés',o.matDist)}${kpi('Transport engagé (BIF)',o.eng,0,o.jours+' j × '+fmt(cfg().forfait))}${kpi('Budget transport (BIF)',o.bud,0,o.bud?'consommé '+pct(o.eng,o.bud):'')}${kpi('Remboursé (BIF)',o.remb)}${kpi('Reste à rembourser (BIF)',o.reste)}</div>
  <div class="sec">Par produit</div>
  <div class="card"><div class="scroll"><table><thead><tr><th>Produit</th><th class="n">Présent.</th><th class="n">Échant.</th><th class="n">Commandes</th></tr></thead><tbody>${prods.length?prods.map(([n,x])=>`<tr><td>${esc(n)}</td><td class="n">${x.pres}</td><td class="n">${fmt(x.ech)}</td><td class="n">${fmt(x.val)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Pas de données.</td></tr>'}</tbody></table></div></div>
+ ${DMC&&o.byType?`<div class="sec">Par type de produit</div>
+ <div class="card"><div class="scroll"><table><thead><tr><th>Type de produit</th><th class="n">Présent.</th><th class="n">Échant.</th><th class="n">Commandes</th></tr></thead><tbody>${Object.keys(o.byType).length?Object.entries(o.byType).sort((a,b)=>b[1].val-a[1].val).map(([n,x])=>`<tr><td>${esc(n)}<br><small class="note">${x.n} produit(s)</small></td><td class="n">${x.pres}</td><td class="n">${fmt(x.ech)}</td><td class="n">${fmt(x.val)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Pas de données.</td></tr>'}</tbody></table></div></div>`:''}
  <div class="sec">Objections les plus fréquentes et réponses</div>
  <div class="card bars">${o.objs.length?o.objs.map(([n,c])=>`<div class="br"><div><b>${esc(n)}</b><span>${c}</span></div><div class="track"><i style="width:${c/o.objs[0][1]*100}%"></i></div><div class="resp">→ ${esc(objRep(n))}</div></div>`).join(''):'<div class="empty">Aucune objection codée (champ « Objection principale » des visites).</div>'}</div>
  <div class="sec">Besoins exprimés et réponses</div>
@@ -923,7 +943,7 @@ function vSet(){
  const c=cfg();$('#hTitle').textContent='Plus';$('#hSub').textContent='Paramètres et données';
  const A=isAdmin();
  const who=confGet().dl;
- return `${installCard()}${STANDALONE?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px"><div><small style="color:var(--mut)">Connecté sur ce téléphone</small><b style="display:block">${esc(who?who.nom:(confGet().admin?'Administrateur':c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:'Code d’accès commun'))}</b>${who&&who.role&&who.role!=='Délégué'?`<span class="stb b">${esc(who.role)}</span>`:''}${A?' <span class="stb ok">Admin</span>':''}</div><button class="btn" id="logout" style="background:var(--s2);color:#ffb4aa;white-space:nowrap">Se déconnecter</button></div>`:''}${STANDALONE&&ADM&&A?`<div class="sec">Administration</div><div class="card"${A?' style="background:var(--s2)"':''}>${A?`<p style="margin-top:0"><b>Mode administrateur actif sur ce téléphone.</b></p><p class="note">Vous pouvez modifier les paramètres et objectifs, valider les remboursements, supprimer des saisies, restaurer une sauvegarde, importer un classeur et vider les saisies.</p><p class="note">Les paramètres enregistrés plus bas (forfait, objectifs, budget, péremption, zone) s’appliquent automatiquement à tous les téléphones. Les produits et prix, structures, professionnels et options des menus restent gérés librement par chaque délégué sur son téléphone.</p>
+ return `${installCard()}${STANDALONE?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px"><div><small style="color:var(--mut)">Connecté sur ce téléphone</small><b style="display:block">${esc(who?who.nom:(confGet().admin?'Administrateur':c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:'Code d’accès commun'))}</b>${who&&who.role&&who.role!=='Délégué'?`<span class="stb b">${esc(who.role)}</span>`:''}${A?' <span class="stb ok">Admin</span>':''}</div><button class="btn" id="logout" style="background:var(--s2);color:#ffb4aa;white-space:nowrap">Se déconnecter</button></div>${catBar(1)}`:''}${STANDALONE&&ADM&&A?`<div class="sec">Administration</div><div class="card"${A?' style="background:var(--s2)"':''}>${A?`<p style="margin-top:0"><b>Mode administrateur actif sur ce téléphone.</b></p><p class="note">Vous pouvez modifier les paramètres et objectifs, valider les remboursements, supprimer des saisies, restaurer une sauvegarde, importer un classeur et vider les saisies.</p><p class="note">Les paramètres enregistrés plus bas (forfait, objectifs, budget, péremption, zone) s’appliquent automatiquement à tous les téléphones. Les produits et prix, structures, professionnels et options des menus restent gérés librement par chaque délégué sur son téléphone.</p>
  <div class="row" style="margin-bottom:10px"><button class="btn p" id="dlman">Codes personnels des délégués</button><button class="btn" id="chgacc">Changer le code d’accès commun</button><button class="btn" id="chgadm">Changer le code administrateur</button></div>
  <div class="row"><button class="btn" id="refx">Exporter le référentiel</button>${SUBOK()?'<button class="btn g" id="bkon">Restaurer une sauvegarde en ligne</button>':''}<button class="btn g" id="admoff">Quitter le mode administrateur</button></div>`:`<p class="note" style="margin-top:0">Les paramètres, objectifs, validations de remboursement, suppressions, restaurations, imports et effacements sont réservés à l’administrateur.</p><button class="btn g" id="admon">Mode administrateur</button>`}</div>`:''}
  <div class="sec">Profil et paramètres</div><div class="card" id="params">
@@ -993,7 +1013,7 @@ const F={
  act:[['date','Date','date',1],['nature','Nature','chips:nature',1],['type',"Type d'activité",'chips:typeAct',1],['prod','Produit concerné','sel:prd'],['struct','Lieu (structure)','sel:str'],['part','Professionnels sensibilisés / participants','num'],['obs','Observations','area']],
  cde:[['date','Date de la commande','date',1],['struct','Structure / pharmacie cliente','sel:str',1],['prod','Produit commandé','sel:prd',1],['qte','Quantité demandée','num',1],['pu','Prix unitaire (si différent du registre)','num'],['statut','Statut','chips:statutCde',1],
   ['#','Livraison et suivi'],['dTrans','Date de transmission','date'],['dLiv','Date de livraison','date'],['qLiv','Quantité livrée','num'],['motif','Motif si non exécutée','sel:motifsCde'],['resp','Responsable du suivi','sel:responsables'],['action','Prochaine action','text'],['visite','Visite d’origine (option)','sel:vis'],['obs','Observations','area']],
- ech:[['date','Date','date',1],['mvt','Type de mouvement','chips:mvtEch',1],['prod','Produit','sel:prd',1],['qte','Quantité','num',1],['lot','N° de lot','text'],['perem','Date de péremption','date'],['benef','Bénéficiaire (professionnel)','sel:pro','','mvt=Distribution'],['motif','Motif (pertes / ajustements)','sel:motifsAjust'],['obs','Observations','area']],
+ ech:[['date','Date','date',1],['mvt','Type de mouvement','chips:mvtEch',1],['prod','Produit','sel:prd',1],['qte','Quantité','num',1],['lot',DMC?'N° de lot / de série':'N° de lot','text'],['perem',DMC?'Date de péremption (si applicable)':'Date de péremption','date'],['benef','Bénéficiaire (professionnel)','sel:pro','',DMC?'mvt=Distribution|Prêt pour démonstration|Retour de démonstration':'mvt=Distribution'],['motif','Motif (pertes / ajustements)','sel:motifsAjust'],['obs','Observations','area']],
  mat:[['date','Date','date',1],['mvt','Type de mouvement','chips:mvtMat',1],['mat','Type de matériel','sel:typeMat',1],['prod','Produit concerné','sel:prd'],['qte','Quantité','num',1],['benef','Bénéficiaire','sel:pro'],['motif','Motif (pertes / ajustements)','sel:motifsAjust'],['obs','Observations','area']],
  sui:[['sem','Semaine','sel:sem',1],['prod','Produit','sel:prd',1],['interet',"Niveau d'intérêt du marché",'chips:interet'],['besoins','Besoins exprimés','area'],['objections','Objections rencontrées','area'],['opps','Opportunités de développement','area'],['actions','Actions correctives / promotionnelles','area']],
  pla:[['sem','Semaine visée','sel:sem',1],['elem',"Type d'élément",'sel:elemPlan',1],['desc','Description / cible','area',1],['objq','Objectif quantitatif','text'],['res','Résultat attendu','text'],['ech','Échéance','date'],['resp','Responsable','sel:responsables'],['statut','Statut','chips:statutAction']],
@@ -1003,10 +1023,10 @@ const F={
   ['#','Objectifs de la semaine (laisser vide = défaut)'],['ov','Visites','num'],['op','Présentations','num'],['opr','Nouveaux prescripteurs','num'],['ost','Nouvelles structures','num'],['oc','Nb commandes','num'],['ovc','Valeur commandes (BIF)','num'],['oco','Activités collectives','num']],
  pro:[['nom','Nom du professionnel','text',1],['fonction','Fonction','sel:fonctions'],['spec','Spécialité','sel:specialites'],['struct','Structure principale','sel:str'],['structs','Autres structures où il/elle exerce','multi:str'],['seg','Segment','chips:segment'],['freq','Fréquence cible (visites/mois)','num'],['prod','Produit principal','sel:prd'],['dIdent',"Date d'identification comme prescripteur",'date'],['dFid','Date de fidélisation','date']],
  str:[['nom','Nom de la structure','text',1],['cat','Catégorie','sel:catStruct'],['prov','Province','sel:provinces'],['comm','Commune','sel:communes'],['loc','Localité / quartier','text'],['contact','Contact','text']],
- prd:[['nom','Nom du produit','text',1],['dci','DCI','text'],['classe','Classe thérapeutique','sel:classes'],['forme','Forme galénique','sel:formes'],['dosage','Dosage','text'],['pack','Unités par boîte','num'],['pu','Prix unitaire (BIF)','num'],['statut','Statut','chips:statutProd']]};
+ prd:DMC?[['nom','Nom du produit','text',1],['type','Type de produit','sel:typesProd'],['marque','Fabricant / marque','text'],['ref','Référence fabricant (code article)','text'],['dci','Description technique','text'],['classe','Catégorie de produit','sel:classes'],['forme','Présentation / conditionnement','sel:formes'],['dosage','Spécifications (taille, calibre, volume…)','text'],['pack','Unités par boîte (pack size)','num'],['perem','Date de péremption applicable ?','chips:ouinon'],['pu','Prix unitaire (BIF)','num'],['statut','Statut','chips:statutProd']]:[['nom','Nom du produit','text',1],['dci','DCI','text'],['classe','Classe thérapeutique','sel:classes'],['forme','Forme galénique','sel:formes'],['dosage','Dosage','text'],['pack','Unités par boîte','num'],['pu','Prix unitaire (BIF)','num'],['statut','Statut','chips:statutProd']]};
 /* ============ Listes déroulantes modifiables (ajout / suppression par tous) ============ */
-const LNAMES=[['mvtStc','Mouvements de stock commercial'],['typesVisite','Types de visite'],['typePlan','Activités planifiées'],['typeAct',"Types d'activité promo"],['catStruct','Catégories de structure'],['provinces','Provinces'],['communes','Communes'],['fonctions','Fonctions'],['specialites','Spécialités'],['segment','Segments des professionnels'],['classes','Classes thérapeutiques'],['formes','Formes galéniques'],['objections','Objections'],['besoins','Besoins'],['prochAction','Prochaines actions'],['priorite','Priorités'],['interet',"Niveaux d'intérêt"],['reactions','Réactions du professionnel'],['statutCde','Statuts de commande'],['motifsCde','Motifs de non-exécution'],['typeMat','Types de matériel'],['mvtEch','Mouvements d’échantillons'],['mvtMat','Mouvements de matériels'],['motifsAjust','Motifs pertes / ajustements'],['responsables','Responsables'],['statutAction','Statuts des actions'],['statutProd','Statuts produit'],['nature',"Nature de l'activité"]];
-const PROT={interet:'*',reactions:'*',mvtEch:'*',mvtMat:'*',nature:'*',typeAct:['Présentation de produit','Démonstration','Séance scientifique'],statutCde:['Annulée'],statutProd:['Actif','Inactif'],typesVisite:['Suivi'],besoins:['Échantillons'],prochAction:['Envoyer des échantillons']};
+const LNAMES=[['mvtStc','Mouvements de stock commercial'],['typesVisite','Types de visite'],['typePlan','Activités planifiées'],['typeAct',"Types d'activité promo"],['catStruct','Catégories de structure'],['provinces','Provinces'],['communes','Communes'],['fonctions','Fonctions'],['specialites','Spécialités'],['segment','Segments des professionnels'],...(DMC?[['typesProd','Types de produit'],['classes','Catégories de produits'],['formes','Présentations / conditionnements']]:[['classes','Classes thérapeutiques'],['formes','Formes galéniques']]),['objections','Objections'],['besoins','Besoins'],['prochAction','Prochaines actions'],['priorite','Priorités'],['interet',"Niveaux d'intérêt"],['reactions','Réactions du professionnel'],['statutCde','Statuts de commande'],['motifsCde','Motifs de non-exécution'],['typeMat','Types de matériel'],['mvtEch','Mouvements d’échantillons'],['mvtMat','Mouvements de matériels'],['motifsAjust','Motifs pertes / ajustements'],['responsables','Responsables'],['statutAction','Statuts des actions'],['statutProd','Statuts produit'],['nature',"Nature de l'activité"]];
+const PROT={interet:'*',reactions:'*',mvtEch:'*',mvtMat:'*',nature:'*',typeAct:['Présentation de produit','Démonstration','Séance scientifique'],statutCde:['Annulée'],statutProd:['Actif','Inactif'],typesVisite:['Suivi'],besoins:DMC?['Échantillon / unité d’essai','Démonstration']:['Échantillons'],prochAction:DMC?['Remettre un échantillon / une unité d’essai','Organiser une démonstration']:['Envoyer des échantillons']};
 const isProt=(k,v)=>PROT[k]==='*'||(PROT[k]||[]).includes(v);
 const BASEL=JSON.parse(JSON.stringify(L));
 const CBASE={};
@@ -1083,7 +1103,7 @@ function fieldHTML(f,d,t){
  return `<div class="f"${hid}>${L1}${inner}<div class="auto" id="a_${k}"></div></div>`;
 }
 /* ============ Brouillon : saisie réduite ou quittée par mégarde ============ */
-const DK='unipharma_draft';
+const DK=PFX+'draft';
 const draftGet=()=>{try{return JSON.parse(localStorage.getItem(DK)||'null')}catch(e){return null}};
 function draftSet(o){try{o?localStorage.setItem(DK,JSON.stringify(o)):localStorage.removeItem(DK)}catch(e){}pillDraw()}
 function draftLabel(d){if(!d||!TYPES[d.t])return '';const v=d.vals||{};return TYPES[d.t].one+(d.id?' (correction)':'')+((v.prof||v.struct||v.prod||v.nom)?' · '+(v.prof||v.struct||v.prod||v.nom):'')}
@@ -1108,7 +1128,7 @@ function syncCdeStock(c){const ex=all('stc').find(x=>x.cde===c.id),q=cdeLivQ(c);
   if(!ex||ex.qte!==m.qte||ex.prod!==m.prod||ex.struct!==m.struct||ex.date!==m.date||ex.del){put(m);return ex?'maj':'new'}}
  else if(ex&&!ex.del){put(Object.assign({},ex,{del:1}));return 'del'}
  return ''}
-function migrateCdeStock(){try{if(localStorage.getItem('unipharma_stcmig'))return;all('cde').forEach(c=>syncCdeStock(c));localStorage.setItem('unipharma_stcmig','1')}catch(e){}}
+function migrateCdeStock(){try{if(localStorage.getItem(PFX+'stcmig'))return;all('cde').forEach(c=>syncCdeStock(c));localStorage.setItem(PFX+'stcmig','1')}catch(e){}}
 function lotsOf(prod,exId){const m={};for(const e of all('ech')){if(e.prod!==prod||e.id===exId)continue;const k=(e.lot||'').trim();if(!k)continue;const L0=m[k]=m[k]||{q:0,per:''};L0.q+=delta(e.mvt,e.qte);if(e.perem&&!L0.per)L0.per=e.perem}return m}
 function stcLots(prod,exId){const m={};for(const e of all('stc')){if(e.prod!==prod||e.id===exId)continue;const k=(e.lot||'').trim();if(!k)continue;const L0=m[k]=m[k]||{q:0,per:''};L0.q+=stcD(e);if(e.perem&&!L0.per)L0.per=e.perem}return m}
 /* N° de lot : menu déroulant des lots du produit (stock et péremption), avec « Nouveau lot » pour les entrées */
@@ -1198,7 +1218,7 @@ function openForm(t,id,pre,onDone,resumed){const stepNA=STEP_NA;STEP_NA=null;
  $('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';pillDraw();
  const pn=wrap.querySelector('.pn');
  if((t==='ech'||t==='stc')&&!ex){const pf=pn.querySelector('#f_perem');if(pf){const h=document.createElement('div');h.id='mlots';pf.closest('.f').after(h)}}
- const refresh=()=>{if(t==='ech'||t==='stc'){lotUI(pn,t);mlUI(pn,t)}const cur=readForm(pn);pn.querySelectorAll('[data-cond]').forEach(el=>{const [a,b]=el.dataset.cond.split('=');el.style.display=cur[a]===b?'':'none'});autoInfo(t,cur,pn)};
+ const refresh=()=>{if(t==='ech'||t==='stc'){lotUI(pn,t);mlUI(pn,t)}const cur=readForm(pn);pn.querySelectorAll('[data-cond]').forEach(el=>{const [a,b]=el.dataset.cond.split('=');el.style.display=b.split('|').includes(cur[a])?'':'none'});autoInfo(t,cur,pn)};
  pn.addEventListener('click',e=>{const ga=e.target.closest('[data-gact]');if(ga){e.preventDefault();const tt=ga.dataset.gact;const sel=tt==='str'?pn.querySelector('#f_struct'):tt==='pro'?pn.querySelector('#f_prof'):pn.querySelector('#f_p1');const pre2=tt==='pro'?{struct:(pn.querySelector('#f_struct')||{}).value||''}:{};
   openForm(tt,null,pre2,nr=>{if(sel){const o=document.createElement('option');o.value=o.textContent=nr.nom;sel.insertBefore(o,sel.lastElementChild);sel.value=nr.nom;sel.dispatchEvent(new Event('change',{bubbles:true}))}refresh()});return}
   const ad=e.target.closest('[data-addopt]');if(ad){const box=ad.parentNode;quickAddOpt(ad.dataset.addopt,v=>{const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.v=v;b.textContent=v;box.insertBefore(b,ad);box.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');refresh()});return}
@@ -1316,7 +1336,7 @@ function showReco(v){
  const code=orient(v);const wrap=document.createElement('div');wrap.className='sheet';
  const done=new Set(((rec(v.id)||v).etapes)||[]),na=new Set(((rec(v.id)||v).nonRequis)||[]);
  const steps=[
-  ['ech','Échantillons remis','Produit, quantité, lot et péremption remis au professionnel.',v.besoin==='Échantillons'||v.action==='Envoyer des échantillons'||/chantillon/i.test(v.besoins||''),{date:v.date,mvt:'Distribution',prod:v.p1,benef:v.prof,qte:1}],
+  ['ech','Échantillons remis','Produit, quantité, lot et péremption remis au professionnel.',v.besoin==='Échantillons'||v.action==='Envoyer des échantillons'||v.action==='Remettre un échantillon / une unité d’essai'||/chantillon/i.test(v.besoins||''),{date:v.date,mvt:'Distribution',prod:v.p1,benef:v.prof,qte:1}],
   ['mat','Matériel promotionnel remis','Brochures, aide-visite, gadgets… remis lors de la visite.',v.besoin==='Matériel promotionnel'||/mat[ée]riel/i.test(v.besoins||''),{date:v.date,mvt:'Distribution',prod:v.p1,benef:v.prof,qte:1}],
   ['cde','Commande enregistrée','Commande prise auprès de la structure ou de la pharmacie.',v.opp==='Oui',{date:v.date,struct:v.struct,prod:v.p1,visite:v.id}],
   ['pln','Suivi planifié','Prochaine visite ou action, à la date recommandée : '+fd(echeance(v,code))+'.',true,{date:echeance(v,code),type:'Visite médicale',struct:v.struct,prof:v.prof,p1:v.p1,obj:(RULES[code].txt||'').split(' ;')[0]}]];
@@ -1418,9 +1438,9 @@ function bindView(){
  const ao=$('#admon');if(ao)ao.onclick=()=>adminOn();
  const af=$('#admoff');if(af)af.onclick=()=>adminOff();
  const ca=$('#chgacc');if(ca)ca.onclick=()=>changeCode('access');
- const lo=$('#logout');if(lo)lo.onclick=()=>logout(lo);
+ const lo=$('#logout');if(lo)lo.onclick=()=>logout(lo);document.querySelectorAll('[data-swcat]').forEach(b=>b.onclick=()=>{if(hasDraftWarn())return;setCat(DMC?'med':'dmc')});
  const myc=$('#mycode');if(myc)myc.onclick=async()=>{const k=await LOCK.ask({title:'Mon code personnel',sub:'Saisissez le code personnel reçu de votre responsable (réseau nécessaire).',kind:'code',cancel:1,check:async v=>{const r=await ACCESS.check(v);if(r&&!r.err&&!confGet().dl)return{err:'Ce code n’est pas un code personnel. Vérifiez-le auprès de votre responsable.'};return r}});
-  if(k&&!k.err){try{localStorage.setItem('unipharma_akey',k)}catch(e){}toast('Code personnel enregistré : bienvenue '+(confGet().dl||{}).nom);render()}};
+  if(k&&!k.err){try{localStorage.setItem(PFX+'akey',k)}catch(e){}toast('Code personnel enregistré : bienvenue '+(confGet().dl||{}).nom);render()}};
  const dm=$('#dlman');if(dm)dm.onclick=()=>dlSheet();
  const cd=$('#chgadm');if(cd)cd.onclick=()=>changeCode('admin');
  const bo=$('#bkon');if(bo)bo.onclick=()=>openOnlineBackups();
@@ -1435,7 +1455,7 @@ const AIDE={
  pln:'La planification organise votre semaine et mesure la réalisation de votre programme (prévu / réalisé). En fin de semaine, planifiez ici la semaine suivante : ces activités figurent dans votre rapport hebdomadaire et sont rappelées sur l’accueil le jour prévu. Le professionnel, les produits et l’objectif sont facultatifs, mais ils précisent ce qui est attendu et facilitent le suivi.',
  act:'Les activités promotionnelles (présentations, démonstrations, séances scientifiques, réunions) comptent dans vos présentations et vos activités collectives. Le nombre de participants mesure l’impact des actions collectives ; le lieu et le produit relient l’activité à la structure et au suivi par produit.',
  cde:'Chaque commande compte dans vos résultats commerciaux : nombre, valeur, conversion des opportunités. Les dates de transmission et de livraison et la quantité livrée sont facultatives, mais elles permettent de suivre la livraison et d’être alerté des commandes non soldées ; le lien avec la visite d’origine montre l’efficacité de vos visites.',
- ech:'Les mouvements d’échantillons tiennent votre stock à jour (réceptions, distributions, pertes, ajustements). Le lot et la date de péremption, facultatifs, vous préviennent avant qu’un lot n’expire ; le bénéficiaire relie la distribution au professionnel visité et compte dans les jours travaillés.',
+ ech:DMC?'Les mouvements d’échantillons et d’unités de démonstration tiennent votre stock à jour (réceptions, distributions, prêts pour démonstration et retours, pertes, ajustements). Le N° de lot ou de série identifie chaque unité ; la date de péremption n’est utile que pour les produits qui en ont une (pas pour les équipements et instruments réutilisables). Une unité prêtée et non retournée après 30 jours apparaît dans les alertes.':'Les mouvements d’échantillons tiennent votre stock à jour (réceptions, distributions, pertes, ajustements). Le lot et la date de péremption, facultatifs, vous préviennent avant qu’un lot n’expire ; le bénéficiaire relie la distribution au professionnel visité et compte dans les jours travaillés.',
  stc:'Les mouvements de stock commercial suivent les produits commerciaux que vous gérez (dépôt, stock de consignation…) : réceptions, livraisons ou ventes aux structures clientes, retours, pertes et ajustements. Chaque livraison indique la structure bénéficiaire, ce qui permet de suivre le stock jour par jour et semaine par semaine dans « Registres → Stocks ».',
  mat:'Les mouvements de matériels promotionnels (brochures, aides de visite, gadgets…) suivent votre stock et ce qui a été remis à qui. Le produit concerné et le bénéficiaire, facultatifs, montrent quel support accompagne quel produit et auprès de quels professionnels.',
  sui:'Le suivi produit résume, pour chaque produit, ce que vous observez sur le terrain : intérêt du marché, besoins, objections, opportunités. Facultatif, il enrichit l’analyse qualitative transmise aux responsables et aide à adapter les messages promotionnels.',
@@ -1443,8 +1463,8 @@ const AIDE={
  sem:'La fiche de la semaine complète votre rapport. Les jours travaillés, calculés automatiquement, servent au calcul des frais de transport. L’analyse qualitative (points forts, difficultés, opportunités, activités non réalisées, causes des écarts) est facultative mais très lue : elle explique vos chiffres aux responsables.',
  pro:'La fiche du professionnel permet de suivre chaque prescripteur : la fonction et la spécialité orientent le message ; la fréquence cible déclenche l’alerte « sous-visité » ; les dates d’identification et de fidélisation alimentent les indicateurs de nouveaux prescripteurs et de prescripteurs fidélisés.',
  str:'La fiche de la structure situe vos visites (catégorie, province, commune) et permet de repérer les structures délaissées ou jamais visitées. Le contact, facultatif, facilite la préparation des visites.',
- prd:'La fiche produit fournit le prix unitaire utilisé pour calculer la valeur des commandes et des livraisons. La DCI, la classe thérapeutique, la forme et le dosage aident à présenter le produit et à analyser les résultats par produit.'};
-const SHORT={vis:'Visite',cde:'Commande',ech:'Échantillons',act:'Activité',pln:'Planifier',mat:'Matériel',stc:'Stock commercial',sui:'Suivi produit',sem:'Ma semaine'};
+ prd:DMC?'La fiche produit fournit le prix unitaire utilisé pour calculer la valeur des commandes et des livraisons. Le type de produit, la catégorie, le fabricant, la référence, la description technique et les spécifications (taille, calibre, volume…) aident à présenter le produit et à analyser les résultats par type et par produit.':'La fiche produit fournit le prix unitaire utilisé pour calculer la valeur des commandes et des livraisons. La DCI, la classe thérapeutique, la forme et le dosage aident à présenter le produit et à analyser les résultats par produit.'};
+const SHORT={vis:'Visite',cde:'Commande',ech:DMC?'Échant. / démo':'Échantillons',act:'Activité',pln:'Planifier',mat:'Matériel',stc:'Stock commercial',sui:'Suivi produit',sem:'Ma semaine'};
 function pickNew(){
  const wrap=document.createElement('div');wrap.className='sheet';
  const ks=['vis','cde','ech','act','pln','mat','stc','sui','sem'];
@@ -1492,7 +1512,7 @@ async function exportXLSX(type,k,opt){opt=opt||{};
  if(!opt.blob)toast('Préparation du fichier…');
  let X;try{X=await loadXLSX()}catch(e){toast('Réseau indisponible pour préparer le fichier Excel',1);return null}
  const wb=X.utils.book_new();const inP=d=>!type||(d&&pkey(type,d)===k);
- if(type&&opt.raw){const [l1]=plabel(type,k);const ws=X.utils.aoa_to_sheet([['UNI PHARMA – Données brutes du rapport hebdomadaire'],['Période',l1],['Délégué médical',cfg().delegue],['Zone',cfg().zone],['Généré le',pd(today())],[],['Chaque onglet contient toutes les saisies de la semaine pour un registre (visites, commandes, échantillons, matériels, activités, planification, suivi produits, semaine) et la planification de la semaine suivante, ainsi que le journal des corrections.']],{cellDates:true,dateNF:'dd/mm/yyyy'});ws['!cols']=[{wch:22},{wch:60}];X.utils.book_append_sheet(wb,ws,'INFOS')}
+ if(type&&opt.raw){const [l1]=plabel(type,k);const ws=X.utils.aoa_to_sheet([[(DMC?'UNI PHARMA DMC – ':'UNI PHARMA – ')+'Données brutes du rapport hebdomadaire'],['Période',l1],['Délégué médical',cfg().delegue],['Zone',cfg().zone],['Généré le',pd(today())],[],['Chaque onglet contient toutes les saisies de la semaine pour un registre (visites, commandes, échantillons, matériels, activités, planification, suivi produits, semaine) et la planification de la semaine suivante, ainsi que le journal des corrections.']],{cellDates:true,dateNF:'dd/mm/yyyy'});ws['!cols']=[{wch:22},{wch:60}];X.utils.book_append_sheet(wb,ws,'INFOS')}
  else if(type){const o=compute(type,k);const [l1]=plabel(type,k);
   const rows=[['Rapport',l1],['Délégué',cfg().delegue],[],['Indicateur','Réalisé','Objectif','Taux'],
   ['Visites',o.vis,o.ob.vis,o.ob.vis?o.vis/o.ob.vis:''],['Présentations produits',o.pres,o.ob.pres,o.ob.pres?o.pres/o.ob.pres:''],['Nouveaux prescripteurs',o.presc,o.ob.presc,o.ob.presc?o.presc/o.ob.presc:''],['Nouvelles structures',o.newStr,o.ob.str,o.ob.str?o.newStr/o.ob.str:''],['Commandes obtenues',o.cde,o.ob.cde,o.ob.cde?o.cde/o.ob.cde:''],['Valeur commandes (BIF)',o.val,o.ob.val,o.ob.val?o.val/o.ob.val:''],['Activités collectives',o.coll,o.ob.coll,o.ob.coll?o.coll/o.ob.coll:''],
@@ -1564,7 +1584,7 @@ async function pdfWeek(k,opt){
  let J;try{J=await loadPDF()}catch(e){toast('Réseau indisponible pour préparer le PDF',1);return null}
  const c=cfg(),o=compute('sem',k),w=wkFromId(k),s=semRec(k)||{},t0=today(),inW=d=>d&&d>=w.mon&&d<=w.sun;
  const V=all('vis'),vis=o.vis_,cdeW=all('cde').filter(x=>inW(x.date)),actW=all('act').filter(x=>inW(x.date)),plnW=all('pln').filter(x=>inW(x.date));
- const doc=new J.jsPDF({unit:'mm',format:'a4',compress:true});const G=[3,96,42],GL=[230,242,234],W=210,M=12;let y=12;
+ const doc=new J.jsPDF({unit:'mm',format:'a4',compress:true});const G=DMC?[10,60,120]:[3,96,42],GL=DMC?[228,238,250]:[230,242,234],W=210,M=12;let y=12;
  const logo=document.querySelector('header .logo');
  if(logo&&logo.src.startsWith('data:image/png')){try{doc.addImage(logo.src,'PNG',M,y,24,20)}catch(e){}}
  doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...G);doc.text(P('RAPPORT HEBDOMADAIRE – FICHE DE SYNTHÈSE'),M+28,y+7);
@@ -1622,7 +1642,7 @@ async function pdfWeek(k,opt){
  if(y>230){doc.addPage();y=14}
  head('11. Signatures et validation');y+=2;
  const bw=(W-2*M-8)/3;[['Établi par : délégué médical',c.delegue||''],['Visa du supérieur hiérarchique',''],['Observations / décision du responsable','']].forEach(([t,n],i)=>{const x=M+i*(bw+4);doc.setDrawColor(...G);doc.setLineWidth(.4);doc.rect(x,y,bw,34);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...G);doc.text(doc.splitTextToSize(P(t),bw-4),x+2,y+5);doc.setFont('helvetica','normal');doc.setTextColor(60);if(n)doc.text(P(n),x+2,y+12);doc.text(P(i===2?'Commentaires':'Date, signature et cachet'),x+2,y+31)});
- const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.setFont('helvetica','normal');doc.text(P('UNI PHARMA – Rapport hebdomadaire '+k+' – '+(c.delegue||'')+' – édité le '+fd(t0)+' '+new Date().getFullYear()),M,290);doc.text(P('Page '+i+' / '+np),W-M,290,{align:'right'})}
+ const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.setFont('helvetica','normal');doc.text(P((DMC?'UNI PHARMA DMC – ':'UNI PHARMA – ')+'Rapport hebdomadaire '+k+' – '+(c.delegue||'')+' – édité le '+fd(t0)+' '+new Date().getFullYear()),M,290);doc.text(P('Page '+i+' / '+np),W-M,290,{align:'right'})}
  const blob=doc.output('blob');
  if(opt&&opt.blob)return new Blob([blob],{type:'application/pdf'});
  await saveFile('Rapport hebdo '+k+' '+(c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:'')+'.pdf',new Blob([blob],{type:'application/pdf'}),'Fiche PDF enregistrée');
@@ -1631,7 +1651,7 @@ async function pdfWeek(k,opt){
 async function pdfWeekRaw(k,opt){opt=opt||{};let SN=opt.raw?1:5;const sn=t=>(SN++)+'. '+t;
  let J;try{J=await loadPDF()}catch(e){toast('Réseau indisponible pour préparer le PDF',1);return null}
  const c=cfg(),o=compute('sem',k),w=wkFromId(k),s=semRec(k)||{},inW=d=>d&&d>=w.mon&&d<=w.sun,nk=wk(addD(w.mon,7)).id;
- const doc=new J.jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true});const G=[3,96,42],GL=[230,242,234],W=297,M=10;let y=10;
+ const doc=new J.jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true});const G=DMC?[10,60,120]:[3,96,42],GL=DMC?[228,238,250]:[230,242,234],W=297,M=10;let y=10;
  const logo=document.querySelector('header .logo');if(logo&&logo.src.startsWith('data:image/png')){try{doc.addImage(logo.src,'PNG',M,y,22,18)}catch(e){}}
  doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...G);doc.text(P(opt.raw?'RAPPORT HEBDOMADAIRE – DONNÉES BRUTES (DÉTAIL DES SAISIES)':'RAPPORT HEBDOMADAIRE DÉTAILLÉ – ANALYSE ET SAISIES'),M+26,y+6);
  doc.setFontSize(9.5);doc.setTextColor(40);doc.setFont('helvetica','normal');
@@ -1715,7 +1735,7 @@ async function pdfWeekRaw(k,opt){opt=opt||{};let SN=opt.raw?1:5;const sn=t=>(SN+
  if(jr.length){head(sn('Corrections effectuées dans la semaine'));tbl(['Corrigé le','Registre','Enregistrement','Champ','Ancienne valeur','Nouvelle valeur','Motif'],jr)}
  if(y>165){doc.addPage();y=12}
  head('Signatures');y+=2;const bw=(W-2*M-8)/3;[['Établi par : délégué médical',c.delegue||''],['Visa du supérieur hiérarchique',''],['Observations du responsable','']].forEach(([t,n],i)=>{const x=M+i*(bw+4);doc.setDrawColor(...G);doc.setLineWidth(.4);doc.rect(x,y,bw,26);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...G);doc.text(P(t),x+2,y+5);doc.setFont('helvetica','normal');doc.setTextColor(60);if(n)doc.text(P(n),x+2,y+11);doc.text(P(i===2?'Commentaires':'Date et signature'),x+2,y+23)});
- const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.setFont('helvetica','normal');doc.text(P('UNI PHARMA – '+(opt.raw?'Données brutes ':'Rapport hebdomadaire détaillé ')+k+' – '+(c.delegue||'')+' – généré le '+fd(today())+' '+new Date().getFullYear()),M,203);doc.text(P('Page '+i+' / '+np),W-M,203,{align:'right'})}
+ const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.setFont('helvetica','normal');doc.text(P((DMC?'UNI PHARMA DMC – ':'UNI PHARMA – ')+''+(opt.raw?'Données brutes ':'Rapport hebdomadaire détaillé ')+k+' – '+(c.delegue||'')+' – généré le '+fd(today())+' '+new Date().getFullYear()),M,203);doc.text(P('Page '+i+' / '+np),W-M,203,{align:'right'})}
  return new Blob([doc.output('blob')],{type:'application/pdf'});
 }
 async function importXLSX(file){
@@ -1761,7 +1781,7 @@ initSync();
 </style>
 <script>
 {
-const ST=true, KK='unipharma_key', PK='unipharma_pin';
+const ST=true, KK=PFX+'key', PK=PFX+'pin';
 const b64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 const ub=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
@@ -1780,17 +1800,17 @@ const LOCK=window.LOCK={open:false,ask(o){return new Promise(res=>{
  document.body.appendChild(d);setTimeout(()=>inp.focus(),50);
 })}};
 /* code d'accès commun : vérifié par le Google Sheets de l'administrateur (modifiable à distance) */
-const AKEY='unipharma_akey';let SD0=null;
+const AKEY=PFX+'akey';let SD0=null;
 async function shx(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const ACCESS=window.ACCESS={
  async check(v){v=String(v||'').trim();if(!v)return false;const k=await shx('unipharma-access|'+v);const url=(SD0&&SD0.submit&&SD0.submit.url)||'';
   try{const r=await fetch(url+'?action=config&t='+encodeURIComponent(k)+'&_='+Date.now(),{cache:'no-store'});const j=await r.json();
-   if(j.ok&&j.v8){ls.set('unipharma_conf',JSON.stringify({config:j.config||{},fp:j.fp,at:Date.now(),photos:j.photos||[],dl:j.dl||null}));if(Array.isArray(j.dest))ls.set('unipharma_dest',JSON.stringify(j.dest));return k}
+   if(j.ok&&j.v8){ls.set(PFX+'conf',JSON.stringify({config:j.config||{},fp:j.fp,at:Date.now(),photos:j.photos||[],dl:j.dl||null}));if(Array.isArray(j.dest))ls.set(PFX+'dest',JSON.stringify(j.dest));return k}
    if(j.v8&&j.ok===false&&j.error==='code'){
     /* sinon : code administrateur ? (l'admin ouvre l'application sans compte de délégué) */
     const ka=await shx('unipharma-admin|'+v);const r2=await fetch(url+'?action=config&t='+encodeURIComponent(ka)+'&_='+Date.now(),{cache:'no-store'});const j2=await r2.json();
-    if(j2.ok&&j2.v8){ls.set('unipharma_conf',JSON.stringify({config:j2.config||{},fp:j2.fp,at:Date.now(),photos:j2.photos||[],dl:null,admin:1}));if(Array.isArray(j2.dest))ls.set('unipharma_dest',JSON.stringify(j2.dest));
-     ls.set('unipharma_admkey',ka);ls.set('unipharma_admfp',j2.fp);return ka}
+    if(j2.ok&&j2.v8){ls.set(PFX+'conf',JSON.stringify({config:j2.config||{},fp:j2.fp,at:Date.now(),photos:j2.photos||[],dl:null,admin:1}));if(Array.isArray(j2.dest))ls.set(PFX+'dest',JSON.stringify(j2.dest));
+     ls.set(PFX+'admkey',ka);ls.set(PFX+'admfp',j2.fp);return ka}
     return false}
    throw 0}
   catch(e){/* pas de réseau (ou script pas encore à jour) : code d'origine accepté hors ligne, revérifié dès le retour du réseau */
@@ -1810,21 +1830,26 @@ const PIN=window.PIN={
  async remove(){const ok=await LOCK.ask({title:'Retirer le code PIN',sub:'Saisissez votre PIN actuel.',kind:'pin',cancel:1,check:v=>PIN.check(v),err:'PIN incorrect'});if(ok)ls.del(PK);return !!ok}
 };
 (async()=>{
- const raw=document.getElementById('seed').textContent;
+ if(ST&&!CAT){await new Promise(()=>{const d=document.createElement('div');d.id='lock';const logo=document.querySelector('header .logo');
+   d.innerHTML=(logo?'<img alt="UNI PHARMA" src="'+logo.src+'">':'')+'<h2>Bienvenue</h2><p>Choisissez la catégorie de produits de votre portefeuille. Si vous gérez les deux, vous pourrez passer de l’une à l’autre à tout moment (onglet Plus ou accueil).</p>'+
+    '<button class="btn" data-c="med" style="width:100%;max-width:340px;margin:8px auto;display:block;padding:16px;background:#7bb318;color:#05331a">💊 Médicaments</button>'+
+    '<button class="btn" data-c="dmc" style="width:100%;max-width:340px;margin:8px auto;display:block;padding:16px;background:#3d9be9;color:#06203f">🩺 Dispositifs, consommables, réactifs et équipements (DMC)</button>';
+   document.body.appendChild(d);d.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>setCat(b.dataset.c))})}
+ const raw=document.getElementById(DMC?'seeddmc':'seed').textContent;
  const sd=JSON.parse(raw);SD0=sd;
  if(!ST){window.__start(sd);return}
  ls.del(KK);
- if(!ls.get(AKEY)){ls.del('unipharma_last');const k=await LOCK.ask({title:'Code d’accès',sub:'Saisissez votre code personnel (ou le code d’accès) fourni par votre responsable. Administrateur : saisissez le code administrateur.',kind:'code',check:v=>ACCESS.check(v)});ls.set(AKEY,k)}
+ if(!ls.get(AKEY)){ls.del(PFX+'last');const k=await LOCK.ask({title:'Code d’accès',sub:'Catégorie '+(DMC?'DMC (dispositifs, consommables…)':'Médicaments')+' : saisissez votre code personnel (ou le code d’accès) fourni par votre responsable. Administrateur : saisissez le code administrateur.',link:['Changer de catégorie de produits',()=>setCat(DMC?'med':'dmc')],kind:'code',check:v=>ACCESS.check(v)});ls.set(AKEY,k)}
  /* verrouillage après inactivité : le code est redemandé (vérifié sur le téléphone, fonctionne hors ligne) */
  const IDLE=window.__idle={
-  mins(){try{const c=JSON.parse(ls.get('unipharma_conf')||'{}');const p=(c.config||{}).params||{};const v=p.inactivite;return v==null?30:Number(v)||0}catch(e){return 30}},
-  touch(){ls.set('unipharma_last',String(Date.now()))},
-  due(){const m=IDLE.mins();if(!m||!ls.get(AKEY))return false;const l=Number(ls.get('unipharma_last')||0);return !!l&&Date.now()-l>m*60000},
+  mins(){try{const c=JSON.parse(ls.get(PFX+'conf')||'{}');const p=(c.config||{}).params||{};const v=p.inactivite;return v==null?30:Number(v)||0}catch(e){return 30}},
+  touch(){ls.set(PFX+'last',String(Date.now()))},
+  due(){const m=IDLE.mins();if(!m||!ls.get(AKEY))return false;const l=Number(ls.get(PFX+'last')||0);return !!l&&Date.now()-l>m*60000},
   busy:false,
   async lock(){if(IDLE.busy||LOCK.open)return;IDLE.busy=true;
    await LOCK.ask({title:'Session expirée',sub:'Pour votre sécurité, l’application s’est verrouillée après '+(IDLE.mins()>=60?IDLE.mins()/60+' h':IDLE.mins()+' min')+' sans utilisation. Saisissez votre code (personnel, d’accès ou administrateur).',kind:'code',
     check:async v=>{v=String(v||'').trim();const k=ls.get(AKEY);return (await shx('unipharma-access|'+v))===k||(await shx('unipharma-admin|'+v))===k},
-    link:['Code changé ou autre utilisateur ? Se reconnecter',()=>{['unipharma_akey','unipharma_admkey','unipharma_admfp','unipharma_recv','unipharma_pin','unipharma_admin','unipharma_last'].forEach(x=>ls.del(x));try{const c=JSON.parse(ls.get('unipharma_conf')||'{}');delete c.dl;delete c.statuts;delete c.admin;ls.set('unipharma_conf',JSON.stringify(c))}catch(e){}location.reload()}]});
+    link:['Code changé ou autre utilisateur ? Se reconnecter',()=>{[PFX+'akey',PFX+'admkey',PFX+'admfp',PFX+'recv',PFX+'pin',PFX+'admin',PFX+'last'].forEach(x=>ls.del(x));try{const c=JSON.parse(ls.get(PFX+'conf')||'{}');delete c.dl;delete c.statuts;delete c.admin;ls.set(PFX+'conf',JSON.stringify(c))}catch(e){}location.reload()}]});
    IDLE.touch();IDLE.busy=false},
   check(){if(IDLE.due())IDLE.lock();else if(!document.hidden&&!LOCK.open)IDLE.touch()}};
  if(IDLE.due())await IDLE.lock();else IDLE.touch();
