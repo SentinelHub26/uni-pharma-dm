@@ -141,6 +141,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .ph0{display:grid;place-items:center;background:var(--s2);color:var(--mut)}span.pgimg.ph0{aspect-ratio:1}
 .li.lip{padding-left:84px;position:relative;min-height:84px}.pth{position:absolute;left:10px;top:10px;width:64px;height:64px}.pth .pt{width:64px;height:64px;border-radius:10px;object-fit:contain;background:#fff;display:grid}.pth i{position:absolute;right:-4px;bottom:-4px;background:var(--pk);color:var(--on);font-style:normal;font-size:11px;font-weight:700;border-radius:99px;padding:1px 6px}
 .dcom{background:var(--s1);color:var(--ink);border:1px solid var(--ln);border-radius:12px;padding:10px;font:inherit;font-size:15px}.who{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 12px;font-size:14px;color:var(--mut)}.who b{color:var(--ink)}.who button{background:var(--s2);color:#ffb4aa;border:0;border-radius:99px;padding:8px 14px;font:inherit;font-weight:700;font-size:13px;white-space:nowrap}
+.stp{display:flex;align-items:center;gap:12px;width:100%;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:12px;margin-bottom:8px;color:var(--ink);text-align:left;font:inherit}.stp.ok{border-color:var(--pk);background:#0e6a33}
+.stn{flex:0 0 32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--s2);font-weight:700}.stp.ok .stn{background:var(--pk);color:var(--on)}.stx{flex:1;min-width:0}.stx b{display:block;font-size:15px}.stx em{font-style:normal;font-size:11px;background:var(--wa);color:#3a2a00;border-radius:99px;padding:1px 7px;margin-left:4px;vertical-align:middle}.stx small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.sta{color:var(--sky);font-weight:600;font-size:13px;white-space:nowrap}
 .stb{display:inline-block;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:700;white-space:nowrap}.stb.ok{background:var(--pk);color:var(--on)}.stb.b{background:#8fd3ff;color:#06263d}.stb.h{background:var(--bad);color:#2a0805}.stb.m{background:var(--wa);color:#3a2a00}
 .pv{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column;padding-top:var(--st)}.pvt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff}.pvt small{display:block;color:#ccc;font-size:13px}
 .pvt button,.pvb button{background:#ffffff22;border:0;color:#fff;border-radius:99px;min-width:44px;height:44px;font-size:22px}.pvi{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;touch-action:pinch-zoom}.pvi img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}
@@ -577,7 +579,7 @@ function vHome(){
  <div class="sec">Alertes (${al.length})</div><div class="card">${al.length?al.slice(0,10).map((x,i)=>itemHTML(x,i,'al')).join(''):'<div class="empty">Aucune alerte.</div>'}</div>`;
 }
 function label(t,r){
- if(t==='vis')return[r.prof||r.struct,[fd(r.date),r.struct,[r.p1,r.p2,r.p3].filter(Boolean).join(', ')].filter(Boolean).join(' · '),r.reaction||''];
+ if(t==='vis')return[r.prof||r.struct,[fd(r.date),r.struct,[r.p1,r.p2,r.p3].filter(Boolean).join(', ')].filter(Boolean).join(' · '),r.fini?'✓ Terminée':(r.reaction||'')];
  if(t==='pln')return[(r.type||'Activité')+' – '+(r.struct||''),[fd(r.date),r.prof,r.p1].filter(Boolean).join(' · '),r.prio||''];
  if(t==='act')return[(r.type||'')+' – '+(r.prod||''),[fd(r.date),r.struct,r.nature,(r.part?r.part+' part.':'')].filter(Boolean).join(' · '),''];
  if(t==='cde')return[r.struct+' – '+(r.prod||''),[fd(r.date),num(r.qte)+' u.',bif(num(r.qte)*cdePU(r))].join(' · '),r.statut||''];
@@ -1042,13 +1044,31 @@ function recoHTML(v){const code=orient(v),R=RULES[code]||{};const lines=[objRep(
  return `<div class="reco"><small>Réaction adaptée · priorité ${esc(R.prio||'')} · suivi le ${esc(fd(echeance(v,code)))}</small><p><b>${esc(R.txt||'')}</b></p>${lines.map(x=>`<p>• ${esc(x[0].toUpperCase()+x.slice(1))}</p>`).join('')}</div>`}
 function showReco(v){
  const code=orient(v);const wrap=document.createElement('div');wrap.className='sheet';
- const btns=[];if(v.opp==='Oui')btns.push(['cde','Enregistrer la commande']);if(v.besoin==='Échantillons'||v.action==='Envoyer des échantillons')btns.push(['ech','Échantillons remis']);btns.push(['pln','Planifier le suivi']);btns.push(['vis','Visite suivante']);
- wrap.innerHTML=`<div class="pn" role="dialog" aria-modal="true"><div class="hd"><h3>Visite enregistrée</h3><button type="button" data-x aria-label="Fermer">✕</button></div><div class="bd">${recoHTML(v)}${btns.map(b=>`<button class="btn ${b[0]==='cde'?'p':'g'} w" style="margin-bottom:10px" data-n="${b[0]}">${esc(b[1])}</button>`).join('')}</div></div>`;
- $('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';
- wrap.querySelector('[data-x]').onclick=()=>{closeTop();render()};
- wrap.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{closeTop();const n=b.dataset.n;
-  const pre=n==='cde'?{struct:v.struct,prod:v.p1,visite:v.id}:n==='ech'?{mvt:'Distribution',prod:v.p1,benef:v.prof,qte:1}:n==='pln'?{date:echeance(v,code),type:'Visite médicale',struct:v.struct,prof:v.prof,p1:v.p1,obj:(RULES[code].txt||'').split(' ;')[0]}:{date:v.date,struct:v.struct};
-  openForm(n,null,pre)});
+ const done=new Set(((rec(v.id)||v).etapes)||[]);
+ const steps=[
+  ['ech','Échantillons remis','Produit, quantité, lot et péremption remis au professionnel.',v.besoin==='Échantillons'||v.action==='Envoyer des échantillons'||/chantillon/i.test(v.besoins||''),{date:v.date,mvt:'Distribution',prod:v.p1,benef:v.prof,qte:1}],
+  ['mat','Matériel promotionnel remis','Brochures, aide-visite, gadgets… remis lors de la visite.',v.besoin==='Matériel promotionnel'||/mat[ée]riel/i.test(v.besoins||''),{date:v.date,mvt:'Distribution',prod:v.p1,benef:v.prof,qte:1}],
+  ['cde','Commande enregistrée','Commande prise auprès de la structure ou de la pharmacie.',v.opp==='Oui',{date:v.date,struct:v.struct,prod:v.p1,visite:v.id}],
+  ['pln','Suivi planifié','Prochaine visite ou action, à la date recommandée : '+fd(echeance(v,code))+'.',true,{date:echeance(v,code),type:'Visite médicale',struct:v.struct,prof:v.prof,p1:v.p1,obj:(RULES[code].txt||'').split(' ;')[0]}]];
+ const save=fini=>{const r=rec(v.id);if(r&&!r.del){const n=Object.assign({},r,{etapes:[...done]});if(fini)n.fini=1;put(n)}};
+ const draw=()=>{const nb=steps.filter(x=>done.has(x[0])).length;
+  wrap.innerHTML=`<div class="pn" role="dialog" aria-modal="true"><div class="hd"><h3>Visite enregistrée ✓</h3><button type="button" data-x aria-label="Fermer">✕</button></div><div class="bd">
+  <details class="aide"${nb?'':' open'}><summary>Recommandation pour ${esc(v.prof||'ce professionnel')}</summary>${recoHTML(v)}</details>
+  <div class="sec" style="display:flex;justify-content:space-between;align-items:center">Étapes suivantes<small style="font-weight:400;color:var(--mut)">${nb} / ${steps.length} faite(s)</small></div>
+  <p class="note" style="margin-top:0">Touchez une étape pour la saisir : le formulaire est déjà pré-rempli. Ignorez celles qui ne concernent pas cette visite.</p>
+  ${steps.map(([t,ti,tx,reco],i)=>{const ok=done.has(t);return `<button class="stp${ok?' ok':''}" data-st="${i}"><span class="stn">${ok?'✓':i+1}</span><span class="stx"><b>${esc(ti)}${reco&&!ok?' <em>Recommandé</em>':''}</b><small>${esc(ok?'Saisi':tx)}</small></span><span class="sta">${ok?'+ Ajouter':'Saisir ›'}</span></button>`}).join('')}
+  <button class="btn p w" data-fin style="margin-top:14px">✅ Visite terminée</button>
+  <button class="btn w" data-nx style="margin-top:10px">Visite suivante (même structure)</button>
+  </div></div>`;
+  wrap.querySelector('[data-x]').onclick=()=>{save(false);closeTop();render()};
+  wrap.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const [t,,,,pre]=steps[+b.dataset.st];
+   wrap.style.display='none';
+   openForm(t,null,pre,()=>{done.add(t);save(false);wrap.style.display='';draw();toast('Étape enregistrée');});
+   const top=stack[stack.length-1];const back=()=>{if(!stack.includes(top)&&stack[stack.length-1]===wrap){wrap.style.display='';draw();clearInterval(iv)}};const iv=setInterval(back,300)});
+  wrap.querySelector('[data-fin]').onclick=()=>{save(true);closeTop();toast('Visite terminée'+(steps.filter(x=>done.has(x[0])).length?'':' (aucune étape complémentaire)'));render()};
+  wrap.querySelector('[data-nx]').onclick=()=>{save(true);closeTop();openForm('vis',null,{date:v.date,struct:v.struct})};
+ };
+ $('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';draw();
 }
 let tt0;function toast(m,e){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast'+(e?' e':'');d.textContent=m;document.body.appendChild(d);clearTimeout(tt0);tt0=setTimeout(()=>d.remove(),2600)}
 
