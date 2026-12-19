@@ -156,7 +156,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .vstep{display:flex;list-style:none;margin:0 0 12px;padding:0;gap:4px}.vstep li{flex:1;text-align:center;position:relative;color:var(--mut)}.vstep li span{display:grid;place-items:center;width:28px;height:28px;margin:0 auto 4px;border-radius:50%;background:var(--s2);font-weight:700;font-size:13px;position:relative;z-index:1}
 .vstep li:not(:last-child)::after{content:'';position:absolute;top:14px;left:calc(50% + 16px);right:calc(-50% + 16px);height:2px;background:var(--s2)}.vstep li.ok span{background:var(--pk);color:var(--on)}.vstep li.ok::after{background:var(--pk)!important}.vstep li.on span{background:var(--wa);color:#3a2a00}.vstep li.on small,.vstep li.ok small{color:var(--ink)}.vstep small{font-size:11px;line-height:1.2;display:block}
 .vguide{background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;margin-bottom:12px}.vguide summary{font-weight:700;cursor:pointer}.vguide summary small{font-weight:400;color:var(--mut);margin-left:6px}.vguide ul{list-style:none;margin:8px 0 0;padding:0}
-.vguide li{display:flex;align-items:flex-start;gap:8px;padding:5px 0;font-size:14px}.vguide li i{flex:0 0 20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:var(--s2);color:var(--mut)}.vguide li.ok i{background:var(--pk);color:var(--on)}.vguide li.wa i{background:var(--bad);color:#2a0805}.vguide li.in i{background:#8fd3ff;color:#06263d}.vguide li span{flex:1}.vguide li.gfl{cursor:pointer;border-radius:10px;margin:0 -6px;padding:5px 6px}.vguide li.gfl:active{background:var(--s2)}.vguide li.to span{color:#fff}.vguide .gfa{color:var(--mut);font-size:18px;line-height:18px}.vguide .lk2.sai{background:var(--pk);color:var(--on);border-radius:99px;padding:3px 10px;font-weight:700}.vguide li.to span{color:var(--mut)}
+.vguide li{display:flex;align-items:flex-start;gap:8px;padding:5px 0;font-size:14px}.vguide li i{flex:0 0 20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:var(--s2);color:var(--mut)}.vguide li.ok i{background:var(--pk);color:var(--on)}.vguide li.wa i{background:var(--bad);color:#2a0805}.vguide li.in i{background:#8fd3ff;color:#06263d}.vguide li span{flex:1}.stp.mi{border-color:#ffd166}.stp.mi .stn{background:#ffd166!important;color:#3a2c00!important}.strs{margin:-2px 0 8px 40px;display:grid;gap:6px}.strec{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;width:100%;border:1px solid var(--ln);background:var(--s1);color:var(--ink);border-radius:12px;padding:8px 10px;font:inherit;font-size:13px}.strec small{display:block;color:#ffd166;margin-top:3px}.strec em{font-style:normal;font-weight:700;color:var(--sky);white-space:nowrap}.strec.miss{border-color:#ffd166;background:#5a4a0f33}.strec.miss em{color:#ffd166}.stp.ok .stn:not(:empty){}.vguide li.gfl{cursor:pointer;border-radius:10px;margin:0 -6px;padding:5px 6px}.vguide li.gfl:active{background:var(--s2)}.vguide li.to span{color:#fff}.vguide .gfa{color:var(--mut);font-size:18px;line-height:18px}.vguide .lk2.sai{background:var(--pk);color:var(--on);border-radius:99px;padding:3px 10px;font-weight:700}.vguide li.to span{color:var(--mut)}
 .lk2{background:var(--pk);color:var(--on);border:0;border-radius:99px;padding:4px 10px;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}
 .vst{display:block;margin-top:8px;color:var(--wa);font-weight:700;font-size:14px}
 .mlr select,.mlr input{width:100%;box-sizing:border-box;background:var(--s2);color:var(--ink);border:1px solid var(--ln);border-radius:12px;padding:11px 12px;font:inherit;font-size:16px;color-scheme:dark}.mlr .g2 label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
@@ -558,6 +558,7 @@ if(STANDALONE){window.addEventListener('online',()=>{flushOutbox();syncConfig(tr
 function todo(){
  const t=today(),V=all('vis'),out=[];
  for(const v0 of all('vis').filter(x=>!x.fini&&x.date&&diffD(t,x.date)<=7).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,5))out.push({lvl:'m',t:'Visite à terminer – '+(v0.prof||v0.struct),s:fd(v0.date)+' · '+visPend(v0)+' étape(s) à traiter (échantillons, matériel, commande, suivi)',act:{lab:'Terminer',fn:()=>showReco(rec(v0.id))}});
+ for(const v0 of all('vis').filter(x=>x.fini&&x.date&&diffD(t,x.date)<=7&&(x.etapes||[]).some(k=>stepRecs(x,k).some(r=>stepMiss(k,r).length))).slice(0,5)){const ms=[];for(const k of v0.etapes||[])for(const r of stepRecs(v0,k)){const m=stepMiss(k,r);if(m.length)ms.push(m.map(x=>x[1]).join(', '))}out.push({lvl:'m',t:'Saisie incomplète – visite '+(v0.prof||v0.struct),s:fd(v0.date)+' · manque : '+ms.join(' ; '),act:{lab:'Compléter',fn:()=>showReco(rec(v0.id))}})}
  for(const m of (confGet().statuts||[]))if(m['Statut']===STV.ren)out.push({lvl:'h',t:'Rapport '+m.s+' renvoyé pour correction',s:(m['Commentaire direction']||m['Commentaire superviseur']||'Voir le commentaire du responsable'),act:{lab:'Voir',fn:()=>{tab='rep';recvMode=false;perT='sem';perK=m.s;render()}}});
  for(const p of all('pln').filter(p=>p.date===t)){const done=V.some(v=>v.date===p.date&&v.struct===p.struct);if(!done)out.push({lvl:'m',t:'Prévu aujourd’hui : '+(p.type||'Visite')+' – '+p.struct,s:[p.prof,p.p1,p.obj].filter(Boolean).join(' · '),act:{lab:'Saisir',fn:()=>openForm('vis',null,{date:t,struct:p.struct,prof:p.prof,p1:p.p1,p2:p.p2})}})}
  for(const v of V){const code=orient(v);
@@ -598,7 +599,7 @@ function render(){
 }
 function itemHTML(x,i,pre){return '<div class="item"'+(x.act?' data-row style="cursor:pointer"':'')+'><i class="dot '+x.lvl+'"></i><div class="tx"><b>'+esc(x.t)+'</b><small>'+esc(x.s)+'</small></div>'+(x.act?'<button class="go" data-'+pre+'="'+i+'">'+esc(x.act.lab)+'</button>':'')+'</div>'}
 let TODO=[],ALR=[];
-function visPend(v){const d=new Set([].concat(v.etapes||[],v.nonRequis||[]));return ['ech','mat','cde','pln'].filter(x=>!d.has(x)).length}
+function visPend(v){const d=new Set([].concat(v.etapes||[],v.nonRequis||[]));return ['ech','mat','cde','pln'].filter(x=>!d.has(x)||((v.etapes||[]).includes(x)&&stepRecs(v,x).some(r=>stepMiss(x,r).length))).length}
 function goStock(m,prod){tab='reg';regT='stk';stkM=m;stkProd=prod||'';q='';window.scrollTo(0,0);render()}
 function vHome(){
  const c=cfg(),w=wk(today()),o=compute('sem',w.id);TODO=todo();const al=alerts();ALR=al;
@@ -1163,7 +1164,7 @@ function mlUI(pn,t,force){const host=pn.querySelector('#mlots');if(!host)return;
  host.querySelectorAll('[data-mlx]').forEach(b=>b.onclick=()=>{const rs=mlRead(host);rs.splice(+b.dataset.mlx,1);host._rows=rs;mlUI(pn,t,true)});
  const ad=host.querySelector('[data-mladd]');if(ad)ad.onclick=()=>{const rs=mlRead(host);rs.push({lot:'',per:'',q:''});host._rows=rs;mlUI(pn,t,true)}}
 function mlRead(host){if(host._rows){const r=host._rows;host._rows=null;return r}return [...host.querySelectorAll('.mlr')].map(el=>{const s0=el.querySelector('.mls'),l=el.querySelector('.mll');const nw=el.dataset.nw==='1'||s0.value==='__newlot';return{lot:(nw?l.value:s0.value).trim(),nw,per:el.querySelector('.mlp').value,q:el.querySelector('.mlq').value.trim()}})}
-function goField(pn,k){const el=pn.querySelector('#f_'+k)||pn.querySelector('[data-k="'+k+'"]');if(!el)return;const box=el.closest('.f')||el;if(box.style.display==='none')return;box.scrollIntoView({behavior:'smooth',block:'center'});box.classList.remove('flash');void box.offsetWidth;box.classList.add('flash');if(el.focus&&/INPUT|SELECT|TEXTAREA/.test(el.tagName))setTimeout(()=>el.focus({preventScroll:true}),350)}
+function goField(pn,k){let el=pn.querySelector('#f_'+k)||pn.querySelector('[data-k="'+k+'"]');if(!el)return;const box=el.closest('.f')||el;if(el.offsetParent===null&&box!==el){const alt=[...box.querySelectorAll('select,input,textarea,button')].find(x=>x.offsetParent!==null);if(alt)el=alt}if(box.style.display==='none')return;box.scrollIntoView({behavior:'smooth',block:'center'});box.classList.remove('flash');void box.offsetWidth;box.classList.add('flash');if(el.focus&&/INPUT|SELECT|TEXTAREA/.test(el.tagName))setTimeout(()=>el.focus({preventScroll:true}),350)}
 function ckGo(t,m){if(/stock initial/i.test(m)&&/(Saisissez|Aucun stock initial)/.test(m))return '@ini';if(/Stock (commercial )?insuffisant/.test(m)&&!/lot/.test(m))return '@rec';if(/Stock insuffisant/.test(m)&&t==='mat')return '@rec';
  const R0=[[/rattaché|professionnel/i,'prof'],[/même produit/,'p2'],[/date de suivi/,'dSuivi'],[/quantité livrée/,'qLiv'],[/N° de lot|lot « /,'lot'],[/péremption/i,'perem'],[/structure bénéficiaire|Indiquez la structure/,'struct'],[/bénéficiaire/,'benef'],[/motif/,'motif'],[/transmission/,'dTrans'],[/date de livraison/,'dLiv'],[/visite liée/,'visite'],[/Opportunité/,'oppDesc'],[/date planifiée/,'date'],[/quantité|Quantité/,'qte'],[/Inactif/,t==='vis'||t==='pln'?'p1':'prod'],[/participants/,'part']];
  for(const [re,k] of R0)if(re.test(m))return k;return ''}
@@ -1338,6 +1339,28 @@ function autoInfo(t,d,pn){
 }
 function recoHTML(v){const code=orient(v),R=RULES[code]||{};const lines=[objRep(v.objection),besRep(v.besoin)].filter(Boolean);
  return `<div class="reco"><small>Réaction adaptée · priorité ${esc(R.prio||'')} · suivi le ${esc(fd(echeance(v,code)))}</small><p><b>${esc(R.txt||'')}</b></p>${lines.map(x=>`<p>• ${esc(x[0].toUpperCase()+x.slice(1))}</p>`).join('')}${code==='INC'&&v.id&&rec(v.id)?`<button type="button" class="btn p" data-cmpl="${esc(v.id)}" style="margin-top:8px">Compléter la visite (intérêt et réaction) ›</button>`:''}</div>`}
+/* étapes d'une visite : saisies liées et informations manquantes */
+const STEP_KEYS={ech:['prod','qte','lot','perem','benef'],mat:['mat','prod','qte','benef'],cde:['prod','qte','statut','dLiv','qLiv'],pln:['date','type','struct','prof','p1','obj']};
+function stepRecs(v,t){const L=((rec(v.id)||v).liens||{})[t]||[];const out=new Map();
+ for(const id of L){const r=rec(id);if(r&&!r.del)out.set(r.id,r)}
+ const A=all(t);
+ if(t==='ech'||t==='mat')A.filter(r=>r.date===v.date&&v.prof&&r.benef===v.prof).forEach(r=>out.set(r.id,r));
+ if(t==='cde')A.filter(r=>r.visite===v.id||(r.date===v.date&&r.struct===v.struct)).forEach(r=>out.set(r.id,r));
+ if(t==='pln'&&!out.size){const c=A.filter(r=>r.date>v.date&&r.struct===v.struct&&(!v.prof||!r.prof||r.prof===v.prof)).sort((a,b)=>a.date<b.date?-1:1)[0];if(c)out.set(c.id,c)}
+ return [...out.values()]}
+function stepMiss(t,r){const lab=k=>{const f=F[t].find(x=>x[0]===k);return f?f[1].replace(/ \(.*\)$/,''):k};
+ return (STEP_KEYS[t]||[]).filter(k=>{if(t==='ech'&&k==='perem'&&(prdBy(r.prod)||{}).perem==='Non')return false;
+  if(t==='ech'&&k==='benef'&&!/Distribution|démonstration/.test(r.mvt||''))return false;
+  if(t==='mat'&&k==='benef'&&!/Distribution|Utilisation/.test(r.mvt||''))return false;
+  if(t==='cde'&&k==='dLiv'&&!/Livrée/.test(r.statut||''))return false;
+  if(t==='cde'&&k==='qLiv'&&r.statut!=='Partiellement livrée')return false;
+  if(t==='pln'&&k==='prof'&&r.type&&!/Visite/.test(r.type))return false;
+  return r[k]==null||String(r[k]).trim()===''}).map(k=>[k,lab(k)])}
+function stepSum(t,r){const u=n=>num(n)+' unité'+(num(n)>1?'s':'');
+ if(t==='ech')return [r.prod,r.qte?u(r.qte):'',r.lot?'lot '+r.lot:'',r.perem?'exp. '+fd(r.perem):'',r.benef?'→ '+r.benef:''].filter(Boolean).join(' · ');
+ if(t==='mat')return [r.mat,r.prod,r.qte?u(r.qte):'',r.benef?'→ '+r.benef:''].filter(Boolean).join(' · ');
+ if(t==='cde')return [r.prod,r.qte?u(r.qte):'',r.statut].filter(Boolean).join(' · ');
+ if(t==='pln')return [fd(r.date),r.type,r.prof||r.struct,r.obj].filter(Boolean).join(' · ');return ''}
 function showReco(v){
  const code=orient(v);const wrap=document.createElement('div');wrap.className='sheet';
  const done=new Set(((rec(v.id)||v).etapes)||[]),na=new Set(((rec(v.id)||v).nonRequis)||[]);
@@ -1352,18 +1375,23 @@ function showReco(v){
   ${stepper(3)}<details class="aide"${nb?'':' open'}><summary>Recommandation pour ${esc(v.prof||'ce professionnel')}</summary>${recoHTML(v)}</details>
   <div class="sec" style="display:flex;justify-content:space-between;align-items:center">Étapes suivantes<small style="font-weight:400;color:var(--mut)">${nb} / ${steps.length} traitée(s)</small></div>
   <p class="note" style="margin-top:0">Touchez une étape pour la saisir (formulaire pré-rempli), ou « Non concerné » si elle ne s’appliquait pas à cette visite.</p>
-  ${steps.map(([t,ti,tx,reco],i)=>{const ok=done.has(t),nr=na.has(t);return `<div class="stw"><button class="stp${ok?' ok':nr?' nr':''}" data-st="${i}"><span class="stn">${ok?'✓':nr?'—':i+1}</span><span class="stx"><b>${esc(ti)}${reco&&!ok&&!nr?' <em>Recommandé</em>':''}</b><small>${esc(ok?'Saisi':nr?'Non concerné lors de cette visite':tx)}</small></span><span class="sta">${ok?'+ Ajouter':nr?'Saisir quand même':'Saisir ›'}</span></button>
-  ${ok?'':`<button class="stnr" data-nr="${i}">${nr?'↺ Annuler « non concerné »':'Non concerné'}</button>`}</div>`}).join('')}
+  ${steps.map(([t,ti,tx,reco],i)=>{const ok=done.has(t),nr=na.has(t);return `<div class="stw"><button class="stp${ok?' ok':nr?' nr':''}${ok&&stepRecs(v,t).some(r=>stepMiss(t,r).length)?' mi':''}" data-st="${i}"><span class="stn">${ok?(stepRecs(v,t).some(r=>stepMiss(t,r).length)?'!':'✓'):nr?'—':i+1}</span><span class="stx"><b>${esc(ti)}${reco&&!ok&&!nr?' <em>Recommandé</em>':''}</b><small>${esc(ok?(()=>{const RS=stepRecs(v,t),mm=RS.reduce((a,r)=>a+stepMiss(t,r).length,0);return mm?mm+' information(s) manquante(s) : touchez la ligne ci-dessous':'Saisi et complet'+(RS.length>1?' ('+RS.length+' saisies)':'')})():nr?'Non concerné lors de cette visite':tx)}</small></span><span class="sta">${ok?'+ Ajouter':nr?'Saisir quand même':'Saisir ›'}</span></button>
+  ${ok?(()=>{const RS=stepRecs(v,t);return RS.length?`<div class="strs">${RS.map(r=>{const m=stepMiss(t,r);return `<button type="button" class="strec${m.length?' miss':''}" data-sr="${t}|${r.id}"><span>${m.length?'⚠️':'✓'} ${esc(stepSum(t,r)||'Saisie')}${m.length?`<small>Manque : <b>${esc(m.map(x=>x[1]).join(', '))}</b></small>`:''}</span><em>${m.length?'Compléter ›':'Voir ›'}</em></button>`}).join('')}</div>`:''})():`<button class="stnr" data-nr="${i}">${nr?'↺ Annuler « non concerné »':'Non concerné'}</button>`}</div>`}).join('')}
   <button class="btn p w" data-fin style="margin-top:14px">✅ Visite terminée${rest?` <small style="font-weight:400">(${rest} étape(s) non traitée(s))</small>`:''}</button>
   <button class="btn w" data-nx style="margin-top:10px">Visite suivante (même structure)</button>
   </div></div>`;
   wrap.querySelector('[data-x]').onclick=()=>{save(false);closeTop();render()};
   {const cm=wrap.querySelector('[data-cmpl]');if(cm)cm.onclick=()=>{save(false);closeTop();openForm('vis',v.id);setTimeout(()=>{const top=stack[stack.length-1];if(top){const pn=top.querySelector('.pn');goField(pn,'interet');['interet','reaction'].forEach(k=>{const el=pn.querySelector('[data-k="'+k+'"]');if(el){const b=el.closest('.f');if(b)b.classList.add('missf')}})}},250)}}
+  wrap.querySelectorAll('[data-sr]').forEach(b=>b.onclick=()=>{const [t,id]=b.dataset.sr.split('|');const r=rec(id);if(!r)return;const m=stepMiss(t,r);
+   wrap.style.display='none';openForm(t,id,null,()=>{wrap.style.display='';draw();toast(stepMiss(t,rec(id)||r).length?'Il reste des informations à compléter':'Saisie complétée')});
+   const top=stack[stack.length-1];
+   setTimeout(()=>{const pn=top&&top.querySelector('.pn');if(pn&&m.length){m.forEach(([k])=>{const el=pn.querySelector('#f_'+k)||pn.querySelector('[data-k="'+k+'"]');if(el){const bx=el.closest('.f');if(bx)bx.classList.add('missf')}});goField(pn,m[0][0])}},250);
+   const iv=setInterval(()=>{if(!stack.includes(top)&&stack[stack.length-1]===wrap){wrap.style.display='';draw();clearInterval(iv)}},300)});
   wrap.querySelectorAll('[data-nr]').forEach(b=>b.onclick=()=>{const t=steps[+b.dataset.nr][0];na.has(t)?na.delete(t):na.add(t);save(false);draw()});
   wrap.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const [t,,,,pre]=steps[+b.dataset.st];
    wrap.style.display='none';
    STEP_NA=()=>{na.add(t);done.delete(t);save(false);wrap.style.display='';draw();toast('Étape marquée « non concernée » pour cette visite')};
-   openForm(t,null,pre,()=>{done.add(t);na.delete(t);save(false);wrap.style.display='';draw();toast('Étape enregistrée');});
+   openForm(t,null,pre,nr=>{done.add(t);na.delete(t);if(nr&&nr.id){const r0=rec(v.id);if(r0&&!r0.del){const li=Object.assign({},r0.liens||{});li[t]=[...new Set([...(li[t]||[]),nr.id])];put(Object.assign({},r0,{liens:li}))}}save(false);wrap.style.display='';draw();toast('Étape enregistrée');});
    const top=stack[stack.length-1];const back=()=>{if(!stack.includes(top)&&stack[stack.length-1]===wrap){wrap.style.display='';draw();clearInterval(iv)}};const iv=setInterval(back,300)});
   wrap.querySelector('[data-fin]').onclick=e=>{const b=e.currentTarget;const pend=steps.filter(x=>!done.has(x[0])&&!na.has(x[0]));
    if(pend.length&&!b.dataset.sure){b.dataset.sure=1;b.innerHTML='Confirmer : '+pend.length+' étape(s) marquée(s) « non concernée(s) »';return}
