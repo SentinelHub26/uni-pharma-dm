@@ -151,6 +151,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .vguide{background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;margin-bottom:12px}.vguide summary{font-weight:700;cursor:pointer}.vguide summary small{font-weight:400;color:var(--mut);margin-left:6px}.vguide ul{list-style:none;margin:8px 0 0;padding:0}
 .vguide li{display:flex;align-items:flex-start;gap:8px;padding:5px 0;font-size:14px}.vguide li i{flex:0 0 20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:var(--s2);color:var(--mut)}.vguide li.ok i{background:var(--pk);color:var(--on)}.vguide li.wa i{background:var(--bad);color:#2a0805}.vguide li.in i{background:#8fd3ff;color:#06263d}.vguide li span{flex:1}.vguide li.to span{color:var(--mut)}
 .lk2{background:var(--pk);color:var(--on);border:0;border-radius:99px;padding:4px 10px;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}
+.ckbox{background:#4a1410;border:1px solid var(--bad);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:14px}.ckbox b{color:#ffb4aa}.ckbox b.w{color:var(--wa);display:block;margin-top:6px}.ckbox ul{margin:6px 0 0;padding-left:18px}.ckbox p{margin:6px 0 0;color:var(--mut)}
 .stw{margin-bottom:8px}.stw .stp{margin-bottom:0}.stp.nr{opacity:.6;border-style:dashed}.stnr{display:block;margin:4px 0 0 auto;background:none;border:0;color:var(--mut);font:inherit;font-size:13px;text-decoration:underline;padding:4px 6px}
 .stp{display:flex;align-items:center;gap:12px;width:100%;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:12px;margin-bottom:8px;color:var(--ink);text-align:left;font:inherit}.stp.ok{border-color:var(--pk);background:#0e6a33}
 .stn{flex:0 0 32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--s2);font-weight:700}.stp.ok .stn{background:var(--pk);color:var(--on)}.stx{flex:1;min-width:0}.stx b{display:block;font-size:15px}.stx em{font-style:normal;font-size:11px;background:var(--wa);color:#3a2a00;border-radius:99px;padding:1px 7px;margin-left:4px;vertical-align:middle}.stx small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.sta{color:var(--sky);font-weight:600;font-size:13px;white-space:nowrap}
@@ -986,7 +987,9 @@ function fieldHTML(f,d,t){
  else{const src=ty.slice(4);let os=LSRC(src).map(o=>Array.isArray(o)?o:[o,o]);
   if(v&&!os.some(o=>o[0]===v))os.unshift([v,src==='plaRef'?(rec(v)&&rec(v).auto?'Ligne automatique du plan d’action (créée avec cette activité)':String(refVal('pla',v))):v]);
   let opts=`<option value="">—</option>`;
-  if(src==='pro'&&d.struct){const inS=all('pro').filter(p=>p.struct===d.struct).map(p=>p.nom);opts+=`<optgroup label="À ${esc(d.struct)}">${inS.map(o=>`<option ${o===v?'selected':''} value="${esc(o)}">${esc(o)}</option>`).join('')}</optgroup><optgroup label="Tous">`+os.filter(o=>!inS.includes(o[0])).map(o=>`<option ${o[0]===v?'selected':''} value="${esc(o[0])}">${esc(o[1])}</option>`).join('')+'</optgroup>'}
+  if(src==='pro'&&d.struct){const inS=all('pro').filter(p=>p.struct===d.struct).map(p=>p.nom),noS=all('pro').filter(p=>!p.struct).map(p=>p.nom);
+   opts+=`<optgroup label="À ${esc(d.struct)}">${inS.map(o=>`<option ${o===v?'selected':''} value="${esc(o)}">${esc(o)}</option>`).join('')}</optgroup>`+(noS.length?`<optgroup label="Sans structure enregistrée">${noS.map(o=>`<option ${o===v?'selected':''} value="${esc(o)}">${esc(o)}</option>`).join('')}</optgroup>`:'')+(v&&!inS.includes(v)&&!noS.includes(v)?`<option selected value="${esc(v)}">${esc(v)} (autre structure)</option>`:'')}
+  else if(src==='prd')opts+=os.filter(o=>o[0]===v||((prdBy(o[0])||{}).statut||'Actif')!=='Inactif').map(o=>`<option ${o[0]===v?'selected':''} value="${esc(o[0])}">${esc(o[1])}</option>`).join('');
   else opts+=os.map(o=>`<option ${o[0]===v?'selected':''} value="${esc(o[0])}">${esc(o[1])}</option>`).join('');
   if(['str','pro','prd'].includes(src))opts+=`<option value="__new">＋ Ajouter…</option>`;
   else if(LNAMES.some(x=>x[0]===src))opts+=`<option value="__opt">＋ Ajouter une option…</option>`;
@@ -1006,6 +1009,43 @@ function pillDraw(){let p=document.getElementById('dpill');const d=draftGet();co
  p.querySelector('[data-pr]').onclick=p.querySelector('[data-pres]').onclick=()=>resumeDraft();
  p.querySelector('[data-pdel]').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Abandonner ?';b.classList.add('pres');return}draftSet(null);toast('Brouillon abandonné')}}
 function resumeDraft(){const d=draftGet();if(!d||!TYPES[d.t])return;if(d.id&&!rec(d.id)){draftSet(null);return}openForm(d.t,d.id||null,Object.assign({},d.pre||{},d.vals||{}),null,true)}
+/* ============ Contrôles de cohérence des saisies ============ */
+const MV_OUT=['Distribution','Perte / Destruction','Ajustement (-)'];
+function lotsOf(prod,exId){const m={};for(const e of all('ech')){if(e.prod!==prod||e.id===exId)continue;const k=(e.lot||'').trim();if(!k)continue;const L0=m[k]=m[k]||{q:0,per:''};L0.q+=delta(e.mvt,e.qte);if(e.perem&&!L0.per)L0.per=e.perem}return m}
+function lotUI(pn){const prod=(pn.querySelector('#f_prod')||{}).value,lot=pn.querySelector('#f_lot'),per=pn.querySelector('#f_perem');if(!lot)return;
+ const mv=((pn.querySelector('[data-k="mvt"] .chip.on')||{}).dataset||{}).v||'';const L0=prod?lotsOf(prod):{};
+ let dl=pn.querySelector('#lotlist');if(!dl){dl=document.createElement('datalist');dl.id='lotlist';pn.appendChild(dl);lot.setAttribute('list','lotlist')}
+ dl.innerHTML=Object.entries(L0).filter(([,x])=>!MV_OUT.includes(mv)||x.q>0).map(([k,x])=>`<option value="${esc(k)}">${esc('stock '+x.q+(x.per?' · pér. '+fd(x.per):''))}</option>`).join('');
+ const x=L0[lot.value.trim()];if(x&&x.per&&per&&per.value!==x.per){per.value=x.per}
+ const info=pn.querySelector('#a_lot');if(info)info.textContent=!prod?'Choisissez d’abord le produit':MV_OUT.includes(mv)?(Object.keys(L0).length?'Lots disponibles : '+Object.entries(L0).filter(([,y])=>y.q>0).map(([k,y])=>k+' ('+y.q+')').join(', ')||'aucun lot en stock':'Aucun lot reçu pour ce produit'):(x?'Lot déjà connu : péremption reprise':'')}
+function coherence(t,v,ex){const E=[],W=[];const pr=n=>prdBy(n),pf=n=>proBy(n),exId=ex&&ex.id;
+ const chkProf=()=>{if(v.prof&&v.struct){const p=pf(v.prof);if(p&&p.struct&&p.struct!==v.struct)E.push(v.prof+' est enregistré à « '+p.struct+' », pas à « '+v.struct+' ». Choisissez la bonne structure ou corrigez la fiche du professionnel.')}};
+ const chkPrd=(...ks)=>{const vs=ks.map(k=>v[k]).filter(Boolean);if(new Set(vs).size<vs.length)E.push('Le même produit est choisi plusieurs fois : chaque produit présenté doit être différent.');
+  vs.forEach(n=>{const p=pr(n);if(p&&p.statut==='Inactif')W.push('Le produit « '+n+' » est marqué Inactif dans le registre des produits.')})};
+ if(t==='vis'){chkProf();chkPrd('p1','p2','p3');if(v.dSuivi&&v.date&&v.dSuivi<v.date)E.push('La date de suivi prévue est antérieure à la date de visite.');if(v.opp==='Oui'&&!v.oppDesc)W.push('Opportunité de commande « Oui » sans description.')}
+ if(t==='pln'){chkProf();chkPrd('p1','p2');if(!ex&&v.date&&v.date<today())W.push('La date planifiée est déjà passée.')}
+ if(t==='ech'){const q=num(v.qte);if(!(q>0))E.push('La quantité doit être supérieure à 0.');
+  const p=pr(v.prod);if(p&&p.statut==='Inactif'&&MV_OUT.includes(v.mvt))W.push('Le produit « '+v.prod+' » est marqué Inactif.');
+  const L0=v.prod?lotsOf(v.prod,exId):{},lot=(v.lot||'').trim(),x=L0[lot];
+  if(MV_OUT.includes(v.mvt)){
+   if(!lot)E.push('Indiquez le N° de lot sorti (un lot déjà reçu pour '+v.prod+').');
+   else if(!x)E.push('Le lot « '+lot+' » n’a jamais été reçu pour '+v.prod+'. Enregistrez d’abord la réception, ou choisissez un lot existant.');
+   else if(q>x.q)E.push('Stock insuffisant : il reste '+x.q+' unité(s) du lot « '+lot+' » de '+v.prod+'.');
+   if(x&&x.per&&v.perem&&x.per!==v.perem)E.push('La date de péremption ne correspond pas à celle du lot « '+lot+' » ('+fd(x.per)+').');
+   if(v.mvt==='Distribution'&&(v.perem||(x&&x.per))&&(v.perem||x.per)<v.date)E.push('Ce lot est périmé : distribution impossible.');
+   if(v.mvt==='Distribution'&&!v.benef)W.push('Aucun bénéficiaire (professionnel) indiqué pour cette distribution.');
+   if(v.mvt!=='Distribution'&&!v.motif)W.push('Indiquez le motif de la perte ou de l’ajustement.')}
+  else{if(!lot)W.push('Aucun N° de lot : il sera impossible de suivre la péremption.');else if(x&&x.per&&v.perem&&x.per!==v.perem)E.push('Le lot « '+lot+' » existe déjà avec une autre date de péremption ('+fd(x.per)+').');if(lot&&!v.perem&&!(x&&x.per))W.push('Date de péremption non indiquée pour ce lot.')}}
+ if(t==='mat'){const q=num(v.qte);if(!(q>0))E.push('La quantité doit être supérieure à 0.');
+  if(['Distribution','Utilisation','Perte','Ajustement (-)'].includes(v.mvt)){const sk=all('mat').filter(m=>m.mat===v.mat&&m.id!==exId).reduce((a,m)=>a+(['Stock initial','Réception','Ajustement (+)'].includes(m.mvt)?num(m.qte):-num(m.qte)),0);if(q>sk)E.push('Stock insuffisant : il reste '+sk+' « '+v.mat+' ».')}}
+ if(t==='cde'){const q=num(v.qte);if(!(q>0))E.push('La quantité commandée doit être supérieure à 0.');const p=pr(v.prod);if(p&&p.statut==='Inactif')E.push('Le produit « '+v.prod+' » est Inactif : il ne peut pas être commandé.');
+  if(v.qLiv!==''&&v.qLiv!=null&&num(v.qLiv)>q)E.push('La quantité livrée dépasse la quantité commandée.');
+  if(v.dTrans&&v.date&&v.dTrans<v.date)E.push('La date de transmission est antérieure à la date de commande.');
+  if(v.dLiv&&v.date&&v.dLiv<v.date)E.push('La date de livraison est antérieure à la date de commande.');
+  if(['Livrée','Partiellement livrée'].includes(v.statut)&&!v.dLiv)W.push('Commande livrée sans date de livraison.');
+  if(v.visite){const vv=rec(v.visite);if(vv&&vv.struct&&v.struct&&vv.struct!==v.struct)E.push('La visite liée a eu lieu à « '+vv.struct+' », pas à « '+v.struct+' ».')}}
+ if(t==='act'){if(v.part!==''&&v.part!=null&&num(v.part)<0)E.push('Le nombre de participants ne peut pas être négatif.')}
+ return{E,W}}
 function readForm(pn){const d={};pn.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.hasAttribute('data-chips')){const on=el.querySelector('.chip.on');d[k]=on?on.dataset.v:''}else d[k]=el.value.trim()});return d}
 function openForm(t,id,pre,onDone,resumed){
  const ex=id?rec(id):null;const d=Object.assign({},ex||{},pre||{});
@@ -1019,7 +1059,7 @@ function openForm(t,id,pre,onDone,resumed){
  <div class="ft">${ex&&isAdmin()?'<button class="btn g" data-del type="button">Supprimer</button>':''}<button class="btn p" data-ok type="button">Enregistrer</button></div></div>`;
  $('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';pillDraw();
  const pn=wrap.querySelector('.pn');
- const refresh=()=>{const cur=readForm(pn);pn.querySelectorAll('[data-cond]').forEach(el=>{const [a,b]=el.dataset.cond.split('=');el.style.display=cur[a]===b?'':'none'});autoInfo(t,cur,pn)};
+ const refresh=()=>{if(t==='ech')lotUI(pn);const cur=readForm(pn);pn.querySelectorAll('[data-cond]').forEach(el=>{const [a,b]=el.dataset.cond.split('=');el.style.display=cur[a]===b?'':'none'});autoInfo(t,cur,pn)};
  pn.addEventListener('click',e=>{const ga=e.target.closest('[data-gact]');if(ga){e.preventDefault();const tt=ga.dataset.gact;const sel=tt==='str'?pn.querySelector('#f_struct'):tt==='pro'?pn.querySelector('#f_prof'):pn.querySelector('#f_p1');const pre2=tt==='pro'?{struct:(pn.querySelector('#f_struct')||{}).value||''}:{};
   openForm(tt,null,pre2,nr=>{if(sel){const o=document.createElement('option');o.value=o.textContent=nr.nom;sel.insertBefore(o,sel.lastElementChild);sel.value=nr.nom;sel.dispatchEvent(new Event('change',{bubbles:true}))}refresh()});return}
   const ad=e.target.closest('[data-addopt]');if(ad){const box=ad.parentNode;quickAddOpt(ad.dataset.addopt,v=>{const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.v=v;b.textContent=v;box.insertBefore(b,ad);box.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');refresh()});return}
@@ -1027,7 +1067,9 @@ function openForm(t,id,pre,onDone,resumed){
  pn.addEventListener('change',e=>{const s=e.target;if(s.tagName==='SELECT'&&s.value==='__opt'){s.value='';quickAddOpt(s.dataset.src,v=>{const o=document.createElement('option');o.value=o.textContent=v;s.insertBefore(o,s.lastElementChild);s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))});return}
  if(s.tagName==='SELECT'&&s.value==='__new'){s.value='';const tt=s.dataset.src;const pre2={};if(tt==='pro'){const st0=pn.querySelector('#f_struct');if(st0&&st0.value)pre2.struct=st0.value}
    openForm(tt,null,pre2,nr=>{const o=document.createElement('option');o.value=o.textContent=nr.nom;s.insertBefore(o,s.lastElementChild);s.value=nr.nom;refresh()});return}
-  if(s.id==='f_struct'&&t==='vis'){const p=pn.querySelector('#f_prof');const cur=readForm(pn);const box=p.closest('.f');box.outerHTML=fieldHTML(F.vis.find(f=>f[0]==='prof'),cur);}
+  if(s.id==='f_struct'&&(t==='vis'||t==='pln')){const p=pn.querySelector('#f_prof');if(p){const cur=readForm(pn);const box=p.closest('.f');box.outerHTML=fieldHTML(F[t].find(f=>f[0]==='prof'),cur)}}
+  if(s.id==='f_prof'&&(t==='vis'||t==='pln')){const pr=proBy(s.value),st0=pn.querySelector('#f_struct');if(pr&&pr.struct&&st0&&!st0.value){st0.value=pr.struct;const cur=readForm(pn);const box=s.closest('.f');box.outerHTML=fieldHTML(F[t].find(f=>f[0]==='prof'),cur);toast('Structure renseignée : '+pr.struct)}}
+  if(t==='ech'&&(s.id==='f_prod'||s.id==='f_lot'||s.id==='f_mvt'))lotUI(pn);
   refresh()});
  /* brouillon automatique : rien n'est perdu si on quitte la saisie */
  const v0=JSON.stringify(readForm(pn));let dT=0;
@@ -1036,6 +1078,7 @@ function openForm(t,id,pre,onDone,resumed){
   try{localStorage.setItem(DK,JSON.stringify({t,id:id||null,pre:pre||{},vals:cur,at:Date.now()}))}catch(e){}return true};
  if(drafty){pn.addEventListener('input',()=>{clearTimeout(dT);dT=setTimeout(keep,500)});pn.addEventListener('change',()=>setTimeout(keep,50));pn.addEventListener('click',()=>setTimeout(keep,50))}
  if(resumed)toast('Saisie reprise là où vous l’aviez laissée');
+ {const rs=()=>{const ob=wrap.querySelector('[data-ok]');if(ob&&ob.dataset.wok){delete ob.dataset.wok;ob.textContent='Enregistrer'}};pn.addEventListener('input',rs);pn.addEventListener('change',rs)}
  const leave=()=>{const k=keep();closeTop();pillDraw();if(k)toast('Saisie gardée : touchez « Reprendre » pour la continuer')};
  wrap.querySelector('[data-x]').onclick=leave;
  const mn=wrap.querySelector('[data-min]');if(mn)mn.onclick=leave;
@@ -1046,6 +1089,11 @@ function openForm(t,id,pre,onDone,resumed){
  wrap.querySelector('[data-ok]').onclick=()=>{
   const v=readForm(pn);if(t==='vis'&&!('date' in v))v.date=ex?ex.date:today();const miss=F[t].filter(f=>f[3]&&!v[f[0]]).map(f=>f[1]);
   if(miss.length){toast('À compléter : '+miss.join(', '),1);return}
+  {const ck=coherence(t,v,ex);let bx=pn.querySelector('.ckbox');if(bx)bx.remove();const okb=wrap.querySelector('[data-ok]');
+   if(ck.E.length||(ck.W.length&&!okb.dataset.wok)){bx=document.createElement('div');bx.className='ckbox';
+    bx.innerHTML=(ck.E.length?`<b>À corriger avant d’enregistrer</b><ul>${ck.E.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+(ck.W.length?`<b class="w">Points à vérifier</b><ul>${ck.W.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${ck.E.length?'':'<p>Touchez de nouveau « Enregistrer » pour confirmer.</p>'}`:'');
+    const fm=pn.querySelector('form.bd');fm.insertBefore(bx,fm.firstChild);fm.scrollTo({top:0,behavior:'smooth'});
+    if(!ck.E.length){okb.dataset.wok=1;okb.textContent='Enregistrer quand même'}toast(ck.E.length?'Saisie incohérente : voir les corrections demandées':'Vérifiez les points signalés',ck.E.length?1:0);return}}
   if(['pro','str','prd'].includes(t)&&all(t).some(r=>r.nom.toLowerCase()===v.nom.toLowerCase()&&(!ex||r.id!==ex.id))){toast('Ce nom existe déjà',1);return}
   if(t==='sem'&&('jt' in v)){const ja=joursAuto(wkFromId(v.wk||(ex&&ex.id)||wk(today()).id)).length;if(v.jt===''||num(v.jt)===ja)v.jt=''}
   for(const f of F[t])if(f[2]==='num'&&(f[0] in v)&&v[f[0]]!=='')v[f[0]]=num(v[f[0]]);
