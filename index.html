@@ -685,57 +685,15 @@ function phForm(p){
 }
 function phEdit(p){phForm(p)}
 
-/* ============ Fiche de stock des produits promus (calculée à partir des mouvements d'échantillons) ============ */
-let stkP='';
-const dfr=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
-function stockCard(prod){let sol=0;const rows=all('ech').filter(e=>e.prod===prod).sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.cr||'').localeCompare(String(b.cr||''))||(a.u||0)-(b.u||0))
- .map(e=>{const d=delta(e.mvt,e.qte);sol+=d;return{e,inq:d>0?d:0,outq:d<0?-d:0,sol}});return{rows,sol}}
-function stockProds(){const m={};for(const e of all('ech')){if(!e.prod)continue;const x=m[e.prod]=m[e.prod]||{inq:0,outq:0,last:''};const d=delta(e.mvt,e.qte);d>0?x.inq+=d:x.outq-=d;if(String(e.date)>x.last)x.last=e.date}
- for(const p of all('prd'))if(p.statut!=='Inactif'&&!m[p.nom])m[p.nom]={inq:0,outq:0,last:''};return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0]))}
-function lotAlert(L0){const c=cfg(),t=today();return Object.entries(L0).filter(([,x])=>x.q>0&&x.per).map(([k,x])=>({k,q:x.q,per:x.per,d:diffD(x.per,t)})).filter(x=>x.d<=c.alertePerem)}
-function vStock(){
- const P0=stockProds();if(stkP&&!P0.some(x=>x[0]===stkP))stkP='';
- let h=`<details class="aide" style="margin-top:12px"><summary>À quoi sert la « Fiche de stock » ?</summary><p>Pour chaque produit promu, la fiche de stock retrace automatiquement toutes les entrées (stock initial, réceptions, ajustements +) et sorties (distributions aux professionnels, pertes, ajustements −) d’échantillons, avec le solde après chaque mouvement, le stock par lot et les péremptions proches. Elle se met à jour à chaque saisie dans « Échantillons ».</p></details>`;
- if(!stkP){
-  h+=`<div class="sec">Stock des produits promus</div>`+(P0.length?`<div class="list">${P0.map(([n,x])=>{const sol=x.inq-x.outq,al=lotAlert(lotsOf(n));return `<button class="li" data-stk="${esc(n)}"><div class="tx"><b>${esc(n)}</b><small>Entrées ${x.inq} · sorties ${x.outq}${x.last?' · dernier mouvement '+fd(x.last):' · aucun mouvement'}${al.length?' · <span style="color:var(--wa)">⚠ '+al.length+' lot(s) à péremption proche</span>':''}</small></div><span class="tg" style="${sol<=0?'background:var(--bad);color:#2a0805':''}">${sol} en stock</span></button>`}).join('')}</div>`:'<div class="empty">Aucun produit. Ajoutez vos produits dans « Produits » puis leurs réceptions dans « Échantillons ».</div>');
- }else{
-  const p=prdBy(stkP)||{},C0=stockCard(stkP),L0=lotsOf(stkP),al=lotAlert(L0);
-  h+=`<button class="btn" data-stkb style="margin-bottom:10px">‹ Tous les produits</button>
-  <div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><b style="font-size:18px">${esc(stkP)}</b><small style="display:block;color:var(--mut)">${esc([p.dci,p.forme,p.dosage].filter(Boolean).join(' · '))}</small></div><div style="text-align:right"><b style="font-size:26px">${C0.sol}</b><small style="display:block;color:var(--mut)">en stock</small></div></div>
-   ${Object.keys(L0).length?`<div class="sec" style="margin-top:10px">Stock par lot</div><table class="tb"><thead><tr><th>Lot</th><th>Péremption</th><th class="n">Stock</th></tr></thead><tbody>${Object.entries(L0).map(([k,x])=>{const d=x.per?diffD(x.per,today()):null;return `<tr><td>${esc(k)}</td><td>${x.per?esc(fd(x.per)):'—'}${d!=null&&x.q>0&&d<=cfg().alertePerem?` <span style="color:${d<0?'var(--bad)':'var(--wa)'}">${d<0?'périmé':'⚠ '+d+' j'}</span>`:''}</td><td class="n">${x.q}</td></tr>`}).join('')}</tbody></table>`:''}
-   ${al.length?`<p class="note" style="color:var(--wa)">⚠ ${al.length} lot(s) périmé(s) ou à péremption proche : à distribuer en priorité ou à retirer.</p>`:''}
-   ${C0.sol<=0?'<p class="note" style="color:#ffb4aa">Rupture : aucun échantillon disponible pour ce produit.</p>':''}
-   <div class="row" style="margin-top:10px"><button class="btn p" data-stkn="Réception">+ Réception</button><button class="btn" data-stkn="Distribution">+ Distribution</button><button class="btn" data-stkpdf>Fiche de stock PDF</button></div></div>
-  <div class="sec">Mouvements (${C0.rows.length})</div>
-  ${C0.rows.length?`<div class="card" style="overflow-x:auto;padding:8px"><table class="tb"><thead><tr><th>Date</th><th>Mouvement</th><th>Lot</th><th class="n">Entrée</th><th class="n">Sortie</th><th class="n">Solde</th><th>Bénéficiaire / motif</th></tr></thead><tbody>${C0.rows.slice().reverse().map(r=>`<tr data-ed="${esc(r.e.id)}" data-et="ech" style="cursor:pointer"><td>${esc(fd(r.e.date))}</td><td>${esc(r.e.mvt||'')}</td><td>${esc(r.e.lot||'')}</td><td class="n">${r.inq||''}</td><td class="n">${r.outq||''}</td><td class="n"><b>${r.sol}</b></td><td>${esc(r.e.benef||r.e.motif||'')}</td></tr>`).join('')}</tbody></table><p class="note">Du plus récent au plus ancien · touchez une ligne pour la corriger.</p></div>`:'<div class="empty">Aucun mouvement pour ce produit.</div>'}`;
-  const S0=all('sui').filter(r=>r.prod===stkP).sort((a,b)=>String(b.sem).localeCompare(String(a.sem)));
-  h+=`<div class="sec">Observations terrain (${S0.length})</div><button class="btn w" data-pre-prod="${esc(stkP)}" style="margin-bottom:10px">+ Observation terrain sur ${esc(stkP)}</button>${S0.map(r=>{const [a,b]=label('sui',r);return `<button class="li" data-ed="${esc(r.id)}" data-et="sui"><div class="tx"><b>${esc(r.sem)}</b><small>${esc([r.besoins,r.objections,r.opps].filter(Boolean).join(' · ').slice(0,140))}</small></div></button>`}).join('')}`;
- }
- return h}
-async function stockPDF(prod){toast('Préparation du PDF…');let J;try{J=await loadPDF()}catch(e){toast('Réseau indisponible pour préparer le PDF',1);return}
- const c=cfg(),p=prdBy(prod)||{},C0=stockCard(prod),L0=lotsOf(prod);const doc=new J.jsPDF({unit:'mm',format:'a4',compress:true});const G=[3,96,42],M=12;let y=12;
- const logo=document.querySelector('header .logo');if(logo&&logo.src.startsWith('data:image/png')){try{doc.addImage(logo.src,'PNG',M,y,22,18)}catch(e){}}
- doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...G);doc.text(P('FICHE DE STOCK – ÉCHANTILLONS'),M+26,y+7);
- doc.setFontSize(9.5);doc.setFont('helvetica','normal');doc.setTextColor(40);doc.text(P('Produit : '+prod+([p.dci,p.forme,p.dosage].filter(Boolean).length?' ('+[p.dci,p.forme,p.dosage].filter(Boolean).join(', ')+')':'')),M+26,y+13);
- doc.text(P('Délégué médical : '+(c.delegue||'')+'   ·   Zone : '+(c.zone||'')+'   ·   Édité le '+dfr(today())+'   ·   Stock actuel : '+C0.sol),M+26,y+18);y+=26;
- const T=(h,b,o={})=>{doc.autoTable(Object.assign({startY:y,head:[h.map(P)],body:b.map(r=>r.map(x=>P(x))),margin:{left:M,right:M},theme:'grid',styles:{fontSize:8,cellPadding:1.6,lineColor:[200,210,205],lineWidth:.2,textColor:30},headStyles:{fillColor:G,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,250,248]}},o));y=doc.lastAutoTable.finalY+6};
- if(Object.keys(L0).length){doc.setFont('helvetica','bold');doc.setTextColor(...G);doc.text(P('Stock par lot'),M,y);y+=2;T(['Lot','Péremption','Stock'],Object.entries(L0).map(([k,x])=>[k,x.per?dfr(x.per):'',String(x.q)]),{columnStyles:{2:{halign:'right'}}})}
- doc.setFont('helvetica','bold');doc.setTextColor(...G);doc.text(P('Mouvements'),M,y);y+=2;
- T(['Date','Mouvement','Lot','Péremption','Entrée','Sortie','Solde','Bénéficiaire / motif'],C0.rows.length?C0.rows.map(r=>[dfr(r.e.date),r.e.mvt||'',r.e.lot||'',r.e.perem?dfr(r.e.perem):'',r.inq?String(r.inq):'',r.outq?String(r.outq):'',String(r.sol),r.e.benef||r.e.motif||'']):[['','Aucun mouvement','','','','','','']],{columnStyles:{4:{halign:'right'},5:{halign:'right'},6:{halign:'right',fontStyle:'bold'}}});
- if(y>250){doc.addPage();y=20}doc.setFont('helvetica','normal');doc.setTextColor(40);doc.text(P('Signature du délégué médical :'),M,y+8);doc.text(P('Visa du superviseur :'),110,y+8);
- const b=doc.output('blob');await saveFile('Fiche de stock '+prod.replace(/[\\/:*?"<>|]+/g,' ')+'.pdf',b,'Fiche de stock enregistrée')}
 function vReg(){
  $('#hTitle').textContent='Registres';$('#hSub').textContent='Toutes les saisies';
  const galChip=`<button class="chip ${regT==='gal'?'on':''}" data-rt="gal">📷 Galerie <small>${phIdx().length}</small></button>`;
  const tt=Object.keys(TYPES);
- const chipN=t=>t==='sui'?'Fiche de stock':TYPES[t].n,chipC=t=>t==='sui'?stockProds().length:all(t).length;
- if(regT==='gal')return `<div class="chips">${galChip}${tt.map(t=>`<button class="chip" data-rt="${t}">${chipN(t)} <small>${chipC(t)}</small></button>`).join('')}</div>${vGal()}`;
- if(regT==='sui')return `<div class="chips">${galChip}${tt.map(t=>`<button class="chip ${t===regT?'on':''}" data-rt="${t}">${chipN(t)} <small>${chipC(t)}</small></button>`).join('')}</div>${vStock()}`;
- const k=TYPES[regT].k;
+ if(regT==='gal')return `<div class="chips">${galChip}${tt.map(t=>`<button class="chip" data-rt="${t}">${TYPES[t].n} <small>${all(t).length}</small></button>`).join('')}</div>${vGal()}`;const k=TYPES[regT].k;
  let rs=all(regT).sort((a,b)=>String(b[k]||b.wk||'').localeCompare(String(a[k]||a.wk||''))||(b.u||0)-(a.u||0));
  if(['pro','str','prd'].includes(regT))rs.sort((a,b)=>a.nom.localeCompare(b.nom));
  const qq=q.trim().toLowerCase();if(qq)rs=rs.filter(r=>JSON.stringify(r).toLowerCase().includes(qq));
- return `<div class="chips">${galChip}${tt.map(t=>`<button class="chip ${t===regT?'on':''}" data-rt="${t}">${chipN(t)} <small>${chipC(t)}</small></button>`).join('')}</div>
+ return `<div class="chips">${galChip}${tt.map(t=>`<button class="chip ${t===regT?'on':''}" data-rt="${t}">${TYPES[t].n} <small>${all(t).length}</small></button>`).join('')}</div>
  ${AIDE[regT]?`<details class="aide" style="margin-top:12px"><summary>À quoi sert « ${esc(TYPES[regT].n)} » ?</summary><p>${esc(AIDE[regT])}</p></details>`:''}
  <input class="search" id="q" type="search" placeholder="Rechercher dans ${esc(TYPES[regT].n.toLowerCase())}…" value="${esc(q)}">
  <button class="btn w" data-new="${regT}" style="margin-bottom:12px">+ ${esc(TYPES[regT].one)}</button>
@@ -1233,11 +1191,6 @@ function bindView(){
  v.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>openForm(b.dataset.new));
  v.querySelectorAll('[data-todo]').forEach(b=>b.onclick=()=>TODO[b.dataset.todo].act.fn());
  v.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{regT=b.dataset.rt;q='';render()});
- v.querySelectorAll('[data-stk]').forEach(b=>b.onclick=()=>{stkP=b.dataset.stk;render();window.scrollTo(0,0)});
- {const sb=v.querySelector('[data-stkb]');if(sb)sb.onclick=()=>{stkP='';render()}}
- v.querySelectorAll('[data-stkn]').forEach(b=>b.onclick=()=>openForm('ech',null,{prod:stkP,mvt:b.dataset.stkn,qte:b.dataset.stkn==='Distribution'?1:''}));
- {const sp=v.querySelector('[data-stkpdf]');if(sp)sp.onclick=()=>stockPDF(stkP)}
- v.querySelectorAll('[data-pre-prod]').forEach(b=>b.onclick=e=>{e.stopPropagation();openForm('sui',null,{prod:b.dataset.preProd})});
  v.querySelectorAll('[data-pp]').forEach(b=>b.onclick=e=>{e.stopPropagation();viewPhotos(phFor(b.dataset.pp),0)});
  v.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const all_=[];document.querySelectorAll('[data-pv]').forEach(x=>{const p=phIdx().find(y=>y.id===x.dataset.pv);if(p)all_.push(p)});viewPhotos(all_,all_.findIndex(p=>p.id===b.dataset.pv))});
  const gg=$('#goGal');if(gg)gg.onclick=()=>{regT='gal';q='';tab='reg';window.scrollTo(0,0);render()};
