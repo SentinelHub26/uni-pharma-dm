@@ -1104,12 +1104,19 @@ function syncCdeStock(c){const ex=all('stc').find(x=>x.cde===c.id),q=cdeLivQ(c);
  return ''}
 function migrateCdeStock(){try{if(localStorage.getItem('unipharma_stcmig'))return;all('cde').forEach(c=>syncCdeStock(c));localStorage.setItem('unipharma_stcmig','1')}catch(e){}}
 function lotsOf(prod,exId){const m={};for(const e of all('ech')){if(e.prod!==prod||e.id===exId)continue;const k=(e.lot||'').trim();if(!k)continue;const L0=m[k]=m[k]||{q:0,per:''};L0.q+=delta(e.mvt,e.qte);if(e.perem&&!L0.per)L0.per=e.perem}return m}
-function lotUI(pn){const prod=(pn.querySelector('#f_prod')||{}).value,lot=pn.querySelector('#f_lot'),per=pn.querySelector('#f_perem');if(!lot)return;
- const mv=((pn.querySelector('[data-k="mvt"] .chip.on')||{}).dataset||{}).v||'';const L0=prod?lotsOf(prod):{};
- let dl=pn.querySelector('#lotlist');if(!dl){dl=document.createElement('datalist');dl.id='lotlist';pn.appendChild(dl);lot.setAttribute('list','lotlist')}
- dl.innerHTML=Object.entries(L0).filter(([,x])=>!MV_OUT.includes(mv)||x.q>0).map(([k,x])=>`<option value="${esc(k)}">${esc('stock '+x.q+(x.per?' · pér. '+fd(x.per):''))}</option>`).join('');
- const x=L0[lot.value.trim()];if(x&&x.per&&per&&per.value!==x.per){per.value=x.per}
- const info=pn.querySelector('#a_lot');if(info)info.textContent=!prod?'Choisissez d’abord le produit':MV_OUT.includes(mv)?(Object.keys(L0).length?'Lots disponibles : '+Object.entries(L0).filter(([,y])=>y.q>0).map(([k,y])=>k+' ('+y.q+')').join(', ')||'aucun lot en stock':'Aucun lot reçu pour ce produit'):(x?'Lot déjà connu : péremption reprise':'')}
+function stcLots(prod,exId){const m={};for(const e of all('stc')){if(e.prod!==prod||e.id===exId)continue;const k=(e.lot||'').trim();if(!k)continue;const L0=m[k]=m[k]||{q:0,per:''};L0.q+=stcD(e);if(e.perem&&!L0.per)L0.per=e.perem}return m}
+/* N° de lot : menu déroulant des lots du produit (stock et péremption), avec « Nouveau lot » pour les entrées */
+function lotUI(pn,t){const prod=(pn.querySelector('#f_prod')||{}).value,lot=pn.querySelector('#f_lot'),per=pn.querySelector('#f_perem');if(!lot)return;
+ const mv=((pn.querySelector('[data-k="mvt"] .chip.on')||{}).dataset||{}).v||'';const out=t==='stc'?STC_OUT.includes(mv):MV_OUT.includes(mv);
+ const L0=prod?(t==='stc'?stcLots(prod):lotsOf(prod)):{};const box=lot.closest('.f');
+ let sel=pn.querySelector('#f_lotsel');if(!sel){sel=document.createElement('select');sel.id='f_lotsel';lot.before(sel);
+  sel.addEventListener('change',()=>{sel.dataset.nw=sel.value==='__newlot'?'1':'';if(sel.value==='__newlot'){lot.style.display='';lot.value='';lot.placeholder='Saisir le nouveau N° de lot';setTimeout(()=>lot.focus(),50)}else{lot.style.display='none';lot.value=sel.value}lot.dispatchEvent(new Event('change',{bubbles:true}))})}
+ const cur=lot.value.trim(),ent=Object.entries(L0).filter(([,x])=>!out||x.q>0).sort((a,b)=>String(a[1].per||'9').localeCompare(String(b[1].per||'9')));
+ const isNew=!out&&((cur&&!L0[cur])||sel.dataset.nw==='1');if(out)sel.dataset.nw='';
+ sel.innerHTML=`<option value="">${!prod?'— Choisissez d’abord le produit —':ent.length?'— Choisir le lot —':out?'— Aucun lot en stock —':'— Aucun lot connu —'}</option>`+ent.map(([k,x])=>`<option value="${esc(k)}" ${k===cur?'selected':''}>${esc(k+' · '+x.q+' en stock'+(x.per?' · pér. '+fd(x.per):''))}</option>`).join('')+(out?'':`<option value="__newlot" ${isNew?'selected':''}>＋ Nouveau lot…</option>`)+(out&&cur&&!L0[cur]?`<option value="${esc(cur)}" selected>${esc(cur)} (inconnu)</option>`:'');
+ sel.disabled=!prod;lot.style.display=isNew?'':'none';
+ const x=L0[cur];if(x&&x.per&&per&&per.value!==x.per)per.value=x.per;
+ const info=pn.querySelector('#a_lot');if(info)info.textContent=!prod?'':out?(ent.length?'Lot le plus proche de la péremption en premier : à sortir en priorité.':'Aucun lot en stock pour ce produit : enregistrez d’abord une réception.'):(x?'Lot déjà connu : péremption reprise.':isNew?'Nouveau lot : indiquez sa date de péremption.':'Choisissez un lot existant ou « Nouveau lot ».')}
 function goField(pn,k){const el=pn.querySelector('#f_'+k)||pn.querySelector('[data-k="'+k+'"]');if(!el)return;const box=el.closest('.f')||el;if(box.style.display==='none')return;box.scrollIntoView({behavior:'smooth',block:'center'});box.classList.remove('flash');void box.offsetWidth;box.classList.add('flash');if(el.focus&&/INPUT|SELECT|TEXTAREA/.test(el.tagName))setTimeout(()=>el.focus({preventScroll:true}),350)}
 function ckGo(t,m){if(/stock initial/i.test(m)&&/(Saisissez|Aucun stock initial)/.test(m))return '@ini';if(/Stock (commercial )?insuffisant/.test(m)&&!/lot/.test(m))return '@rec';
  const R0=[[/rattaché|professionnel/i,'prof'],[/même produit/,'p2'],[/date de suivi/,'dSuivi'],[/quantité livrée/,'qLiv'],[/N° de lot|lot « /,'lot'],[/péremption/i,'perem'],[/structure bénéficiaire|Indiquez la structure/,'struct'],[/bénéficiaire/,'benef'],[/motif/,'motif'],[/transmission/,'dTrans'],[/date de livraison/,'dLiv'],[/visite liée/,'visite'],[/Opportunité/,'oppDesc'],[/date planifiée/,'date'],[/quantité|Quantité/,'qte'],[/Inactif/,t==='vis'||t==='pln'?'p1':'prod'],[/participants/,'part']];
@@ -1146,7 +1153,7 @@ function coherence(t,v,ex){const E=[],W=[];const pr=n=>prdBy(n),pf=n=>proBy(n),e
   {const hasIni=all('stc').some(x=>x.prod===v.prod&&x.mvt==='Stock initial'&&x.id!==exId);if(v.mvt==='Stock initial'&&hasIni)E.push('Le stock initial de '+v.prod+' est déjà enregistré. Utilisez « Réception » pour une nouvelle arrivée, ou « Inventaire » pour corriger.');if(v.mvt!=='Stock initial'&&v.prod&&!hasIni)E.push('Saisissez d’abord le stock initial de '+v.prod+' : tous les mouvements se calculent à partir de lui.')}const p=pr(v.prod);if(p&&p.statut==='Inactif'&&STC_OUT.includes(v.mvt))W.push('Le produit « '+v.prod+' » est marqué Inactif.');
   if(['Livraison / Vente','Retour client'].includes(v.mvt)&&!v.struct)E.push('Indiquez la structure bénéficiaire de la '+(v.mvt==='Retour client'?'reprise':'livraison')+'.');
   if(STC_OUT.includes(v.mvt)){const sk=all('stc').filter(x=>x.prod===v.prod&&x.id!==exId).reduce((a,x)=>a+stcD(x),0);if(q>sk)E.push('Stock insuffisant : il reste '+sk+' unité(s) de '+v.prod+' dans la fiche de stock. Enregistrez d’abord une réception, ou faites un inventaire si la fiche n’est pas à jour.');
-   const lot=(v.lot||'').trim();if(lot){const lq=all('stc').filter(x=>x.prod===v.prod&&(x.lot||'').trim()===lot&&x.id!==exId).reduce((a,x)=>a+stcD(x),0);if(q>lq)E.push('Le lot « '+lot+' » de '+v.prod+' n’a que '+lq+' unité(s) en stock.')}
+   const lot=(v.lot||'').trim();if(!lot&&Object.keys(stcLots(v.prod,exId)).length)E.push('Choisissez le N° de lot sorti dans la liste.');if(lot&&!stcLots(v.prod,exId)[lot])E.push('Le lot « '+lot+' » n’existe pas dans le stock de '+v.prod+'.');if(lot){const lq=all('stc').filter(x=>x.prod===v.prod&&(x.lot||'').trim()===lot&&x.id!==exId).reduce((a,x)=>a+stcD(x),0);if(q>lq)E.push('Le lot « '+lot+' » de '+v.prod+' n’a que '+lq+' unité(s) en stock.')}
    if(v.mvt==='Livraison / Vente'&&v.perem&&v.perem<v.date)E.push('Ce lot est périmé : livraison impossible.');if(v.mvt!=='Livraison / Vente'&&!v.motif)W.push('Indiquez le motif de la perte ou de l’ajustement.')}}
  if(t==='act'){if(v.part!==''&&v.part!=null&&num(v.part)<0)E.push('Le nombre de participants ne peut pas être négatif.')}
  return{E,W}}
@@ -1163,7 +1170,7 @@ function openForm(t,id,pre,onDone,resumed){
  <div class="ft">${ex&&isAdmin()?'<button class="btn g" data-del type="button">Supprimer</button>':''}<button class="btn p" data-ok type="button">Enregistrer</button></div></div>`;
  $('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';pillDraw();
  const pn=wrap.querySelector('.pn');
- const refresh=()=>{if(t==='ech')lotUI(pn);const cur=readForm(pn);pn.querySelectorAll('[data-cond]').forEach(el=>{const [a,b]=el.dataset.cond.split('=');el.style.display=cur[a]===b?'':'none'});autoInfo(t,cur,pn)};
+ const refresh=()=>{if(t==='ech'||t==='stc')lotUI(pn,t);const cur=readForm(pn);pn.querySelectorAll('[data-cond]').forEach(el=>{const [a,b]=el.dataset.cond.split('=');el.style.display=cur[a]===b?'':'none'});autoInfo(t,cur,pn)};
  pn.addEventListener('click',e=>{const ga=e.target.closest('[data-gact]');if(ga){e.preventDefault();const tt=ga.dataset.gact;const sel=tt==='str'?pn.querySelector('#f_struct'):tt==='pro'?pn.querySelector('#f_prof'):pn.querySelector('#f_p1');const pre2=tt==='pro'?{struct:(pn.querySelector('#f_struct')||{}).value||''}:{};
   openForm(tt,null,pre2,nr=>{if(sel){const o=document.createElement('option');o.value=o.textContent=nr.nom;sel.insertBefore(o,sel.lastElementChild);sel.value=nr.nom;sel.dispatchEvent(new Event('change',{bubbles:true}))}refresh()});return}
   const ad=e.target.closest('[data-addopt]');if(ad){const box=ad.parentNode;quickAddOpt(ad.dataset.addopt,v=>{const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.v=v;b.textContent=v;box.insertBefore(b,ad);box.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');refresh()});return}
@@ -1176,7 +1183,7 @@ function openForm(t,id,pre,onDone,resumed){
    openForm(tt,null,pre2,nr=>{const o=document.createElement('option');o.value=o.textContent=nr.nom;s.insertBefore(o,s.lastElementChild);s.value=nr.nom;refresh()});return}
   if(s.id==='f_struct'&&(t==='vis'||t==='pln')){const p=pn.querySelector('#f_prof');if(p){const cur=readForm(pn);const box=p.closest('.f');box.outerHTML=fieldHTML(F[t].find(f=>f[0]==='prof'),cur)}}
   if(s.id==='f_prof'&&(t==='vis'||t==='pln')){const pr=proBy(s.value),st0=pn.querySelector('#f_struct'),sts=proStructs(pr);if(sts.length===1&&st0&&!st0.value){st0.value=sts[0];const cur=readForm(pn);const box=s.closest('.f');box.outerHTML=fieldHTML(F[t].find(f=>f[0]==='prof'),cur);toast('Structure renseignée : '+sts[0])}}
-  if(t==='ech'&&(s.id==='f_prod'||s.id==='f_lot'||s.id==='f_mvt'))lotUI(pn);
+  if((t==='ech'||t==='stc')&&(s.id==='f_prod'||s.id==='f_lot'))lotUI(pn,t);
   refresh()});
  /* brouillon automatique : rien n'est perdu si on quitte la saisie */
  const v0=JSON.stringify(readForm(pn));let dT=0;
