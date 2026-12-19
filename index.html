@@ -151,6 +151,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .vguide{background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;margin-bottom:12px}.vguide summary{font-weight:700;cursor:pointer}.vguide summary small{font-weight:400;color:var(--mut);margin-left:6px}.vguide ul{list-style:none;margin:8px 0 0;padding:0}
 .vguide li{display:flex;align-items:flex-start;gap:8px;padding:5px 0;font-size:14px}.vguide li i{flex:0 0 20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:var(--s2);color:var(--mut)}.vguide li.ok i{background:var(--pk);color:var(--on)}.vguide li.wa i{background:var(--bad);color:#2a0805}.vguide li.in i{background:#8fd3ff;color:#06263d}.vguide li span{flex:1}.vguide li.to span{color:var(--mut)}
 .lk2{background:var(--pk);color:var(--on);border:0;border-radius:99px;padding:4px 10px;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}
+.stw{margin-bottom:8px}.stw .stp{margin-bottom:0}.stp.nr{opacity:.6;border-style:dashed}.stnr{display:block;margin:4px 0 0 auto;background:none;border:0;color:var(--mut);font:inherit;font-size:13px;text-decoration:underline;padding:4px 6px}
 .stp{display:flex;align-items:center;gap:12px;width:100%;background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:12px;margin-bottom:8px;color:var(--ink);text-align:left;font:inherit}.stp.ok{border-color:var(--pk);background:#0e6a33}
 .stn{flex:0 0 32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--s2);font-weight:700}.stp.ok .stn{background:var(--pk);color:var(--on)}.stx{flex:1;min-width:0}.stx b{display:block;font-size:15px}.stx em{font-style:normal;font-size:11px;background:var(--wa);color:#3a2a00;border-radius:99px;padding:1px 7px;margin-left:4px;vertical-align:middle}.stx small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.sta{color:var(--sky);font-weight:600;font-size:13px;white-space:nowrap}
 .stb{display:inline-block;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:700;white-space:nowrap}.stb.ok{background:var(--pk);color:var(--on)}.stb.b{background:#8fd3ff;color:#06263d}.stb.h{background:var(--bad);color:#2a0805}.stb.m{background:var(--wa);color:#3a2a00}
@@ -1096,28 +1097,32 @@ function recoHTML(v){const code=orient(v),R=RULES[code]||{};const lines=[objRep(
  return `<div class="reco"><small>Réaction adaptée · priorité ${esc(R.prio||'')} · suivi le ${esc(fd(echeance(v,code)))}</small><p><b>${esc(R.txt||'')}</b></p>${lines.map(x=>`<p>• ${esc(x[0].toUpperCase()+x.slice(1))}</p>`).join('')}</div>`}
 function showReco(v){
  const code=orient(v);const wrap=document.createElement('div');wrap.className='sheet';
- const done=new Set(((rec(v.id)||v).etapes)||[]);
+ const done=new Set(((rec(v.id)||v).etapes)||[]),na=new Set(((rec(v.id)||v).nonRequis)||[]);
  const steps=[
   ['ech','Échantillons remis','Produit, quantité, lot et péremption remis au professionnel.',v.besoin==='Échantillons'||v.action==='Envoyer des échantillons'||/chantillon/i.test(v.besoins||''),{date:v.date,mvt:'Distribution',prod:v.p1,benef:v.prof,qte:1}],
   ['mat','Matériel promotionnel remis','Brochures, aide-visite, gadgets… remis lors de la visite.',v.besoin==='Matériel promotionnel'||/mat[ée]riel/i.test(v.besoins||''),{date:v.date,mvt:'Distribution',prod:v.p1,benef:v.prof,qte:1}],
   ['cde','Commande enregistrée','Commande prise auprès de la structure ou de la pharmacie.',v.opp==='Oui',{date:v.date,struct:v.struct,prod:v.p1,visite:v.id}],
   ['pln','Suivi planifié','Prochaine visite ou action, à la date recommandée : '+fd(echeance(v,code))+'.',true,{date:echeance(v,code),type:'Visite médicale',struct:v.struct,prof:v.prof,p1:v.p1,obj:(RULES[code].txt||'').split(' ;')[0]}]];
- const save=fini=>{const r=rec(v.id);if(r&&!r.del){const n=Object.assign({},r,{etapes:[...done]});if(fini)n.fini=1;put(n)}};
- const draw=()=>{const nb=steps.filter(x=>done.has(x[0])).length;
+ const save=fini=>{const r=rec(v.id);if(r&&!r.del){const n=Object.assign({},r,{etapes:[...done],nonRequis:[...na]});if(fini)n.fini=1;put(n)}};
+ const draw=()=>{const nb=steps.filter(x=>done.has(x[0])||na.has(x[0])).length,rest=steps.length-nb;
   wrap.innerHTML=`<div class="pn" role="dialog" aria-modal="true"><div class="hd"><h3>Visite enregistrée ✓</h3><button type="button" data-x aria-label="Fermer">✕</button></div><div class="bd">
   ${stepper(3)}<details class="aide"${nb?'':' open'}><summary>Recommandation pour ${esc(v.prof||'ce professionnel')}</summary>${recoHTML(v)}</details>
-  <div class="sec" style="display:flex;justify-content:space-between;align-items:center">Étapes suivantes<small style="font-weight:400;color:var(--mut)">${nb} / ${steps.length} faite(s)</small></div>
-  <p class="note" style="margin-top:0">Touchez une étape pour la saisir : le formulaire est déjà pré-rempli. Ignorez celles qui ne concernent pas cette visite.</p>
-  ${steps.map(([t,ti,tx,reco],i)=>{const ok=done.has(t);return `<button class="stp${ok?' ok':''}" data-st="${i}"><span class="stn">${ok?'✓':i+1}</span><span class="stx"><b>${esc(ti)}${reco&&!ok?' <em>Recommandé</em>':''}</b><small>${esc(ok?'Saisi':tx)}</small></span><span class="sta">${ok?'+ Ajouter':'Saisir ›'}</span></button>`}).join('')}
-  <button class="btn p w" data-fin style="margin-top:14px">✅ Visite terminée</button>
+  <div class="sec" style="display:flex;justify-content:space-between;align-items:center">Étapes suivantes<small style="font-weight:400;color:var(--mut)">${nb} / ${steps.length} traitée(s)</small></div>
+  <p class="note" style="margin-top:0">Touchez une étape pour la saisir (formulaire pré-rempli), ou « Non requis » si elle ne s’appliquait pas à cette visite.</p>
+  ${steps.map(([t,ti,tx,reco],i)=>{const ok=done.has(t),nr=na.has(t);return `<div class="stw"><button class="stp${ok?' ok':nr?' nr':''}" data-st="${i}"><span class="stn">${ok?'✓':nr?'—':i+1}</span><span class="stx"><b>${esc(ti)}${reco&&!ok&&!nr?' <em>Recommandé</em>':''}</b><small>${esc(ok?'Saisi':nr?'Non requis lors de cette visite':tx)}</small></span><span class="sta">${ok?'+ Ajouter':nr?'Saisir quand même':'Saisir ›'}</span></button>
+  ${ok?'':`<button class="stnr" data-nr="${i}">${nr?'↺ Annuler « non requis »':'Non requis'}</button>`}</div>`}).join('')}
+  <button class="btn p w" data-fin style="margin-top:14px">✅ Visite terminée${rest?` <small style="font-weight:400">(${rest} étape(s) non traitée(s))</small>`:''}</button>
   <button class="btn w" data-nx style="margin-top:10px">Visite suivante (même structure)</button>
   </div></div>`;
   wrap.querySelector('[data-x]').onclick=()=>{save(false);closeTop();render()};
+  wrap.querySelectorAll('[data-nr]').forEach(b=>b.onclick=()=>{const t=steps[+b.dataset.nr][0];na.has(t)?na.delete(t):na.add(t);save(false);draw()});
   wrap.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const [t,,,,pre]=steps[+b.dataset.st];
    wrap.style.display='none';
-   openForm(t,null,pre,()=>{done.add(t);save(false);wrap.style.display='';draw();toast('Étape enregistrée');});
+   openForm(t,null,pre,()=>{done.add(t);na.delete(t);save(false);wrap.style.display='';draw();toast('Étape enregistrée');});
    const top=stack[stack.length-1];const back=()=>{if(!stack.includes(top)&&stack[stack.length-1]===wrap){wrap.style.display='';draw();clearInterval(iv)}};const iv=setInterval(back,300)});
-  wrap.querySelector('[data-fin]').onclick=()=>{save(true);closeTop();toast('Visite terminée'+(steps.filter(x=>done.has(x[0])).length?'':' (aucune étape complémentaire)'));render()};
+  wrap.querySelector('[data-fin]').onclick=e=>{const b=e.currentTarget;const pend=steps.filter(x=>!done.has(x[0])&&!na.has(x[0]));
+   if(pend.length&&!b.dataset.sure){b.dataset.sure=1;b.innerHTML='Confirmer : '+pend.length+' étape(s) marquée(s) « non requis »';return}
+   pend.forEach(x=>na.add(x[0]));save(true);closeTop();toast('Visite terminée');render()};
   wrap.querySelector('[data-nx]').onclick=()=>{save(true);closeTop();openForm('vis',null,{date:v.date,struct:v.struct})};
  };
  $('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';draw();
