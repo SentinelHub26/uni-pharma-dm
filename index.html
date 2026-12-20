@@ -679,7 +679,7 @@ function vHome(){
  $('#hTitle').textContent=c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:(DMC?'Rapportage DMC':'Rapportage DM');$('#hSub').textContent=(DMC?'UNI PHARMA DMC · ':'UNI PHARMA · ')+w.id+(STANDALONE&&ADM&&isAdmin()?' · Admin':'');
  return `${STANDALONE?(()=>{const w=confGet().dl,c0=cfg();return `<div class="who"><span>👤 <b>${esc(w?w.nom:(confGet().admin?'Administrateur':c0.delegue&&!/à renseigner/.test(c0.delegue)?c0.delegue:'Code commun'))}</b>${w&&w.role&&w.role!=='Délégué'?' · '+esc(w.role):''}${isAdmin()?' · Admin':''}</span><button id="logout">Se déconnecter</button></div>${catBar()}`})():''}${(()=>{const P=phIdx().filter(p=>PMEM[p.id]);return P.length?`<div class="sec" style="display:flex;justify-content:space-between;align-items:center;margin-top:0">📷 Galerie des produits<button class="lnk" id="goGal">Tout voir (${phIdx().length}) ›</button></div>
  <div class="pg pgh">${P.map(p=>`<button class="pgi" data-pv="${esc(p.id)}">${phThumb(p,'pgimg')}<span><b>${esc(p.nom)}</b>${p.leg?' · '+esc(p.leg):''}</span></button>`).join('')}</div>`
- :`<button class="btn w" id="goGal" style="margin-top:10px">📷 Galerie des produits${phIdx().length?' ('+phIdx().length+' photos)':''}</button>`})()}${installCard()}${(()=>{const P=prepSteps().filter(x=>!x.opt),n=P.filter(x=>x.ok).length;return n<P.length?`<div class="card gprep" data-guide><b>📘 Préparer l’application : ${n}/${P.length} étapes faites</b><small>Prochaine étape : ${esc(P.find(x=>!x.ok).t)}</small><span class="go">Ouvrir le guide</span></div>`:''})()}${todayPlan()}
+ :`<button class="btn w" id="goGal" style="margin-top:10px">📷 Galerie des produits${phIdx().length?' ('+phIdx().length+' photos)':''}</button>`})()}${installCard()}<button type="button" class="glink" data-gostats style="margin:0 0 12px">📊 Mes statistiques par produit · en temps réel</button>${(()=>{const P=prepSteps().filter(x=>!x.opt),n=P.filter(x=>x.ok).length;return n<P.length?`<div class="card gprep" data-guide><b>📘 Préparer l’application : ${n}/${P.length} étapes faites</b><small>Prochaine étape : ${esc(P.find(x=>!x.ok).t)}</small><span class="go">Ouvrir le guide</span></div>`:''})()}${todayPlan()}
  <section class="hero"><div class="wk">Semaine ${w.w} · ${esc(fd(w.mon))} → ${esc(fd(w.sun))}</div>
  <div class="big"><b>${o.vis}</b><span>visites sur ${fmt(o.ob.vis)} prévues</span></div>
  <div class="track"><i style="width:${p}%"></i></div>
@@ -898,6 +898,55 @@ function recvData(){
 }
 const OBJP=[['Visites','Obj. visites'],['Présentations','Obj. présentations'],['Nouveaux prescripteurs','Obj. nouveaux prescripteurs'],['Nouvelles structures','Obj. nouvelles structures'],['Commandes','Obj. commandes'],['Valeur commandes (BIF)','Obj. valeur commandes (BIF)'],['Activités collectives','Obj. activités collectives']];
 const AUTRES=['Professionnels sensibilisés','Structures visitées','Prescripteurs fidélisés','Opportunités','Valeur livrée (BIF)','Échantillons distribués','Participants','Jours travaillés','Transport engagé (BIF)','Remboursé (BIF)'];
+
+/* ============ Analyse statistique (délégué : temps réel ; responsables : rapports reçus) ============ */
+const ANS={me:{dim:'prod',prod:'',sort:'val'},rv:{dim:'del',prod:'',sort:'val'}};
+function evLocal(inP){const me=(confGet().dl||{}).nom||'Moi',E=[];
+ for(const v of all('vis'))if(inP(v.date))E.push({k:'v',d:me,w:wk(v.date).id,date:v.date,struct:v.struct,prof:v.prof,prods:[v.p1,v.p2,v.p3].filter(Boolean),re:v.reaction||'',ob:v.objection||''});
+ for(const c of all('cde'))if(inP(c.date)&&!/Annul/.test(c.statut||''))E.push({k:'c',d:me,w:wk(c.date).id,date:c.date,struct:c.struct,prof:c.prof||'',prod:c.prod,q:num(c.qte),ql:num(c.qLiv)||(/^Livrée/.test(c.statut||'')?num(c.qte):0),val:num(c.qte)*cdePU(c)});
+ for(const e of all('ech'))if(inP(e.date)&&/Distribution|Prêt/.test(e.mvt||''))E.push({k:'e',d:me,w:wk(e.date).id,date:e.date,prod:e.prod,prof:e.benef||'',struct:((all('pro').find(p=>p.nom===e.benef)||{}).struct)||'',q:num(e.qte)});
+ for(const a of all('act'))if(inP(a.date))E.push({k:'a',d:me,w:wk(a.date).id,date:a.date,struct:a.struct,prod:a.prod,part:num(a.part)});
+ return E}
+function evTables(T,okRow){const E=[],lb=labelOf;
+ const rowsOf=src=>{const t=T&&T[src];if(!t)return[];const H=t.headers,iD=H.indexOf('Délégué'),iS=H.indexOf('Semaine');return t.rows.filter(r=>okRow(r[iD],String(r[iS]))).map(r=>{const o={};H.forEach((h,i)=>o[h]=r[i]);return o})};
+ for(const v of rowsOf('Visites'))E.push({k:'v',d:v['Délégué'],w:v['Semaine'],date:v[lb('vis','date')],struct:v[lb('vis','struct')],prof:v[lb('vis','prof')],prods:['p1','p2','p3'].map(k=>v[lb('vis',k)]).filter(Boolean),re:String(v[lb('vis','reaction')]||''),ob:v[lb('vis','objection')]||''});
+ for(const c of rowsOf('Commandes')){if(/Annul/.test(String(c[lb('cde','statut')]||'')))continue;E.push({k:'c',d:c['Délégué'],w:c['Semaine'],struct:c[lb('cde','struct')],prof:c[lb('cde','prof')]||'',prod:c[lb('cde','prod')],q:num(c[lb('cde','qte')]),ql:num(c[lb('cde','qLiv')]),val:num(c['Montant (BIF)'])})}
+ for(const e of rowsOf('Échantillons'))if(/Distribution|Prêt/.test(String(e[lb('ech','mvt')]||'')))E.push({k:'e',d:e['Délégué'],w:e['Semaine'],prod:e[lb('ech','prod')],prof:e[lb('ech','benef')]||'',q:num(e[lb('ech','qte')])});
+ for(const a of rowsOf('Activités promo'))E.push({k:'a',d:a['Délégué'],w:a['Semaine'],struct:a[lb('act','struct')],prod:a[lb('act','prod')],part:num(a[lb('act','part')])});
+ return E}
+const DIMS={del:'Délégué',prod:'Produit',struct:'Structure',prof:'Professionnel',w:'Semaine'};
+const MET={val:'Valeur commandée',vis:'Visites',pres:'Présentations',ech:'Échantillons',cde:'Commandes'};
+function pivot(E,dim,prod){const G={},g=k=>G[k]||(G[k]={k,vis:0,pres:0,profs:new Set(),structs:new Set(),dels:new Set(),fav:0,nre:0,cde:0,q:0,ql:0,val:0,ech:0,act:0,part:0,ob:{}});
+ const keys=(e,p)=>dim==='prod'?[p]:dim==='del'?[e.d]:dim==='struct'?[e.struct]:dim==='prof'?[e.prof]:[e.w];
+ for(const e of E){
+  if(e.k==='v'){const ps=prod?e.prods.filter(p=>p===prod):e.prods;if(prod&&!ps.length)continue;
+   const ks=dim==='prod'?ps:keys(e);for(const k of ks){if(!k)continue;const x=g(k);x.vis++;x.pres+=dim==='prod'?1:ps.length;if(e.prof)x.profs.add(e.prof);if(e.struct)x.structs.add(e.struct);x.dels.add(e.d);
+    if(e.re){x.nre++;if(/favorable/i.test(e.re)&&!/défavorable/i.test(e.re))x.fav++}if(e.ob&&!/^Aucun/.test(e.ob))x.ob[e.ob]=(x.ob[e.ob]||0)+1}}
+  else{if(prod&&e.prod!==prod)continue;const k=keys(e,e.prod)[0];if(!k)continue;const x=g(k);x.dels.add(e.d);
+   if(e.k==='c'){x.cde++;x.q+=e.q;x.ql+=e.ql;x.val+=e.val;if(e.struct)x.structs.add(e.struct)}else if(e.k==='e'){x.ech+=e.q;if(e.prof)x.profs.add(e.prof);if(e.struct)x.structs.add(e.struct)}else if(e.k==='a'){x.act++;x.part+=e.part}}}
+ return Object.values(G)}
+function anaHTML(ctx,E,opt){const S=ANS[ctx],dims=Object.entries(DIMS).filter(([k])=>opt.dims.includes(k));if(!opt.dims.includes(S.dim))S.dim=opt.dims[0];
+ const prods=[...new Set(E.flatMap(e=>e.k==='v'?e.prods:[e.prod]).filter(Boolean))].sort();if(S.prod&&!prods.includes(S.prod))S.prod='';
+ const L0=pivot(E,S.dim,S.prod),mv={val:x=>x.val,vis:x=>x.vis,pres:x=>x.pres,ech:x=>x.ech,cde:x=>x.cde};
+ const L1=L0.sort((a,b)=>S.dim==='w'?String(a.k).localeCompare(String(b.k)):(mv[S.sort](b)-mv[S.sort](a))||String(a.k).localeCompare(String(b.k)));
+ const tot=k=>L0.reduce((a,x)=>a+x[k],0),mx=Math.max(1,...L1.map(mv[S.sort]));
+ const fav=x=>x.nre?Math.round(100*x.fav/x.nre)+' %':'–';
+ return `<div class="ana" data-ctx="${ctx}">
+ <div class="sec" style="margin-top:6px">${esc(opt.title)}</div>${opt.sub?`<p class="note" style="margin:-4px 0 8px">${opt.sub}</p>`:''}
+ <div class="kpis">${kpi('Visites',tot('vis'))}${kpi('Présentations',tot('pres'))}${kpi('Commandes · valeur (BIF)',tot('cde')+' · '+fmt(tot('val')))}${kpi('Échantillons distribués',fmt(tot('ech')))}</div>
+ <div class="f" style="margin-top:10px"><label>Analyser par</label><div class="chips">${dims.map(([k,n])=>`<button class="chip ${S.dim===k?'on':''}" data-adim="${k}">${n}</button>`).join('')}</div></div>
+ <div class="g2"><div class="f"><label>Produit</label><select data-aprod><option value="">Tous les produits</option>${prods.map(p=>`<option ${S.prod===p?'selected':''}>${esc(p)}</option>`).join('')}</select></div>
+ <div class="f"><label>Classer par</label><select data-asort>${Object.entries(MET).map(([k,n])=>`<option value="${k}" ${S.sort===k?'selected':''}>${n}</option>`).join('')}</select></div></div>
+ ${L1.length?`<div class="card bars">${(S.dim==='w'?L1:L1.slice(0,8)).map(x=>`<div class="br"><div><b>${esc(S.dim==='w'?wkLabel(x.k):x.k)}</b><span>${S.sort==='val'?fmt(x.val)+' BIF':fmt(mv[S.sort](x))}</span></div><div class="track"><i style="width:${mv[S.sort](x)/mx*100}%"></i></div></div>`).join('')}</div>
+ <div class="card"><div class="scroll"><table><thead><tr><th>${DIMS[S.dim]}</th><th class="n">Visites</th><th class="n">Présent.</th><th class="n">${S.dim==='prof'?'Struct.':'Prof.'}</th><th class="n">Réaction fav.</th><th class="n">Cdes</th><th class="n">Qté dem.</th><th class="n">Qté livrée</th><th class="n">Valeur (BIF)</th><th class="n">Échant.</th>${opt.dims.includes('del')&&S.dim!=='del'?'<th class="n">Délégués</th>':''}</tr></thead><tbody>
+ ${L1.map(x=>`<tr><td>${esc(S.dim==='w'?wkLabel(x.k):x.k)}</td><td class="n">${x.vis}</td><td class="n">${x.pres}</td><td class="n">${S.dim==='prof'?x.structs.size:x.profs.size}</td><td class="n">${fav(x)}</td><td class="n">${x.cde}</td><td class="n">${fmt(x.q)}</td><td class="n">${fmt(x.ql)}</td><td class="n">${fmt(x.val)}</td><td class="n">${fmt(x.ech)}</td>${opt.dims.includes('del')&&S.dim!=='del'?`<td class="n">${x.dels.size}</td>`:''}</tr>`).join('')}
+ <tr style="font-weight:700"><td>Total</td><td class="n">${tot('vis')}</td><td class="n">${tot('pres')}</td><td class="n"></td><td class="n"></td><td class="n">${tot('cde')}</td><td class="n">${fmt(tot('q'))}</td><td class="n">${fmt(tot('ql'))}</td><td class="n">${fmt(tot('val'))}</td><td class="n">${fmt(tot('ech'))}</td>${opt.dims.includes('del')&&S.dim!=='del'?'<td></td>':''}</tr></tbody></table></div>
+ <p class="note" style="margin:8px 0 0">Réaction favorable : part des visites avec une réaction favorable ou très favorable. Commandes annulées exclues. ${S.prod?'Filtré sur '+esc(S.prod)+'.':''}</p></div>`:`<div class="card note">Aucune donnée pour cette période${S.prod?' et ce produit':''}.</div>`}</div>`}
+function wkLabel(id){try{const w=wkFromId(String(id));return 'S'+w.w+' · '+fd(w.mon)}catch(e){return id}}
+function bindAna(root){root.querySelectorAll('.ana').forEach(a=>{const S=ANS[a.dataset.ctx];
+ a.querySelectorAll('[data-adim]').forEach(b=>b.onclick=()=>{S.dim=b.dataset.adim;render()});
+ const p=a.querySelector('[data-aprod]');if(p)p.onchange=()=>{S.prod=p.value;render()};
+ const so=a.querySelector('[data-asort]');if(so)so.onchange=()=>{S.sort=so.value;render()}})}
 let psSel='',psSort='val';
 function prodStats(D){const T=D.R0.tables;if(!T)return null;
  const rowsOf=src=>{const t=T[src];if(!t)return[];const H=t.headers,iD=H.indexOf('Délégué'),iS=H.indexOf('Semaine');return t.rows.filter(r=>selOK(r[iD])&&/^\d{4}-S\d\d$/.test(String(r[iS]))&&inRecvP(wkFromId(String(r[iS])).mon)).map(r=>{const o={};H.forEach((h,i)=>o[h]=r[i]);return o})};
@@ -945,6 +994,7 @@ function vRecv(){
  {const G={};D.rows.forEach(r=>(G[stOf(r)]=G[stOf(r)]||[]).push(r));
   h+=`<div class="sec">Rapports par statut</div>${[STV.att,STV.val,STV.ren,STV.app,'Sans statut'].filter(k=>G[k]).map(k=>`<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">${stBadge(k)}<b>${G[k].length}</b></div>${G[k].map(r=>`<div class="item"><div class="tx"><b>${esc(r['Délégué'])} · ${esc(r['Semaine'])}</b><small>Visites ${num(r['Visites'])} / ${num(r['Obj. visites'])} · soumis le ${esc(fd(String(r['Soumis le']||r['Reçu le']).slice(0,10)))}</small>${stDetail(r).map(x=>`<small>${esc(x)}</small>`).join('')}</div></div>`).join('')}</div>`).join('')}`}
  if(isDG())h+=prodStatsHTML(D);
+ if(D.R0.tables)h+=anaHTML('rv',evTables(D.R0.tables,(d,w)=>selOK(d)&&/^\d{4}-S\d\d$/.test(w)&&inRecvP(wkFromId(w).mon)),{title:'Analyse croisée · '+grpLabel()+' · '+recvLabel()[0],sub:'Choisissez l’axe d’analyse (délégué, produit, structure, professionnel, semaine), un produit et le critère de classement. La période et les délégués se choisissent plus haut.',dims:['del','prod','struct','prof','w']});
  h+=`<div class="sec">Objectifs et réalisations · ${esc(grpLabel())}</div><div class="kpis">${OBJP.map(([a,b])=>kpi(a,D.S(a),D.S(b))).join('')}</div>
  <div class="sec">Activité, commandes et transport</div><div class="kpis">${AUTRES.map(a=>kpi(a,D.S(a))).join('')}</div>`;
  if(!isDG())h+=prodStatsHTML(D);
@@ -1022,6 +1072,7 @@ function vRep(){
  return `${recvToggle()}<div class="chips">${PT.map(([k,n])=>`<button class="chip ${k===perT?'on':''}" data-pt="${k}">${n}</button>`).join('')}</div>
  <div class="per"><button class="arr" data-pm="-1" aria-label="Période précédente">‹</button><div class="lb"><b>${esc(l1)}</b><span>${esc(l2)}</span></div><button class="arr" data-pm="1" aria-label="Période suivante">›</button></div>
  <h2 class="find">${esc(find)}</h2>
+ ${anaHTML('me',evLocal(d=>d&&pkey(perT,d)===perK),{title:'📊 Mes statistiques en temps réel',sub:'Calculées à partir de vos saisies, mises à jour à chaque enregistrement. Période : '+esc(l1)+'.',dims:['prod','struct','prof','w']})}
  ${perT==='sem'&&STANDALONE&&SUBOK()&&!isRev()&&!(confGet().admin&&!confGet().dl)?`<div class="card" style="background:var(--s2)"><b>Rapport hebdomadaire</b><p class="note" style="margin:4px 0 12px">${SUBOK()?(subStatus(perK)?esc(subStatus(perK).t):'Pas encore soumis à l’administrateur.'):'L’envoi à l’administrateur n’est pas encore configuré.'}</p>${(()=>{const m=myStat(perK);return m&&m['Statut']?`<div style="margin:-4px 0 12px">${stBadge(m['Statut'])}${stDetail(m).map(x=>`<p class="note" style="margin:4px 0 0">${esc(x)}</p>`).join('')}${m['Statut']===STV.ren?'<p class="note" style="margin:6px 0 0;color:var(--wa)">Corrigez vos saisies de la semaine, puis renvoyez le rapport.</p>':''}</div>`:''})()}${(()=>{return `<div class="f"><label>Destinataires du rapport (fixés par l’administrateur)</label><div style="background:var(--s1);border-radius:12px;padding:12px;font-weight:600;overflow-wrap:anywhere">${destList().length?esc(destList().join(', ')):'Aucun destinataire défini'}</div><div class="auto">${destSt==='old'?'Le script du Google Sheets n’est pas à jour (version 6) : la liste des destinataires ne peut pas être lue. Prévenez l’administrateur.':destList().length?'Modifiable uniquement par l’administrateur (onglet Plus).':'Le rapport sera soumis sans e-mail tant que l’administrateur n’a pas défini les destinataires.'} <button type="button" class="lk" id="dref" style="background:none;border:0;color:var(--sky);padding:0;font-weight:600;min-height:32px">Actualiser la liste</button></div></div>
  
  ${(()=>{const m=myStat(perK);return m&&(m['Statut']===STV.val||m['Statut']===STV.app)})()?`<p class="note" style="font-weight:600">🔒 Rapport ${myStat(perK)['Statut']===STV.app?'approuvé':'validé par le superviseur'} : il ne peut plus être renvoyé, sauf s’il vous est retourné pour correction.</p>`:`<button class="btn p w" id="sub">${myStat(perK)&&myStat(perK)['Statut']===STV.ren?'Renvoyer le rapport corrigé':subStatus(perK)?'Soumettre à nouveau (remplace l’envoi précédent)':'Soumettre le rapport'}</button>`}`})()}</div>`:''}
@@ -1517,6 +1568,8 @@ function bindView(){
  v.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=TPL[+b.dataset.tpl];if(x&&x.x.fn)x.x.fn()});
  v.querySelectorAll('[data-tprep]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=TPL[+b.dataset.tprep];if(x)reportPlan(x.p.id)});
  v.querySelectorAll('[data-tpr]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=TPL[+b.dataset.tpr];if(x)openForm('pln',x.p.id)});
+ bindAna(v);
+ v.querySelectorAll('[data-gostats]').forEach(b=>b.onclick=()=>{tab='rep';recvMode=false;render();setTimeout(()=>{const a=document.querySelector('.ana');if(a)a.scrollIntoView({behavior:'smooth',block:'start'})},60)});
  v.querySelectorAll('[data-pss]').forEach(b=>b.onclick=()=>{psSort=b.dataset.pss;render()});
  v.querySelectorAll('[data-psr]').forEach(b=>b.onclick=()=>{psSel=psSel===b.dataset.psr?'':b.dataset.psr;render();setTimeout(()=>{const e=[...document.querySelectorAll('#view .sec')].find(s=>/^Détail/.test(s.textContent));if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60)});
  v.querySelectorAll('[data-todo]').forEach(b=>b.onclick=e=>{e.stopPropagation();TODO[b.dataset.todo].act.fn()});
