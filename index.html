@@ -175,6 +175,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 html.dmc nav.tabs{background:#082447}html.dmc .toast{color:#072040}html.dmc .track{background:#06203f40}html.dmc .minis div{background:#06203f2a}
 .qrc{text-align:center}.qrlk{font-size:34px;margin-bottom:4px}.qrw{display:inline-block;background:#fff;padding:8px;border-radius:14px;line-height:0}.qru{display:block;color:var(--mut);margin-top:6px;word-break:break-all}.qrc .row{justify-content:center}
 .gd .sec small{font-weight:400;color:var(--mut);margin-left:6px}.gst{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--s2)}.gst:last-child{border-bottom:0}.gst>i{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;background:#8fd3ff;color:#06263d}.gst.ok>i{background:var(--pk);color:var(--on)}.gst.opt>i,.gst.in>i{background:var(--s2);color:var(--sky)}.gst>div{flex:1;min-width:0}.gst b{display:block}.gst small{display:block;color:var(--mut);margin-top:2px;line-height:1.4}.gst .go,.gprep .go{background:var(--pk);color:var(--on);border:0;border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;font-weight:700;flex:none;max-width:40%}.grl{margin:0;padding-left:18px;line-height:1.5}.grl li{margin:6px 0}.glink{display:block;width:100%;margin-top:12px;background:var(--s1);border:1px dashed var(--ln);color:var(--sky);border-radius:12px;padding:12px;font:inherit;font-weight:700}.gprep{display:flex;flex-direction:column;gap:4px;border:1px solid #8fd3ff;cursor:pointer}.gprep small{color:var(--mut)}.gprep .go{align-self:flex-start;margin-top:6px}
+.dgb{border:1px solid var(--sky)}.dgb small{display:block;color:var(--mut);margin-top:4px}
 .catbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-4px 0 10px;padding:6px 10px;border-radius:12px;background:var(--s1);font-size:13px;color:var(--mut)}.catbar b{color:#fff}.catbar button{border:0;border-radius:99px;padding:6px 12px;font:inherit;font-weight:700;font-size:12px;background:var(--s2);color:var(--sky)}
 </style>
 <div id="sheets"></div>
@@ -459,7 +460,7 @@ function dlSheet(){
    <div class="f"><label for="dln">Nom du délégué <em>*</em></label><input id="dln" autocomplete="off" placeholder="Prénom NOM" value="${esc(edit?edit.nom:'')}"></div>
    <div class="g2"><div class="f"><label for="dlz">Zone</label><select id="dlz"><option value="">—</option>${zs.concat(edit&&edit.zone&&!zs.includes(edit.zone)?[edit.zone]:[]).map(z=>`<option ${edit&&edit.zone===z?'selected':''}>${esc(z)}</option>`).join('')}</select></div>
    <div class="f"><label for="dle">E-mail</label><input id="dle" type="email" inputmode="email" autocapitalize="off" value="${esc(edit?edit.email:'')}"></div></div>
-   <div class="f"><label for="dlr">Rôle</label><select id="dlr">${['Délégué','Superviseur','Directeur'].map(x=>`<option ${(edit?edit.role||'Délégué':'Délégué')===x?'selected':''}>${x}</option>`).join('')}</select><p class="note">Superviseur : valide les rapports. Directeur : approuve les rapports validés. Chacun ouvre l’application avec son code.</p></div>
+   <div class="f"><label for="dlr">Rôle</label><select id="dlr">${['Délégué','Superviseur','Directeur',DGR].map(x=>`<option ${(edit?edit.role||'Délégué':'Délégué')===x?'selected':''}>${x}</option>`).join('')}</select><p class="note">Superviseur : valide les rapports. Directeur : approuve les rapports validés. Chacun ouvre l’application avec son code.</p></div>
    <div class="row"><button class="btn p" data-save>${edit?'Enregistrer':'Créer le délégué et son code'}</button>${edit?'<button class="btn" data-cancel>Annuler</button>':''}</div></div>
   <div class="sec">Délégués (${D.dls.length})</div>
   ${D.dls.length?D.dls.map(d=>`<div class="card" style="margin-bottom:10px;${d.actif?'':'opacity:.6'}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>${esc(d.nom)}</b>${d.role&&d.role!=='Délégué'?` <span class="stb b">${esc(d.role)}</span>`:''}<small style="display:block;color:var(--mut)">${esc([d.zone,d.email].filter(Boolean).join(' · '))}</small><small style="display:block;color:var(--mut)">Dernière connexion : ${fdt(d.vu)}${d.actif?'':' · <b style="color:var(--bad)">désactivé</b>'}</small></div>
@@ -488,7 +489,9 @@ function dlSheet(){
 /* ============ Validation / approbation des rapports ============ */
 const STV={att:'En attente de validation',val:'Validé – à approuver',app:'Approuvé',ren:'Renvoyé pour correction'};
 const myRole=()=>{const d=confGet().dl;return d&&d.role||''};
-const isRev=()=>STANDALONE&&SUBOK()&&(myRole()==='Superviseur'||myRole()==='Directeur');
+const DGR='Direction générale';
+const isDG=()=>STANDALONE&&SUBOK()&&myRole()===DGR;
+const isRev=()=>STANDALONE&&SUBOK()&&(myRole()==='Superviseur'||myRole()==='Directeur'||myRole()===DGR);
 function myStat(k){return (confGet().statuts||[]).find(x=>x.s===k)||null}
 const stCls=st=>st===STV.app?'ok':st===STV.val?'b':st===STV.ren?'h':'m';
 function stBadge(st){return st?`<span class="stb ${st==='Sans statut'?'':stCls(st)}" ${st==='Sans statut'?'style="background:var(--s2);color:var(--mut)"':''}>${esc(st)}</span>`:''}
@@ -501,10 +504,10 @@ async function decide(row,decision,com){
   if(!j.ok){toast(j.error==='code'?'Le script du Google Sheets n’est pas encore à jour (version 12)':j.error||'Refusé',1);return false}
   Object.assign(row,j.val||{});if(RECV)lss(PFX+'recv',RECV);toast(decision==='valider'?'Rapport validé : la direction est prévenue':decision==='approuver'?'Rapport approuvé':'Rapport renvoyé au délégué pour correction');return true}
  catch(e){toast('Envoi impossible : réseau ou script non à jour (version 12)',1);return false}}
-function decList(D){const role=isRev()?myRole():'admin';
+function decList(D){if(isDG())return [];const role=isRev()?myRole():'admin';
  const want=r=>{const st=r['Statut']||'';return role==='Superviseur'?st===STV.att:role==='Directeur'?st===STV.val:(st===STV.att||st===STV.val)};
  return ((D&&D.R0.soumissions)||[]).filter(want).sort((a,b)=>String(a['Semaine']).localeCompare(String(b['Semaine'])))}
-function vToDecide(D){
+function vToDecide(D){if(isDG())return '';
  const role=isRev()?myRole():'admin';const L0=decList(D);
  const lab=role==='Superviseur'?'à valider':role==='Directeur'?'à approuver':'à valider ou approuver';
  return `<div class="sec">Rapports ${lab} (${L0.length})</div><div class="card">${L0.length?L0.map((r,i)=>{const st=r['Statut'];const canV=st===STV.att&&role!=='Directeur',canA=st===STV.val&&role!=='Superviseur';
@@ -614,6 +617,7 @@ function render(){
  if(!fixedZ){fixedZ=true;try{fixSemZero()}catch(e){}}
  applyLists();
  try{syncAutoPla()}catch(e){}
+ {const dg=isDG();document.querySelectorAll('#tabs [data-t=home],#tabs [data-t=reg],#tabs [data-t=add]').forEach(b=>b.style.display=dg?'none':'');if(dg){if(tab==='home'||tab==='reg')tab='rep';recvMode=true;if(!RECV&&!lsg(PFX+'recv',null)&&!recvLoading&&!window.__dgL){window.__dgL=1;setTimeout(loadRecv,50)}}}
  document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
  const v=$('#view');
  v.innerHTML=tab==='home'?vHome():tab==='reg'?vReg():tab==='rep'?vRep():vSet();
@@ -869,7 +873,7 @@ const sel1=()=>recvSel.length===1?recvSel[0]:'';const selOK=d=>!recvSel.length||
 const grpLabel=()=>recvSel.length===1?recvSel[0]:recvSel.length>1?recvSel.length+' délégués : '+recvSel.join(', '):'Équipe (tous les délégués)';
 const grpFile=()=>recvSel.length===1?recvSel[0]:recvSel.length>1?recvSel.length+' delegues':'equipe';
 const canRecv=()=>(STANDALONE&&!!ADM&&isAdmin()&&SUBOK())||isRev();
-function recvToggle(){return canRecv()?`<div class="chips" style="margin-bottom:10px"><button class="chip ${recvMode?'':'on'}" data-rv="0">Mes rapports</button><button class="chip ${recvMode?'on':''}" data-rv="1">Rapports reçus des délégués${isRev()?' · '+(myRole()==='Superviseur'?'à valider':'à approuver'):''}</button></div>`:''}
+function recvToggle(){if(isDG())return `<div class="card dgb"><b>👔 Direction générale · consultation</b><small>Accès en lecture seule aux rapports soumis par les délégués et aux statistiques par produit, pour orienter les décisions. Aucune saisie ni validation.</small></div>`;return canRecv()?`<div class="chips" style="margin-bottom:10px"><button class="chip ${recvMode?'':'on'}" data-rv="0">Mes rapports</button><button class="chip ${recvMode?'on':''}" data-rv="1">Rapports reçus des délégués${isRev()?' · '+(myRole()==='Superviseur'?'à valider':'à approuver'):''}</button></div>`:''}
 async function loadRecv(){
  if(recvLoading)return;let qs;if(isRev())qs='?t='+encodeURIComponent(tok());else{const key=await getAdmKey();if(!key)return;qs='?k='+encodeURIComponent(key)}
  recvLoading=true;render();
@@ -894,6 +898,37 @@ function recvData(){
 }
 const OBJP=[['Visites','Obj. visites'],['Présentations','Obj. présentations'],['Nouveaux prescripteurs','Obj. nouveaux prescripteurs'],['Nouvelles structures','Obj. nouvelles structures'],['Commandes','Obj. commandes'],['Valeur commandes (BIF)','Obj. valeur commandes (BIF)'],['Activités collectives','Obj. activités collectives']];
 const AUTRES=['Professionnels sensibilisés','Structures visitées','Prescripteurs fidélisés','Opportunités','Valeur livrée (BIF)','Échantillons distribués','Participants','Jours travaillés','Transport engagé (BIF)','Remboursé (BIF)'];
+let psSel='',psSort='val';
+function prodStats(D){const T=D.R0.tables;if(!T)return null;
+ const rowsOf=src=>{const t=T[src];if(!t)return[];const H=t.headers,iD=H.indexOf('Délégué'),iS=H.indexOf('Semaine');return t.rows.filter(r=>selOK(r[iD])&&/^\d{4}-S\d\d$/.test(String(r[iS]))&&inRecvP(wkFromId(String(r[iS])).mon)).map(r=>{const o={};H.forEach((h,i)=>o[h]=r[i]);return o})};
+ const lb=(t,k)=>labelOf(t,k),P={},g=n=>P[n]||(P[n]={nom:n,pres:0,profs:new Set(),dels:new Set(),fav:0,neu:0,def:0,obj:{},cde:0,qd:0,ql:0,val:0,ech:0,act:0,part:0,structs:new Set(),per:{}});
+ const pd=(x,d)=>x.per[d]||(x.per[d]={pres:0,val:0,ech:0});
+ for(const v of rowsOf('Visites')){const d=v['Délégué'];for(const k of ['p1','p2','p3']){const n=v[lb('vis',k)];if(!n)continue;const x=g(n);x.pres++;pd(x,d).pres++;x.dels.add(d);if(v[lb('vis','prof')])x.profs.add(v[lb('vis','prof')]);if(v[lb('vis','struct')])x.structs.add(v[lb('vis','struct')]);
+   if(k==='p1'){const re=String(v[lb('vis','reaction')]||'');if(/Très favorable|Favorable/i.test(re))x.fav++;else if(/Défavorable|Réticent|Négati/i.test(re))x.def++;else if(re)x.neu++;const ob=v[lb('vis','objection')];if(ob&&!/^Aucun/.test(ob))x.obj[ob]=(x.obj[ob]||0)+1}}}
+ for(const c of rowsOf('Commandes')){const n=c[lb('cde','prod')];if(!n)continue;const x=g(n),d=c['Délégué'];if(/Annul/.test(String(c[lb('cde','statut')]||'')))continue;x.cde++;x.qd+=num(c[lb('cde','qte')]);x.ql+=num(c[lb('cde','qLiv')]);const m=num(c['Montant (BIF)']);x.val+=m;pd(x,d).val+=m;x.dels.add(d)}
+ for(const e of rowsOf('Échantillons')){const n=e[lb('ech','prod')];if(!n)continue;if(!/Distribution|Prêt/.test(String(e[lb('ech','mvt')]||'')))continue;const x=g(n);const q=num(e[lb('ech','qte')]);x.ech+=q;pd(x,e['Délégué']).ech+=q}
+ for(const a of rowsOf('Activités promo')){const n=a[lb('act','prod')];if(!n)continue;const x=g(n);x.act++;x.part+=num(a[lb('act','part')])}
+ return Object.values(P)}
+function prodStatsHTML(D){const L0=prodStats(D);
+ if(!L0)return `<div class="sec">Statistiques par produit</div><div class="card note">Touchez « Actualiser » pour charger le détail des saisies (le Google Sheets doit avoir la dernière version du script).</div>`;
+ if(!L0.length)return `<div class="sec">Statistiques par produit</div><div class="card note">Aucune donnée produit pour cette période.</div>`;
+ const SO={val:['Valeur commandée',x=>x.val],pres:['Présentations',x=>x.pres],ech:['Échantillons',x=>x.ech],profs:['Professionnels touchés',x=>x.profs.size]};
+ const L1=L0.slice().sort((a,b)=>SO[psSort][1](b)-SO[psSort][1](a)),tv=L0.reduce((a,x)=>a+x.val,0),tp=L0.reduce((a,x)=>a+x.pres,0),mx=Math.max(1,...L1.map(SO[psSort][1]));
+ const favP=x=>{const n=x.fav+x.neu+x.def;return n?Math.round(100*x.fav/n)+' %':'–'};
+ let h=`<div class="sec">Statistiques par produit · ${esc(grpLabel())}</div>
+ <div class="kpis">${kpi('Produits promus',L0.filter(x=>x.pres).length)}${kpi('Présentations',tp)}${kpi('Valeur commandée (BIF)',fmt(tv))}${kpi('Échantillons distribués',fmt(L0.reduce((a,x)=>a+x.ech,0)))}</div>
+ <div class="chips" style="margin:10px 0">${Object.entries(SO).map(([k,[n]])=>`<button class="chip ${psSort===k?'on':''}" data-pss="${k}">Trier : ${n}</button>`).join('')}</div>
+ <div class="card bars">${L1.slice(0,8).map(x=>`<div class="br"><div><b>${esc(x.nom)}</b><span>${psSort==='val'?fmt(x.val)+' BIF':fmt(SO[psSort][1](x))}</span></div><div class="track"><i style="width:${SO[psSort][1](x)/mx*100}%"></i></div></div>`).join('')}</div>
+ <div class="card"><div class="scroll"><table><thead><tr><th>Produit</th><th class="n">Présent.</th><th class="n">Prof.</th><th class="n">Réaction fav.</th><th class="n">Commandes</th><th class="n">Qté dem.</th><th class="n">Qté livrée</th><th class="n">Valeur (BIF)</th><th class="n">Part</th><th class="n">Échant.</th></tr></thead><tbody>
+ ${L1.map(x=>`<tr data-psr="${esc(x.nom)}" style="cursor:pointer"><td>${psSel===x.nom?'▾ ':'▸ '}${esc(x.nom)}</td><td class="n">${x.pres}</td><td class="n">${x.profs.size}</td><td class="n">${favP(x)}</td><td class="n">${x.cde}</td><td class="n">${fmt(x.qd)}</td><td class="n">${fmt(x.ql)}</td><td class="n">${fmt(x.val)}</td><td class="n">${tv?Math.round(100*x.val/tv)+' %':'–'}</td><td class="n">${fmt(x.ech)}</td></tr>`).join('')}</tbody></table></div><p class="note" style="margin:8px 0 0">Touchez un produit pour le détail. Réaction favorable : part des visites où le produit était présenté en premier avec une réaction favorable ou très favorable. Commandes annulées exclues.</p></div>`;
+ const x=L0.find(y=>y.nom===psSel);
+ if(x){const ob=Object.entries(x.obj).sort((a,b)=>b[1]-a[1]).slice(0,5),pr=Object.entries(x.per).sort((a,b)=>b[1].val-a[1].val||b[1].pres-a[1].pres);
+  h+=`<div class="sec">Détail · ${esc(x.nom)}</div><div class="card">
+   <div class="kpis">${kpi('Présentations',x.pres)}${kpi('Structures touchées',x.structs.size)}${kpi('Taux de livraison',x.qd?Math.round(100*x.ql/x.qd)+' %':'–')}${kpi('Activités collectives',x.act+(x.part?' · '+x.part+' part.':''))}</div>
+   <p style="margin:10px 0 4px"><b>Réactions</b> (produit présenté en premier) : ${x.fav} favorable(s) · ${x.neu} neutre(s) · ${x.def} défavorable(s)</p>
+   <p style="margin:6px 0 4px"><b>Objections principales</b> : ${ob.length?ob.map(([n,c])=>esc(n)+' ('+c+')').join(' · '):'aucune signalée'}</p>
+   <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Délégué</th><th class="n">Présent.</th><th class="n">Valeur (BIF)</th><th class="n">Échant.</th></tr></thead><tbody>${pr.map(([d,v])=>`<tr><td>${esc(d)}</td><td class="n">${v.pres}</td><td class="n">${fmt(v.val)}</td><td class="n">${fmt(v.ech)}</td></tr>`).join('')}</tbody></table></div></div>`}
+ return h}
 function vRecv(){
  $('#hTitle').textContent='Rapports reçus';$('#hSub').textContent='Délégués · Google Sheets';
  const D=recvData();const [l1,l2]=recvLabel();
@@ -909,8 +944,10 @@ function vRecv(){
  if(!D.rows.length)return h+'<div class="card note">Aucun rapport '+(recvSt?'« '+esc(recvSt)+' » ':'reçu ')+'pour cette période.</div>';
  {const G={};D.rows.forEach(r=>(G[stOf(r)]=G[stOf(r)]||[]).push(r));
   h+=`<div class="sec">Rapports par statut</div>${[STV.att,STV.val,STV.ren,STV.app,'Sans statut'].filter(k=>G[k]).map(k=>`<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">${stBadge(k)}<b>${G[k].length}</b></div>${G[k].map(r=>`<div class="item"><div class="tx"><b>${esc(r['Délégué'])} · ${esc(r['Semaine'])}</b><small>Visites ${num(r['Visites'])} / ${num(r['Obj. visites'])} · soumis le ${esc(fd(String(r['Soumis le']||r['Reçu le']).slice(0,10)))}</small>${stDetail(r).map(x=>`<small>${esc(x)}</small>`).join('')}</div></div>`).join('')}</div>`).join('')}`}
+ if(isDG())h+=prodStatsHTML(D);
  h+=`<div class="sec">Objectifs et réalisations · ${esc(grpLabel())}</div><div class="kpis">${OBJP.map(([a,b])=>kpi(a,D.S(a),D.S(b))).join('')}</div>
  <div class="sec">Activité, commandes et transport</div><div class="kpis">${AUTRES.map(a=>kpi(a,D.S(a))).join('')}</div>`;
+ if(!isDG())h+=prodStatsHTML(D);
  if(!sel1()){const per={};for(const r of D.rows)(per[r['Délégué']]=per[r['Délégué']]||[]).push(r);
   h+=`<div class="sec">Par délégué</div><div class="card"><div class="scroll"><table><thead><tr><th>Délégué</th><th class="n">Rapports</th><th class="n">Visites</th><th class="n">Taux</th><th class="n">Commandes (BIF)</th><th class="n">Transport</th></tr></thead><tbody>${Object.entries(per).map(([d,rs])=>{const s=k=>rs.reduce((a,r)=>a+num(r[k]),0);return `<tr><td><button class="chip" data-rd="${esc(d)}" style="min-height:34px;padding:6px 10px">${esc(d)}</button></td><td class="n">${rs.length}</td><td class="n">${s('Visites')} / ${fmt(s('Obj. visites'))}</td><td class="n">${pct(s('Visites'),s('Obj. visites'))}</td><td class="n">${fmt(s('Valeur commandes (BIF)'))}</td><td class="n">${fmt(s('Transport engagé (BIF)'))}</td></tr>`}).join('')}</tbody></table></div></div>`}
  else h+=`<div class="sec">Par semaine</div><div class="card"><div class="scroll"><table><thead><tr><th>Semaine</th><th class="n">Visites</th><th class="n">Taux</th><th class="n">Commandes (BIF)</th><th>Reçu le</th><th>Statut</th></tr></thead><tbody>${D.rows.map(r=>`<tr><td>${esc(r['Semaine'])}</td><td class="n">${num(r['Visites'])} / ${num(r['Obj. visites'])}</td><td class="n">${pct(num(r['Visites']),num(r['Obj. visites']))}</td><td class="n">${fmt(num(r['Valeur commandes (BIF)']))}</td><td>${esc(fd(String(r['Reçu le']).slice(0,10)))}</td><td>${stBadge(stOf(r))}</td></tr>`).join('')}</tbody></table></div></div>`;
@@ -1477,6 +1514,8 @@ function bindView(){
  v.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=TPL[+b.dataset.tpl];if(x&&x.x.fn)x.x.fn()});
  v.querySelectorAll('[data-tprep]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=TPL[+b.dataset.tprep];if(x)reportPlan(x.p.id)});
  v.querySelectorAll('[data-tpr]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=TPL[+b.dataset.tpr];if(x)openForm('pln',x.p.id)});
+ v.querySelectorAll('[data-pss]').forEach(b=>b.onclick=()=>{psSort=b.dataset.pss;render()});
+ v.querySelectorAll('[data-psr]').forEach(b=>b.onclick=()=>{psSel=psSel===b.dataset.psr?'':b.dataset.psr;render();setTimeout(()=>{const e=[...document.querySelectorAll('#view .sec')].find(s=>/^Détail/.test(s.textContent));if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60)});
  v.querySelectorAll('[data-todo]').forEach(b=>b.onclick=e=>{e.stopPropagation();TODO[b.dataset.todo].act.fn()});
  v.querySelectorAll('[data-al]').forEach(b=>b.onclick=e=>{e.stopPropagation();ALR[b.dataset.al].act.fn()});
  v.querySelectorAll('[data-vst]').forEach(b=>b.onclick=e=>{e.stopPropagation();const r=rec(b.dataset.vst);if(r)showReco(r)});
