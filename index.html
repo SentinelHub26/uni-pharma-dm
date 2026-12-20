@@ -276,7 +276,7 @@ function rec(id){if(st.recs[id])return st.recs[id];if(BASE[id])return BASE[id];c
 function all(t){const m={};for(const id in BASE)if(BASE[id].t===t)m[id]=BASE[id];{const R0=centralRef()[t];if(Array.isArray(R0))for(const r of R0)if(r&&r.id)m[r.id]=Object.assign({},r,{t,u:0,central:1})}for(const id in st.recs){const r=st.recs[id];if(r.t===t)m[id]=r}return Object.values(m).filter(r=>!r.del)}
 function cfg(){const c=st.recs.cfg||{};const p=SEED.params;const C=(confGet().config||{}).params||{};const DL=confGet().dl||null;return{inactivite:num(C.inactivite??c.inactivite??30),delegue:(DL&&DL.nom)||(c.delegue??p.delegue),zone:(DL&&DL.zone)||(C.zone??c.zone??p.zone),forfait:num(C.forfait??c.forfait??p.forfait),alertePerem:num(C.alertePerem??c.alertePerem??p.alertePerem),budget:C.budget??c.budget??p.budgetMois,emailResp:c.emailResp||'',obj:Object.assign({},p.obj,c.obj||{},C.obj||{})}}
 let col=null,flushing=false,canWrite=true;
-function put(r){r.u=Date.now();if(r.t==='vis'&&!r.del){try{if(visDone(r))r.fini=1;else delete r.fini}catch(e){}}st.recs[r.id]=r;if(!st.dirty.includes(r.id))st.dirty.push(r.id);saveLocal();flush()}
+function put(r){if(isDG())return r;r.u=Date.now();if(r.t==='vis'&&!r.del){try{if(visDone(r))r.fini=1;else delete r.fini}catch(e){}}st.recs[r.id]=r;if(!st.dirty.includes(r.id))st.dirty.push(r.id);saveLocal();flush()}
 async function flush(){if(!col||flushing||!canWrite)return;flushing=true;try{while(st.dirty.length){const id=st.dirty[0],r=st.recs[id];if(r)await col.doc(id).set(JSON.parse(JSON.stringify(r)));st.dirty.shift();saveLocal()}syncUI('on')}catch(e){if(e&&e.code==='invalid_argument'){canWrite=false;syncUI('err','Lecture seule')}else syncUI('off')}flushing=false}
 function syncUI(s,txt){const b=$('#sync');b.className=s==='on'?'on':s==='err'?'err':'';b.querySelector('span').textContent=txt||({on:'Synchronisé',off:'Hors ligne',local:'Sur l’appareil',wait:'Connexion…'}[s]||s)}
 async function initSync(){
@@ -643,7 +643,7 @@ function planState(p){const t=p.date;
   if(c)return{lab:'Enregistrer la livraison',txt:'Commande en attente : '+(c.prod||'')+(c.qte?' · '+c.qte:'')+' ('+(c.statut||'')+')',fn:()=>{openForm('cde',c.id);setTimeout(()=>{const top=stack[stack.length-1];const pn=top&&top.querySelector('.pn');if(pn)goField(pn,'statut')},250)}};
   return{lab:'Saisir la livraison',txt:'Aucune commande en attente pour cette structure',fn:()=>openForm('stc',null,{date:t,mvt:'Livraison / Vente',struct:p.struct||'',prod:p.p1||''})}}
  return{lab:'Marquer réalisée',fn:()=>{const r=rec(p.id);if(r){put(Object.assign({},r,{fait:1}));toast('Activité marquée comme réalisée');render()}}}}
-function reportPlan(id){const p=rec(id);if(!p)return;const MR=(L.motifsReport&&L.motifsReport.length?L.motifsReport:['Professionnel absent / indisponible','Autre (préciser)']);
+function reportPlan(id){if(isDG())return;const p=rec(id);if(!p)return;const MR=(L.motifsReport&&L.motifsReport.length?L.motifsReport:['Professionnel absent / indisponible','Autre (préciser)']);
  const nx=new Date(today()+'T12:00:00');nx.setDate(nx.getDate()+1);if(nx.getDay()===6)nx.setDate(nx.getDate()+2);if(nx.getDay()===0)nx.setDate(nx.getDate()+1);
  const wrap=document.createElement('div');wrap.className='sheet';
  wrap.innerHTML=`<div class="pn" role="dialog" aria-modal="true"><div class="hd"><h3>Reporter ${esc((p.type||'la visite').toLowerCase().startsWith('visite')?'la visite':'l’activité')}</h3><button type="button" data-x aria-label="Fermer">✕</button></div><div class="bd">
@@ -1046,6 +1046,9 @@ function vRep(){
  <div class="card">${o.qual.length?o.qual.map(({w,s})=>`<div class="item"><div class="tx"><b>Semaine ${w.w}</b>${[['Points forts',s.forts],['Difficultés',s.diff],['Opportunités',s.opps],['Non réalisé',s.nonReal],['Causes des écarts',s.causes],['Priorités semaine suivante',s.prioSuiv]].filter(x=>x[1]).map(x=>`<small><b style="display:inline">${x[0]} :</b> ${esc(x[1])}</small>`).join('')}</div></div>`).join(''):'<div class="empty">À renseigner dans « Ma semaine ».</div>'}</div>`;
 }
 function vSet(){
+ if(isDG()){const who=confGet().dl||{};$('#hTitle').textContent='Plus';$('#hSub').textContent='Direction générale · consultation';
+  return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px"><div><small style="color:var(--mut)">Connecté sur ce téléphone</small><b style="display:block">${esc(who.nom||'Direction générale')}</b><small style="color:var(--mut)">Direction générale · consultation seule</small></div><button class="btn" id="logout" style="background:var(--s2);color:#ffb4aa;white-space:nowrap">Se déconnecter</button></div>${catBar(1)}
+  <div class="card dgb"><b>👔 Accès en consultation</b><small>Cet accès permet uniquement de consulter les rapports soumis par les délégués et les statistiques (onglet Rapports). Aucune saisie, modification, validation ni paramétrage n’est possible.</small><button class="btn p w" type="button" id="dgrep" style="margin-top:10px">Voir les statistiques</button></div>`}
  const c=cfg();$('#hTitle').textContent='Plus';$('#hSub').textContent='Paramètres et données';
  const A=isAdmin();
  const who=confGet().dl;
@@ -1213,7 +1216,7 @@ const DK=PFX+'draft';
 const draftGet=()=>{try{return JSON.parse(localStorage.getItem(DK)||'null')}catch(e){return null}};
 function draftSet(o){try{o?localStorage.setItem(DK,JSON.stringify(o)):localStorage.removeItem(DK)}catch(e){}pillDraw()}
 function draftLabel(d){if(!d||!TYPES[d.t])return '';const v=d.vals||{};return TYPES[d.t].one+(d.id?' (correction)':'')+((v.prof||v.struct||v.prod||v.nom)?' · '+(v.prof||v.struct||v.prod||v.nom):'')}
-function pillDraw(){let p=document.getElementById('dpill');const d=draftGet();const open=stack.some(w=>w.dataset.form);
+function pillDraw(){if(isDG()){const p0=document.getElementById('dpill');if(p0)p0.remove();return}let p=document.getElementById('dpill');const d=draftGet();const open=stack.some(w=>w.dataset.form);
  document.body.classList.toggle('haspill',!!(d&&!open&&TYPES[d.t]));
  if(!d||open||!TYPES[d.t]){if(p)p.remove();return}
  if(!p){p=document.createElement('div');p.id='dpill';document.body.appendChild(p)}
@@ -1311,7 +1314,7 @@ function coherence(t,v,ex){const E=[],W=[];const pr=n=>prdBy(n),pf=n=>proBy(n),e
  return{E,W}}
 function readForm(pn){const d={};pn.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.hasAttribute('data-multi')){d[k]=[...el.querySelectorAll('.chip.on')].map(x=>x.dataset.v).join(SEP)}else if(el.hasAttribute('data-chips')){const on=el.querySelector('.chip.on');d[k]=on?on.dataset.v:''}else d[k]=el.value.trim()});return d}
 let STEP_NA=null;
-function openForm(t,id,pre,onDone,resumed){const stepNA=STEP_NA;STEP_NA=null;
+function openForm(t,id,pre,onDone,resumed){if(isDG()){toast('Accès en consultation seule : aucune saisie possible',1);return}const stepNA=STEP_NA;STEP_NA=null;
  const ex=id?rec(id):null;const d=Object.assign({},ex||{},pre||{});
  if(!ex){if(TYPES[t].k==='date'&&!d.date)d.date=today();if(['sui','pla'].includes(t)&&!d.sem)d.sem=t==='pla'?wk(addD(today(),7)).id:wk(today()).id;if(t==='sem'&&!d.wk)d.wk=wk(today()).id;if(t==='sem'&&(d.jt==null||d.jt===''))d.jt=joursAuto(wkFromId(d.wk)).length;
   if(t==='vis'&&!d.type)d.type='Suivi';if(t==='vis'&&!isAdmin())d.date=today();if(t==='cde'){d.statut=d.statut||'Reçue';d.resp=d.resp||'Délégué médical'}if(t==='act'&&!d.nature)d.nature='Individuelle';if(t==='stc'&&!d.mvt)d.mvt='Livraison / Vente';if(t==='pro'){d.seg=d.seg||'C';d.freq=d.freq??2}if(t==='prd')d.statut=d.statut||'Actif';if(t==='sem')d.zone=d.zone||cfg().zone}
@@ -1468,7 +1471,7 @@ function stepSum(t,r){const u=n=>num(n)+' unité'+(num(n)>1?'s':'');
  if(t==='mat')return [r.mat,r.prod,r.qte?u(r.qte):'',r.benef?'→ '+r.benef:''].filter(Boolean).join(' · ');
  if(t==='cde')return [r.prod,r.qte?u(r.qte):'',r.statut].filter(Boolean).join(' · ');
  if(t==='pln')return [fd(r.date),r.type,r.prof||r.struct,r.obj].filter(Boolean).join(' · ');return ''}
-function showReco(v){
+function showReco(v){if(isDG())return;
  const code=orient(v);const wrap=document.createElement('div');wrap.className='sheet';
  const done=new Set(((rec(v.id)||v).etapes)||[]),na=new Set(((rec(v.id)||v).nonRequis)||[]);
  const steps=[
@@ -1582,7 +1585,7 @@ function bindView(){
  const ao=$('#admon');if(ao)ao.onclick=()=>adminOn();
  const af=$('#admoff');if(af)af.onclick=()=>adminOff();
  const ca=$('#chgacc');if(ca)ca.onclick=()=>changeCode('access');
- const lo=$('#logout');if(lo)lo.onclick=()=>logout(lo);document.querySelectorAll('#view [data-guide]').forEach(b=>b.onclick=()=>guideSheet());document.querySelectorAll('#view [data-qr]').forEach(b=>b.onclick=()=>showQR());bindQR($('#view'));document.querySelectorAll('[data-swcat]').forEach(b=>b.onclick=()=>{if(hasDraftWarn())return;setCat(DMC?'med':'dmc')});
+ const lo=$('#logout');if(lo)lo.onclick=()=>logout(lo);{const g=$('#dgrep');if(g)g.onclick=()=>{tab='rep';recvMode=true;window.scrollTo(0,0);render()}}document.querySelectorAll('#view [data-guide]').forEach(b=>b.onclick=()=>guideSheet());document.querySelectorAll('#view [data-qr]').forEach(b=>b.onclick=()=>showQR());bindQR($('#view'));document.querySelectorAll('[data-swcat]').forEach(b=>b.onclick=()=>{if(hasDraftWarn())return;setCat(DMC?'med':'dmc')});
  const myc=$('#mycode');if(myc)myc.onclick=async()=>{const k=await LOCK.ask({title:'Mon code personnel',sub:'Saisissez le code personnel reçu de votre responsable (réseau nécessaire).',kind:'code',cancel:1,check:async v=>{const r=await ACCESS.check(v);if(r&&!r.err&&!confGet().dl)return{err:'Ce code n’est pas un code personnel. Vérifiez-le auprès de votre responsable.'};return r}});
   if(k&&!k.err){try{localStorage.setItem(PFX+'akey',k)}catch(e){}toast('Code personnel enregistré : bienvenue '+(confGet().dl||{}).nom);render()}};
  const dm=$('#dlman');if(dm)dm.onclick=()=>dlSheet();
@@ -1697,7 +1700,7 @@ function guideSheet(){const P=prepSteps(),pk=P.filter(x=>!x.opt),nOk=pk.filter(x
  $('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';wrap.querySelector('[data-x]').onclick=()=>closeTop();
  wrap.addEventListener('click',e=>{const b=e.target.closest('[data-gopen]');if(!b)return;e.preventDefault();gOpen(JSON.parse(b.dataset.gopen),()=>{closeTop();guideSheet()})})}
 function gOpen(o,done){const [t,x]=o;if(t==='@vis'){const v=rec(x);if(v)showReco(v);return}openForm(t,null,Object.assign({date:today()},x||{}),done)}
-function pickNew(){
+function pickNew(){if(isDG()){toast('Accès en consultation seule : aucune saisie possible',1);return}
  const wrap=document.createElement('div');wrap.className='sheet';
  const ks=['vis','cde','ech','act','pln','mat','stc','sui','sem'];
  wrap.innerHTML=`<div class="pn"><div class="hd"><h3>Que voulez-vous saisir ?</h3><button type="button" data-x aria-label="Fermer">✕</button></div><div class="bd"><div class="qa">${ks.map(k=>`<button class="${k==='vis'?'main':''}" data-k2="${k}">${svg(k)}${esc(SHORT[k])}</button>`).join('')}</div><button type="button" class="glink" data-guide>📘 Guide : dans quel ordre saisir, quels prérequis ?</button></div></div>`;
