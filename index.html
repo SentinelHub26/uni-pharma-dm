@@ -1116,7 +1116,7 @@ function vSet(){
  const c=cfg();$('#hTitle').textContent='Plus';$('#hSub').textContent='Paramètres et données';
  const A=isAdmin();
  const who=confGet().dl;
- return `${installCard()}${STANDALONE?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px"><div><small style="color:var(--mut)">Connecté sur ce téléphone</small><b style="display:block">${esc(who?who.nom:(confGet().admin?'Administrateur':c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:'Code d’accès commun'))}</b>${who&&who.role&&who.role!=='Délégué'?`<span class="stb b">${esc(who.role)}</span>`:''}${A?' <span class="stb ok">Admin</span>':''}</div><button class="btn" id="logout" style="background:var(--s2);color:#ffb4aa;white-space:nowrap">Se déconnecter</button></div>${catBar(1)}<div class="sec">📘 Guide d’utilisation</div><div class="card"><p class="note" style="margin-top:0">Ordre des saisies, prérequis à remplir avant chaque saisie et règles pour un rapport fiable.</p><button class="btn p w" type="button" data-guide>Ouvrir le guide</button></div><div class="sec">📲 Connecter un autre appareil</div><div class="card">${qrLocked()}</div>`:''}${STANDALONE&&ADM&&A?`<div class="sec">Administration</div><div class="card"${A?' style="background:var(--s2)"':''}>${A?`<p style="margin-top:0"><b>Mode administrateur actif sur ce téléphone.</b></p><p class="note">Vous pouvez modifier les paramètres et objectifs, valider les remboursements, supprimer des saisies, restaurer une sauvegarde, importer un classeur et vider les saisies.</p><p class="note">Les paramètres enregistrés plus bas (forfait, objectifs, budget, péremption, zone) s’appliquent automatiquement à tous les téléphones. Les produits et prix, structures, professionnels et options des menus restent gérés librement par chaque délégué sur son téléphone.</p>
+ return `${installCard()}${STANDALONE?`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px"><div><small style="color:var(--mut)">Connecté sur ce téléphone</small><b style="display:block">${esc(who?who.nom:(confGet().admin?'Administrateur':c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:'Code d’accès commun'))}</b>${who&&who.role&&who.role!=='Délégué'?`<span class="stb b">${esc(who.role)}</span>`:''}${A?' <span class="stb ok">Admin</span>':''}</div><button class="btn" id="logout" style="background:var(--s2);color:#ffb4aa;white-space:nowrap">Se déconnecter</button></div>${catBar(1)}<div class="sec">📘 Guide d’utilisation</div><div class="card"><p class="note" style="margin-top:0">Ordre des saisies, prérequis à remplir avant chaque saisie et règles pour un rapport fiable.</p><button class="btn p w" type="button" data-guide>Ouvrir le guide</button><button class="btn w" type="button" data-guidepdf style="margin-top:8px">⬇ Télécharger le guide (PDF)</button></div><div class="sec">📲 Connecter un autre appareil</div><div class="card">${qrLocked()}</div>`:''}${STANDALONE&&ADM&&A?`<div class="sec">Administration</div><div class="card"${A?' style="background:var(--s2)"':''}>${A?`<p style="margin-top:0"><b>Mode administrateur actif sur ce téléphone.</b></p><p class="note">Vous pouvez modifier les paramètres et objectifs, valider les remboursements, supprimer des saisies, restaurer une sauvegarde, importer un classeur et vider les saisies.</p><p class="note">Les paramètres enregistrés plus bas (forfait, objectifs, budget, péremption, zone) s’appliquent automatiquement à tous les téléphones. Les produits et prix, structures, professionnels et options des menus restent gérés librement par chaque délégué sur son téléphone.</p>
  <div class="row" style="margin-bottom:10px"><button class="btn p" id="dlman">Codes personnels des délégués</button><button class="btn" id="chgacc">Changer le code d’accès commun</button><button class="btn" id="chgadm">Changer le code administrateur</button></div>
  <div class="row"><button class="btn" id="refx">Exporter le référentiel</button>${SUBOK()?'<button class="btn g" id="bkon">Restaurer une sauvegarde en ligne</button>':''}<button class="btn g" id="admoff">Quitter le mode administrateur</button></div>`:`<p class="note" style="margin-top:0">Les paramètres, objectifs, validations de remboursement, suppressions, restaurations, imports et effacements sont réservés à l’administrateur.</p><button class="btn g" id="admon">Mode administrateur</button>`}</div>`:''}
  <div class="sec">Profil et paramètres</div><div class="card" id="params">
@@ -1658,7 +1658,7 @@ function bindView(){
  const ao=$('#admon');if(ao)ao.onclick=()=>adminOn();
  const af=$('#admoff');if(af)af.onclick=()=>adminOff();
  const ca=$('#chgacc');if(ca)ca.onclick=()=>changeCode('access');
- const lo=$('#logout');if(lo)lo.onclick=()=>logout(lo);{const g=$('#dgrep');if(g)g.onclick=()=>{tab='rep';recvMode=true;window.scrollTo(0,0);render()}}document.querySelectorAll('#view [data-guide]').forEach(b=>b.onclick=()=>guideSheet());document.querySelectorAll('#view [data-qr]').forEach(b=>b.onclick=()=>showQR());bindQR($('#view'));document.querySelectorAll('[data-swcat]').forEach(b=>b.onclick=()=>{if(hasDraftWarn())return;setCat(DMC?'med':'dmc')});
+ const lo=$('#logout');if(lo)lo.onclick=()=>logout(lo);{const g=$('#dgrep');if(g)g.onclick=()=>{tab='rep';recvMode=true;window.scrollTo(0,0);render()}}document.querySelectorAll('#view [data-guide]').forEach(b=>b.onclick=()=>guideSheet());document.querySelectorAll('#view [data-guidepdf]').forEach(b=>b.onclick=()=>{guideSheet();const w=stack[stack.length-1];if(w)guidePDF(w.querySelector('.gd'))});document.querySelectorAll('#view [data-qr]').forEach(b=>b.onclick=()=>showQR());bindQR($('#view'));document.querySelectorAll('[data-swcat]').forEach(b=>b.onclick=()=>{if(hasDraftWarn())return;setCat(DMC?'med':'dmc')});
  const myc=$('#mycode');if(myc)myc.onclick=async()=>{const k=await LOCK.ask({title:'Mon code personnel',sub:'Saisissez le code personnel reçu de votre responsable (réseau nécessaire).',kind:'code',cancel:1,check:async v=>{const r=await ACCESS.check(v);if(r&&!r.err&&!confGet().dl)return{err:'Ce code n’est pas un code personnel. Vérifiez-le auprès de votre responsable.'};return r}});
   if(k&&!k.err){try{localStorage.setItem(PFX+'akey',k)}catch(e){}toast('Code personnel enregistré : bienvenue '+(confGet().dl||{}).nom);render()}};
  const dm=$('#dlman');if(dm)dm.onclick=()=>dlSheet();
@@ -1743,6 +1743,7 @@ function formGuide(t,d){const L0=[],td=today(),sk=(tb,p)=>all(tb).filter(x=>x.pr
  return `<details class="vguide"${td2?' open':''}><summary>Prérequis et points à vérifier <small>${td2?td2+' à traiter':'tout est prêt'}</small></summary><ul>${L0.join('')}</ul></details>`}
 /* À tenir à jour à chaque évolution de l'application (le plus récent en premier) */
 const GUIDE_NEWS=[
+ ['21/12/2026','Le <b>guide d’utilisation se télécharge en PDF</b> (bouton dans le guide ou dans l’onglet Plus), toujours à jour.'],
  ['21/12/2026','Visite : choix <b>Planifiée / Non planifiée</b> dès l’ouverture ; jusqu’à <b>10 produits présentés</b>, repris du planning.'],
  ['21/12/2026','Planification <b>par structure</b> avec un nombre de professionnels à rencontrer ; <b>objectif spécifique</b> en liste déroulante ; jusqu’à 10 produits à promouvoir.'],
  ['21/12/2026','Rapport : visites non planifiées et professionnels planifiés/rencontrés comptés automatiquement.'],
@@ -1750,12 +1751,32 @@ const GUIDE_NEWS=[
  ['20/12/2026','<b>Statistiques en temps réel</b> par produit, structure, professionnel ou semaine (onglet Rapports, ou bouton 📊 de l’accueil).'],
  ['20/12/2026','<b>Programme du jour</b> sur l’accueil, report d’une visite avec motif, visite terminée automatiquement quand tout est saisi.'],
  ['20/12/2026','QR code pour installer l’application sur un autre appareil (affiché après saisie de votre code) ; code demandé au changement de portefeuille.']];
+async function guidePDF(root){toast('Préparation du PDF…');let J;try{J=await loadPDF()}catch(e){toast('Réseau indisponible pour préparer le PDF',1);return}
+ const doc=new J.jsPDF({unit:'mm',format:'a4',compress:true}),G=DMC?[10,60,120]:[3,96,42],M=15,W=210-2*M,H=297;let y=14;
+ const need=h=>{if(y+h>H-16){doc.addPage();y=18}};
+ const txt=(t,size,style,col,indent,gap)=>{doc.setFont('helvetica',style||'normal');doc.setFontSize(size);doc.setTextColor(...(col||[35,35,35]));const ls=doc.splitTextToSize(P(t),W-(indent||0));const lh=size*0.42;need(ls.length*lh+1);doc.text(ls,M+(indent||0),y+lh*0.8);y+=ls.length*lh+(gap==null?1.5:gap)};
+ const logo=document.querySelector('header .logo');if(logo&&logo.src.startsWith('data:image/png')){try{doc.addImage(logo.src,'PNG',M,y,20,16)}catch(e){}}
+ doc.setFont('helvetica','bold');doc.setFontSize(17);doc.setTextColor(...G);doc.text(P('Guide d’utilisation'),M+25,y+7);
+ doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(70);doc.text(P('Application '+(DMC?'UNI PHARMA DMC':'UNI PHARMA')+' des délégués · édition du '+dfr(today())),M+25,y+13);y+=24;
+ const clean=el=>(el?el.textContent:'').replace(/\s+/g,' ').trim();
+ for(const el of root.children){
+  if(el.classList.contains('sec')){y+=2;need(12);doc.setFillColor(...G);doc.rect(M,y,W,7.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(255);doc.text(P(clean(el)),M+2.5,y+5.2);y+=10.5;continue}
+  if(el.tagName==='P'){txt(clean(el),9.5,'italic',[90,90,90],0,3);continue}
+  if(!el.classList.contains('card'))continue;
+  const steps=el.querySelectorAll('.gst');
+  if(steps.length){steps.forEach(g=>{const n=clean(g.querySelector('i')),t=clean(g.querySelector('b')),d=clean(g.querySelector('small')),ok=g.classList.contains('ok');
+    need(10);doc.setFillColor(...(ok?G:[123,179,24]));doc.circle(M+3,y+3,2.8,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(255);doc.text(P(ok?'OK':n),M+3,y+4.1,{align:'center'});
+    txt(t+(ok?'  (fait)':''),10.5,'bold',[20,40,28],9,0.6);if(d)txt(d,9.5,'normal',[60,60,60],9,0.6);y+=2.5});continue}
+  el.querySelectorAll('li').forEach(li=>{need(8);doc.setFillColor(...G);doc.circle(M+2,y+2.4,0.9,'F');txt(clean(li),9.8,'normal',[35,35,35],6,1.6)});y+=1}
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text(P('UNI PHARMA · Guide d’utilisation · page '+i+' / '+n),105,H-8,{align:'center'})}
+ await saveFile('Guide utilisation '+(DMC?'UNI PHARMA DMC':'UNI PHARMA')+' '+today()+'.pdf',doc.output('blob'),'Guide téléchargé')}
 function guideSheet(){const P=prepSteps(),pk=P.filter(x=>!x.opt),nOk=pk.filter(x=>x.ok).length,w=wk(today()).id,V=all('vis').filter(v=>wk(v.date).id===w),inc=V.filter(v=>!visDone(v));
  const step=(n,st,t,s,btn)=>`<div class="gst ${st}"><i>${st==='ok'?'✓':n}</i><div><b>${t}</b>${s?`<small>${s}</small>`:''}</div>${btn||''}</div>`;
  const ob=(o,lab)=>`<button type="button" class="go" data-gopen="${esc(JSON.stringify(o))}">${esc(lab)}</button>`;
  const wrap=document.createElement('div');wrap.className='sheet';
  wrap.innerHTML=`<div class="pn" role="dialog" aria-modal="true"><div class="hd"><h3>📘 Guide d’utilisation</h3><button type="button" data-x aria-label="Fermer">✕</button></div><div class="bd gd">
  <p class="note" style="margin-top:0">Suivez les étapes dans l’ordre. Chaque formulaire affiche aussi ses <b>prérequis</b> en haut : touchez une ligne pour aller au champ, ou le bouton pour saisir ce qui manque.</p>
+ <button type="button" class="btn w" data-gpdf style="margin-bottom:6px">⬇ Télécharger le guide (PDF)</button>
  <div class="sec">1. Avant de commencer (une seule fois) <small>${nOk}/${pk.length}</small></div><div class="card">${P.map((x,i)=>step(i+1,x.ok?'ok':x.opt?'opt':'to',esc(x.t),esc(x.s),x.ok?'':ob(x.open,x.lab))).join('')}</div>
  <div class="sec">2. Chaque jour</div><div class="card">
   ${step(1,'in','Consulter le programme du jour sur l’accueil','Les activités planifiées aujourd’hui, avec l’action à faire pour chacune. Pour une planification par structure, le compteur indique les professionnels déjà rencontrés (ex. 1 / 3).')}
@@ -1781,6 +1802,7 @@ function guideSheet(){const P=prepSteps(),pk=P.filter(x=>!x.opt),nOk=pk.filter(x
   <li><b>Corriger, pas effacer.</b> Une erreur se corrige dans la saisie concernée ; après soumission, demandez le renvoi pour correction.</li></ul></div>
  </div></div>`;
  $('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';wrap.querySelector('[data-x]').onclick=()=>closeTop();
+ wrap.querySelector('[data-gpdf]').onclick=()=>guidePDF(wrap.querySelector('.gd'));
  wrap.addEventListener('click',e=>{const b=e.target.closest('[data-gopen]');if(!b)return;e.preventDefault();gOpen(JSON.parse(b.dataset.gopen),()=>{closeTop();guideSheet()})})}
 function gOpen(o,done){const [t,x]=o;if(t==='@vis'){const v=rec(x);if(v)showReco(v);return}openForm(t,null,Object.assign({date:today()},x||{}),done)}
 function pickNew(){if(isDG()){toast('Accès en consultation seule : aucune saisie possible',1);return}
