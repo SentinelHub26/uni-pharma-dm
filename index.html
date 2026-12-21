@@ -335,6 +335,7 @@ function shiftP(type,k,dir){const ws=weeksOf(type,k);const base=dir>0?addD(ws[ws
 
 /* ============ Calcul des indicateurs d'une période ============ */
 function semRec(id){return all('sem').find(s=>(s.wk||s.id)===id)}
+const PLNP=['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10'],visProds=v=>PLNP.map(k=>v[k]).filter(Boolean);
 function compute(type,k){
  const c=cfg(),inP=d=>d&&pkey(type,d)===k;
  const weeks=weeksOf(type,k);
@@ -344,7 +345,7 @@ function compute(type,k){
  const cdeAll=all('cde'),cde=cdeAll.filter(x=>inP(x.date)),cdeOk=cde.filter(x=>x.statut!=='Annulée');
  const ech=all('ech').filter(e=>inP(e.date)),mat=all('mat').filter(e=>inP(e.date));
  const pros=all('pro');
- const presV=vis.reduce((s,v)=>s+['p1','p2','p3'].filter(f=>v[f]).length,0);
+ const presV=vis.reduce((s,v)=>s+visProds(v).length,0);
  const presInd=act.filter(a=>PRESA.includes(a.type)&&a.nature!=='Collective').length;
  const presCol=act.filter(a=>PRESA.includes(a.type)&&a.nature==='Collective').length;
  const firstStr={};for(const v of [...V].sort((a,b)=>a.date<b.date?-1:1))if(v.struct&&!firstStr[v.struct])firstStr[v.struct]=v.date;
@@ -381,7 +382,7 @@ function compute(type,k){
  /* par produit */
  const P={};for(const p of all('prd'))P[p.nom]={pres:0,ech:0,val:0,qte:0};
  const g=n=>P[n]||(P[n]={pres:0,ech:0,val:0,qte:0});
- for(const v of vis)for(const f of['p1','p2','p3'])if(v[f])g(v[f]).pres++;
+ for(const v of vis)for(const n of visProds(v))g(n).pres++;
  for(const a of act)if(a.prod&&PRESA.includes(a.type))g(a.prod).pres++;
  for(const e of ech)if(e.prod&&e.mvt==='Distribution')g(e.prod).ech+=num(e.qte);
  for(const x of cdeOk)if(x.prod){g(x.prod).val+=num(x.qte)*cdePU(x);g(x.prod).qte+=num(x.qte)}
@@ -628,7 +629,7 @@ function render(){
 function itemHTML(x,i,pre){return '<div class="item"'+(x.act?' data-row style="cursor:pointer"':'')+'><i class="dot '+x.lvl+'"></i><div class="tx"><b>'+esc(x.t)+'</b><small>'+esc(x.s)+'</small></div>'+(x.act?'<button class="go" data-'+pre+'="'+i+'">'+esc(x.act.lab)+'</button>':'')+'</div>'}
 let TODO=[],ALR=[],TPL=[];
 /* programme du jour : activités planifiées aujourd'hui et action à faire */
-const PLNP=['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10'],plnProds=p=>PLNP.map(k=>p[k]).filter(Boolean);
+const plnProds=p=>PLNP.map(k=>p[k]).filter(Boolean);
 const isVisPlan=p=>/Visite|Prospection|Démonstration|Formation|Suivi/.test(p.type||'Visite médicale');
 const planTarget=p=>p.prof?1:Math.max(1,num(p.nbObj)||1);
 function planVis(p){return all('vis').filter(v=>v.plnId===p.id||(v.planif!=='Non planifiée'&&!v.plnId&&v.date===p.date&&v.struct===p.struct&&(!p.prof||v.prof===p.prof)))}
@@ -636,13 +637,13 @@ function visPlanOf(v){if(v.planif==='Non planifiée')return null;if(v.plnId){con
 function planState(p){const t=p.date;
  if(p.fait)return{ok:1,txt:'Marquée comme réalisée'};
  const ty=p.type||'Visite médicale';
- if(/Visite|Prospection/.test(ty)&&!p.prof){const vs=planVis(p),n=new Set(vs.map(v=>v.prof||v.id)).size,N=planTarget(p),inc=vs.filter(v=>!visDone(v)),pre={date:t,struct:p.struct,p1:p.p1||'',p2:p.p2||'',p3:p.p3||'',planif:'Planifiée',plnId:p.id};
+ if(/Visite|Prospection/.test(ty)&&!p.prof){const vs=planVis(p),n=new Set(vs.map(v=>v.prof||v.id)).size,N=planTarget(p),inc=vs.filter(v=>!visDone(v)),pre=Object.assign({date:t,struct:p.struct,planif:'Planifiée',plnId:p.id},Object.fromEntries(PLNP.map(k=>[k,p[k]||''])));
   if(!n)return{lab:'Saisir une visite',txt:'Objectif : '+N+' professionnel(s) à rencontrer · 0 / '+N,fn:()=>openForm('vis',null,pre)};
   if(inc.length)return{part:1,txt:n+' / '+N+' professionnel(s) rencontré(s) · visite à compléter : '+visMiss(inc[0]).join(' ; '),lab:'Compléter',fn:()=>showReco(rec(inc[0].id))};
   if(n<N)return{part:1,txt:n+' / '+N+' professionnel(s) rencontré(s)',lab:'＋ Autre visite',fn:()=>openForm('vis',null,pre)};
   return{ok:1,txt:n+' / '+N+' professionnel(s) rencontré(s) · objectif atteint',lab:'＋ Visite',fn:()=>openForm('vis',null,pre)}}
  if(/Visite|Prospection/.test(ty)){const v=all('vis').find(v=>v.date===t&&v.struct===p.struct&&(!p.prof||v.prof===p.prof));
-  if(!v)return{lab:'Saisir la visite',fn:()=>openForm('vis',null,{date:t,struct:p.struct,prof:p.prof||'',p1:p.p1||'',p2:p.p2||'',p3:p.p3||'',planif:'Planifiée',plnId:p.id})};
+  if(!v)return{lab:'Saisir la visite',fn:()=>openForm('vis',null,Object.assign({date:t,struct:p.struct,prof:p.prof||'',planif:'Planifiée',plnId:p.id},Object.fromEntries(PLNP.map(k=>[k,p[k]||'']))))};
   if(!visDone(v))return{part:1,txt:'Visite saisie, à compléter : '+visMiss(v).join(' ; '),lab:'Compléter',fn:()=>showReco(rec(v.id))};
   return{ok:1,txt:'Visite saisie et terminée'}}
  if(/Réunion|Séance/.test(ty)){const a=all('act').find(a=>a.date===t&&(!p.struct||!a.struct||a.struct===p.struct));
@@ -706,7 +707,7 @@ function vHome(){
 }
 function label(t,r){
  if(t==='stc')return[(r.mvt||'')+' – '+(r.prod||''),[fd(r.date),num(r.qte)+' u.',r.lot?'lot '+r.lot:'',r.struct].filter(Boolean).join(' · '),r.cde?'↻ Commande':''];
- if(t==='vis')return[r.prof||r.struct,[fd(r.date),r.struct,[r.p1,r.p2,r.p3].filter(Boolean).join(', ')].filter(Boolean).join(' · '),visDone(r)?'✓ Terminée':(r.reaction||'')];
+ if(t==='vis')return[r.prof||r.struct,[fd(r.date),r.struct,visProds(r).join(', ')].filter(Boolean).join(' · '),visDone(r)?'✓ Terminée':(r.reaction||'')];
  if(t==='pln')return[(r.type||'Activité')+' – '+(r.struct||''),[fd(r.date),r.prof||(isVisPlan(r)&&num(r.nbObj)?num(r.nbObj)+' professionnel(s) à rencontrer':''),r.p1?r.p1+(plnProds(r).length>1?' + '+(plnProds(r).length-1)+' produit(s)':''):''].filter(Boolean).join(' · '),r.prio||''];
  if(t==='act')return[(r.type||'')+' – '+(r.prod||''),[fd(r.date),r.struct,r.nature,(r.part?r.part+' part.':'')].filter(Boolean).join(' · '),''];
  if(t==='cde')return[r.struct+' – '+(r.prod||''),[fd(r.date),num(r.qte)+' u.',bif(num(r.qte)*cdePU(r))].join(' · '),r.statut||''];
@@ -914,14 +915,14 @@ const AUTRES=['Visites non planifiées','Professionnels sensibilisés','Structur
 /* ============ Analyse statistique (délégué : temps réel ; responsables : rapports reçus) ============ */
 const ANS={me:{dim:'prod',prod:'',sort:'val'},rv:{dim:'del',prod:'',sort:'val'}};
 function evLocal(inP){const me=(confGet().dl||{}).nom||'Moi',E=[];
- for(const v of all('vis'))if(inP(v.date))E.push({k:'v',d:me,w:wk(v.date).id,date:v.date,struct:v.struct,prof:v.prof,prods:[v.p1,v.p2,v.p3].filter(Boolean),re:v.reaction||'',ob:v.objection||''});
+ for(const v of all('vis'))if(inP(v.date))E.push({k:'v',d:me,w:wk(v.date).id,date:v.date,struct:v.struct,prof:v.prof,prods:visProds(v),re:v.reaction||'',ob:v.objection||''});
  for(const c of all('cde'))if(inP(c.date)&&!/Annul/.test(c.statut||''))E.push({k:'c',d:me,w:wk(c.date).id,date:c.date,struct:c.struct,prof:c.prof||'',prod:c.prod,q:num(c.qte),ql:num(c.qLiv)||(/^Livrée/.test(c.statut||'')?num(c.qte):0),val:num(c.qte)*cdePU(c)});
  for(const e of all('ech'))if(inP(e.date)&&/Distribution|Prêt/.test(e.mvt||''))E.push({k:'e',d:me,w:wk(e.date).id,date:e.date,prod:e.prod,prof:e.benef||'',struct:((all('pro').find(p=>p.nom===e.benef)||{}).struct)||'',q:num(e.qte)});
  for(const a of all('act'))if(inP(a.date))E.push({k:'a',d:me,w:wk(a.date).id,date:a.date,struct:a.struct,prod:a.prod,part:num(a.part)});
  return E}
 function evTables(T,okRow){const E=[],lb=labelOf;
  const rowsOf=src=>{const t=T&&T[src];if(!t)return[];const H=t.headers,iD=H.indexOf('Délégué'),iS=H.indexOf('Semaine');return t.rows.filter(r=>okRow(r[iD],String(r[iS]))).map(r=>{const o={};H.forEach((h,i)=>o[h]=r[i]);return o})};
- for(const v of rowsOf('Visites'))E.push({k:'v',d:v['Délégué'],w:v['Semaine'],date:v[lb('vis','date')],struct:v[lb('vis','struct')],prof:v[lb('vis','prof')],prods:['p1','p2','p3'].map(k=>v[lb('vis',k)]).filter(Boolean),re:String(v[lb('vis','reaction')]||''),ob:v[lb('vis','objection')]||''});
+ for(const v of rowsOf('Visites'))E.push({k:'v',d:v['Délégué'],w:v['Semaine'],date:v[lb('vis','date')],struct:v[lb('vis','struct')],prof:v[lb('vis','prof')],prods:PLNP.map(k=>v[lb('vis',k)]).filter(Boolean),re:String(v[lb('vis','reaction')]||''),ob:v[lb('vis','objection')]||''});
  for(const c of rowsOf('Commandes')){if(/Annul/.test(String(c[lb('cde','statut')]||'')))continue;E.push({k:'c',d:c['Délégué'],w:c['Semaine'],struct:c[lb('cde','struct')],prof:c[lb('cde','prof')]||'',prod:c[lb('cde','prod')],q:num(c[lb('cde','qte')]),ql:num(c[lb('cde','qLiv')]),val:num(c['Montant (BIF)'])})}
  for(const e of rowsOf('Échantillons'))if(/Distribution|Prêt/.test(String(e[lb('ech','mvt')]||'')))E.push({k:'e',d:e['Délégué'],w:e['Semaine'],prod:e[lb('ech','prod')],prof:e[lb('ech','benef')]||'',q:num(e[lb('ech','qte')])});
  for(const a of rowsOf('Activités promo'))E.push({k:'a',d:a['Délégué'],w:a['Semaine'],struct:a[lb('act','struct')],prod:a[lb('act','prod')],part:num(a[lb('act','part')])});
@@ -964,7 +965,7 @@ function prodStats(D){const T=D.R0.tables;if(!T)return null;
  const rowsOf=src=>{const t=T[src];if(!t)return[];const H=t.headers,iD=H.indexOf('Délégué'),iS=H.indexOf('Semaine');return t.rows.filter(r=>selOK(r[iD])&&/^\d{4}-S\d\d$/.test(String(r[iS]))&&inRecvP(wkFromId(String(r[iS])).mon)).map(r=>{const o={};H.forEach((h,i)=>o[h]=r[i]);return o})};
  const lb=(t,k)=>labelOf(t,k),P={},g=n=>P[n]||(P[n]={nom:n,pres:0,profs:new Set(),dels:new Set(),fav:0,neu:0,def:0,obj:{},cde:0,qd:0,ql:0,val:0,ech:0,act:0,part:0,structs:new Set(),per:{}});
  const pd=(x,d)=>x.per[d]||(x.per[d]={pres:0,val:0,ech:0});
- for(const v of rowsOf('Visites')){const d=v['Délégué'];for(const k of ['p1','p2','p3']){const n=v[lb('vis',k)];if(!n)continue;const x=g(n);x.pres++;pd(x,d).pres++;x.dels.add(d);if(v[lb('vis','prof')])x.profs.add(v[lb('vis','prof')]);if(v[lb('vis','struct')])x.structs.add(v[lb('vis','struct')]);
+ for(const v of rowsOf('Visites')){const d=v['Délégué'];for(const k of PLNP){const n=v[lb('vis',k)];if(!n)continue;const x=g(n);x.pres++;pd(x,d).pres++;x.dels.add(d);if(v[lb('vis','prof')])x.profs.add(v[lb('vis','prof')]);if(v[lb('vis','struct')])x.structs.add(v[lb('vis','struct')]);
    if(k==='p1'){const re=String(v[lb('vis','reaction')]||'');if(/Très favorable|Favorable/i.test(re))x.fav++;else if(/Défavorable|Réticent|Négati/i.test(re))x.def++;else if(re)x.neu++;const ob=v[lb('vis','objection')];if(ob&&!/^Aucun/.test(ob))x.obj[ob]=(x.obj[ob]||0)+1}}}
  for(const c of rowsOf('Commandes')){const n=c[lb('cde','prod')];if(!n)continue;const x=g(n),d=c['Délégué'];if(/Annul/.test(String(c[lb('cde','statut')]||'')))continue;x.cde++;x.qd+=num(c[lb('cde','qte')]);x.ql+=num(c[lb('cde','qLiv')]);const m=num(c['Montant (BIF)']);x.val+=m;pd(x,d).val+=m;x.dels.add(d)}
  for(const e of rowsOf('Échantillons')){const n=e[lb('ech','prod')];if(!n)continue;if(!/Distribution|Prêt/.test(String(e[lb('ech','mvt')]||'')))continue;const x=g(n);const q=num(e[lb('ech','qte')]);x.ech+=q;pd(x,e['Délégué']).ech+=q}
@@ -1177,7 +1178,7 @@ function planifierAction(a){const t=today(),d=addD(t,1);const date=a.ech&&d>a.ec
 const F={
  stc:[['date','Date','date',1],['mvt','Type de mouvement','chips:mvtStc',1],['prod','Produit commercial','sel:prd',1],['qte','Quantité (unités)','num',1],['lot','N° de lot','text'],['perem','Date de péremption','date'],['struct','Structure bénéficiaire / cliente','sel:str'],['doc','N° bon de livraison / facture','text'],['motif','Motif (pertes / ajustements)','sel:motifsAjust'],['obs','Observations','area']],
  vis:[['date','Date de visite','date',1],['planif','Visite planifiée ou non planifiée ?','chips:planifVis',1],['plnId','Activité planifiée concernée','sel:plnDay',0,'planif=Planifiée'],['struct','Structure sanitaire','sel:str',1],['prof','Professionnel rencontré','sel:pro',1],['type','Type de visite','chips:typesVisite'],
-  ['#','Produits présentés'],['p1','Produit 1','sel:prd'],['p2','Produit 2','sel:prd'],['p3','Produit 3','sel:prd'],['msg','Messages promotionnels transmis','area'],
+  ['#','Produits présentés'],['p1','Produit 1','sel:prd'],['p2','Produit 2','sel:prd',0,'p1=*'],['p3','Produit 3','sel:prd',0,'p2=*'],['p4','Produit 4','sel:prd',0,'p3=*'],['p5','Produit 5','sel:prd',0,'p4=*'],['p6','Produit 6','sel:prd',0,'p5=*'],['p7','Produit 7','sel:prd',0,'p6=*'],['p8','Produit 8','sel:prd',0,'p7=*'],['p9','Produit 9','sel:prd',0,'p8=*'],['p10','Produit 10','sel:prd',0,'p9=*'],['msg','Messages promotionnels transmis','area'],
   ['#','Réaction du professionnel'],['interet','Intérêt','chips:interet'],['reaction','Réaction','chips:reactions'],['objection','Objection principale','sel:objections'],['besoin','Besoin principal','sel:besoins'],
   ['besoins','Besoins identifiés (détail)','area'],['engag','Engagements obtenus','text'],['opp','Opportunité commerciale ?','chips:ouinon'],['oppDesc','Opportunité (description)','text','','opp=Oui'],
   ['#','Suite'],['action','Prochaine action','sel:prochAction'],['dSuivi','Date prévue de suivi','date'],['diff','Difficultés rencontrées','area'],['obs','Observations','area']],
@@ -1344,7 +1345,7 @@ function coherence(t,v,ex){const E=[],W=[];const pr=n=>prdBy(n),pf=n=>proBy(n),e
  const chkProf=()=>{if(v.prof&&v.struct){const p=pf(v.prof);if(p&&!proAt(p,v.struct))W.push(v.prof+' n’est pas encore rattaché(e) à « '+v.struct+' »'+(proStructs(p).length?' (exerce à '+proStructs(p).join(', ')+')':'')+' : cette structure sera ajoutée à sa fiche à l’enregistrement.')}};
  const chkPrd=(...ks)=>{const vs=ks.map(k=>v[k]).filter(Boolean);if(new Set(vs).size<vs.length)E.push('Le même produit est choisi plusieurs fois : chaque produit présenté doit être différent.');
   vs.forEach(n=>{const p=pr(n);if(p&&p.statut==='Inactif')W.push('Le produit « '+n+' » est marqué Inactif dans le registre des produits.')})};
- if(t==='vis'){chkProf();chkPrd('p1','p2','p3');if(v.dSuivi&&v.date&&v.dSuivi<v.date)E.push('La date de suivi prévue est antérieure à la date de visite.');if(v.opp==='Oui'&&!v.oppDesc)W.push('Opportunité de commande « Oui » sans description.')}
+ if(t==='vis'){chkProf();chkPrd(...PLNP);if(v.dSuivi&&v.date&&v.dSuivi<v.date)E.push('La date de suivi prévue est antérieure à la date de visite.');if(v.opp==='Oui'&&!v.oppDesc)W.push('Opportunité de commande « Oui » sans description.')}
  if(t==='vis'&&v.planif==='Planifiée'){if(!v.plnId)E.push('Visite planifiée : choisissez l’activité planifiée concernée (ou indiquez « Non planifiée »).');else{const p=rec(v.plnId);if(p&&v.struct&&p.struct!==v.struct)W.push('La structure saisie diffère de celle de l’activité planifiée ('+p.struct+').');if(p&&p.prof&&v.prof&&p.prof!==v.prof)W.push('Le professionnel saisi diffère de celui planifié ('+p.prof+').')}}
  if(t==='pln'){chkPrd(...PLNP);if(isVisPlan(v)&&!v.prof&&!(num(v.nbObj)>0))E.push('Visite : choisissez le professionnel ciblé, ou indiquez le nombre de professionnels à rencontrer dans la structure.');if(v.prof)chkProf();if(!ex&&v.date&&v.date<today())W.push('La date planifiée est déjà passée.')}
  if(t==='ech'){const q=num(v.qte);if(!(q>0))E.push('La quantité doit être supérieure à 0.');
@@ -1408,7 +1409,7 @@ function openForm(t,id,pre,onDone,resumed){if(isDG()){toast('Accès en consultat
  /* infos automatiques mises à jour pendant la frappe : évite un décalage de mise en page au moment de toucher un autre champ */
  {let iT=0;pn.addEventListener('input',e=>{if(e.target.tagName==='INPUT'){clearTimeout(iT);iT=setTimeout(refresh,150)}})}
  pn.addEventListener('change',e=>{const s=e.target;if(s.tagName==='SELECT'&&s.value==='__opt'){s.value='';quickAddOpt(s.dataset.src,v=>{const o=document.createElement('option');o.value=o.textContent=v;s.insertBefore(o,s.lastElementChild);s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))});return}
- if(s.tagName==='SELECT'&&s.id==='f_plnId'&&s.value){const p=rec(s.value);if(p){const setv=(k,v)=>{const el=pn.querySelector('#f_'+k);if(el&&v&&!el.value){if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o)}el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))}};setv('date',p.date);setv('struct',p.struct);setv('prof',p.prof);setv('p1',p.p1);setv('p2',p.p2);setv('p3',p.p3)}}
+ if(s.tagName==='SELECT'&&s.id==='f_plnId'&&s.value){const p=rec(s.value);if(p){const setv=(k,v)=>{const el=pn.querySelector('#f_'+k);if(el&&v&&!el.value){if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o)}el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))}};setv('date',p.date);setv('struct',p.struct);setv('prof',p.prof);PLNP.forEach(k=>setv(k,p[k]))}}
  if(s.tagName==='SELECT'&&s.value==='__other'){const tx=(prompt('Précisez l’objectif spécifique :')||'').trim();if(!tx){s.value='';return}const o=document.createElement('option');o.value=tx;o.textContent=tx;s.insertBefore(o,s.querySelector('option[value="__other"]'));s.value=tx;s.dispatchEvent(new Event('change',{bubbles:true}));return}
  if(s.tagName==='SELECT'&&s.value==='__new'){s.value='';const tt=s.dataset.src;const pre2={};if(tt==='pro'){const st0=pn.querySelector('#f_struct');if(st0&&st0.value)pre2.struct=st0.value}
    openForm(tt,null,pre2,nr=>{const o=document.createElement('option');o.value=o.textContent=nr.nom;s.insertBefore(o,s.lastElementChild);s.value=nr.nom;refresh()});return}
@@ -1490,7 +1491,7 @@ function visitGuide(d){
  L0.push(!nS?it('wa','Aucune structure enregistrée',['str','+ Ajouter']):d.struct?it('ok','Structure : <b>'+esc(d.struct)+'</b>',0,'struct'):it('to','Choisir la structure visitée',0,'struct'));
  if(d.struct){const inS=all('pro').filter(p=>proAt(p,d.struct));L0.push(d.prof?it('ok','Professionnel : <b>'+esc(d.prof)+'</b>',0,'prof'):!inS.length?it('wa','Aucun professionnel enregistré pour '+esc(d.struct),['pro','+ Ajouter']):it('to','Choisir le professionnel rencontré ('+inS.length+' à '+esc(d.struct)+')',0,'prof'))}
  else L0.push(it('to','Choisir le professionnel rencontré (choisissez d’abord la structure)',0,'struct'));
- L0.push(!nP?it('wa','Aucun produit au référentiel',['prd','+ Ajouter']):d.p1?it('ok','Produit présenté : <b>'+esc([d.p1,d.p2,d.p3].filter(Boolean).join(', '))+'</b>',0,'p1'):it('to','Choisir au moins un produit présenté',0,'p1'));
+ L0.push(!nP?it('wa','Aucun produit au référentiel',['prd','+ Ajouter']):d.p1?it('ok','Produit(s) présenté(s) : <b>'+esc(visProds(d).join(', '))+'</b>',0,'p1'):it('to','Choisir au moins un produit présenté',0,'p1'));
  if(d.p1){const sk=all('ech').filter(e=>e.prod===d.p1).reduce((a,e)=>a+delta(e.mvt,e.qte),0);if(sk>0)L0.push(it('ok','Échantillons '+esc(d.p1)+' en stock : <b>'+sk+'</b>'));else L0.push(it('wa','Pas d’échantillons de '+esc(d.p1)+' en stock : enregistrez une réception (ou le stock initial) si vous en remettez. Sinon, ignorez ce point.',['ech','＋ Enregistrer']))}
  const pl=all('pln').find(p=>p.date===(d.date||today())&&((d.prof&&p.prof===d.prof)||(d.struct&&p.struct===d.struct)));
  {const pv=d.planif==='Non planifiée'?null:d.plnId?rec(d.plnId):all('pln').find(p=>isVisPlan(p)&&p.date===(d.date||today())&&d.struct&&p.struct===d.struct&&(!p.prof||!d.prof||p.prof===d.prof));
