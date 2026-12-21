@@ -1741,6 +1741,15 @@ function formGuide(t,d){const L0=[],td=today(),sk=(tb,p)=>all(tb).filter(x=>x.pr
   L0.push(num(d.jt)>0?gIt('ok','Jours travaillés : <b>'+num(d.jt)+'</b>',{gf:'jt'}):gIt('to','Saisir les jours effectivement travaillés',{gf:'jt'}))}
  if(!L0.length)return '';const td2=L0.filter(x=>/class="(to|wa)/.test(x)).length;
  return `<details class="vguide"${td2?' open':''}><summary>Prérequis et points à vérifier <small>${td2?td2+' à traiter':'tout est prêt'}</small></summary><ul>${L0.join('')}</ul></details>`}
+/* À tenir à jour à chaque évolution de l'application (le plus récent en premier) */
+const GUIDE_NEWS=[
+ ['21/12/2026','Visite : choix <b>Planifiée / Non planifiée</b> dès l’ouverture ; jusqu’à <b>10 produits présentés</b>, repris du planning.'],
+ ['21/12/2026','Planification <b>par structure</b> avec un nombre de professionnels à rencontrer ; <b>objectif spécifique</b> en liste déroulante ; jusqu’à 10 produits à promouvoir.'],
+ ['21/12/2026','Rapport : visites non planifiées et professionnels planifiés/rencontrés comptés automatiquement.'],
+ ['21/12/2026','Connexion : le code est accepté en minuscules, sans tiret ou avec espaces ; un code de l’autre portefeuille ouvre directement le bon portefeuille.'],
+ ['20/12/2026','<b>Statistiques en temps réel</b> par produit, structure, professionnel ou semaine (onglet Rapports, ou bouton 📊 de l’accueil).'],
+ ['20/12/2026','<b>Programme du jour</b> sur l’accueil, report d’une visite avec motif, visite terminée automatiquement quand tout est saisi.'],
+ ['20/12/2026','QR code pour installer l’application sur un autre appareil (affiché après saisie de votre code) ; code demandé au changement de portefeuille.']];
 function guideSheet(){const P=prepSteps(),pk=P.filter(x=>!x.opt),nOk=pk.filter(x=>x.ok).length,w=wk(today()).id,V=all('vis').filter(v=>wk(v.date).id===w),inc=V.filter(v=>!visDone(v));
  const step=(n,st,t,s,btn)=>`<div class="gst ${st}"><i>${st==='ok'?'✓':n}</i><div><b>${t}</b>${s?`<small>${s}</small>`:''}</div>${btn||''}</div>`;
  const ob=(o,lab)=>`<button type="button" class="go" data-gopen="${esc(JSON.stringify(o))}">${esc(lab)}</button>`;
@@ -1749,18 +1758,19 @@ function guideSheet(){const P=prepSteps(),pk=P.filter(x=>!x.opt),nOk=pk.filter(x
  <p class="note" style="margin-top:0">Suivez les étapes dans l’ordre. Chaque formulaire affiche aussi ses <b>prérequis</b> en haut : touchez une ligne pour aller au champ, ou le bouton pour saisir ce qui manque.</p>
  <div class="sec">1. Avant de commencer (une seule fois) <small>${nOk}/${pk.length}</small></div><div class="card">${P.map((x,i)=>step(i+1,x.ok?'ok':x.opt?'opt':'to',esc(x.t),esc(x.s),x.ok?'':ob(x.open,x.lab))).join('')}</div>
  <div class="sec">2. Chaque jour</div><div class="card">
-  ${step(1,'in','Consulter le programme du jour sur l’accueil','Les activités planifiées aujourd’hui, avec l’action à faire pour chacune.')}
-  ${step(2,'in','Saisir chaque visite le jour même, juste après l’avoir faite','Dans l’ordre : ① prérequis (structure, professionnel, produit, stock d’échantillons) → ② saisie de la visite (intérêt, réaction, objections…) → ③ étapes suivantes : échantillons remis, matériel, commande, suivi planifié, ou « Non concerné ». La visite passe à « terminée » toute seule quand tout est saisi.',ob(['vis',{}],'＋ Visite'))}
+  ${step(1,'in','Consulter le programme du jour sur l’accueil','Les activités planifiées aujourd’hui, avec l’action à faire pour chacune. Pour une planification par structure, le compteur indique les professionnels déjà rencontrés (ex. 1 / 3).')}
+  ${step(2,'in','Saisir chaque visite le jour même, juste après l’avoir faite','Dans l’ordre : ① indiquer si la visite est <b>planifiée</b> (choisir l’activité du planning : structure, professionnel et produits sont repris) ou <b>non planifiée</b> (visite imprévue, saisie libre) → ② prérequis (structure, professionnel, produits présentés – jusqu’à 10, le principal en premier –, stock d’échantillons) → ③ saisie de la visite (intérêt, réaction, objections…) → ④ étapes suivantes : échantillons remis, matériel, commande, suivi planifié, ou « Non concerné ». La visite passe à « terminée » toute seule quand tout est saisi.',ob(['vis',{}],'＋ Visite'))}
   ${step(3,'in','Enregistrer les commandes et mettre à jour leur statut','Une livraison met automatiquement à jour le stock commercial.',ob(['cde',{}],'＋ Commande'))}
   ${step(4,'in','Saisir les activités collectives (séances, réunions, formations)','Avec le nombre réel de participants.',ob(['act',{}],'＋ Activité'))}
-  ${step(5,'in','Planifier les prochaines visites ; reporter avec un motif ce qui n’a pas pu être fait','',ob(['pln',{}],'＋ Planifier'))}</div>
+  ${step(5,'in','Planifier les prochaines visites ; reporter avec un motif ce qui n’a pas pu être fait','Par professionnel, ou par structure en indiquant le nombre de professionnels à rencontrer (sans les nommer). Choisissez l’objectif spécifique dans la liste (ou « Autre ») et jusqu’à 10 produits à promouvoir.',ob(['pln',{}],'＋ Planifier'))}</div>
  <div class="sec">3. Chaque semaine</div><div class="card">
   ${step(1,V.length?'ok':'to','Vérifier que toutes les visites de la semaine sont saisies',V.length+' visite(s) cette semaine')}
   ${step(2,inc.length?'to':'ok','Compléter les visites inachevées',inc.length?inc.length+' visite(s) à compléter':'Toutes les visites sont terminées',inc.length?ob(['@vis',inc[0].id],'Compléter'):'')}
   ${step(3,'in','Traiter les alertes et les points de cohérence affichés sur l’accueil','Stocks, péremptions, unités prêtées, saisies incomplètes.')}
   ${step(4,all('sem').some(x=>x.wk===w)?'ok':'to','Remplir « Ma semaine » (jours travaillés, zone, transport)','',all('sem').some(x=>x.wk===w)?'':ob(['sem',{wk:w}],'Ma semaine'))}
   ${step(5,'in','Soumettre le rapport hebdomadaire (onglet Rapport)','Après validation par le superviseur, le rapport est verrouillé.')}</div>
- <div class="sec">4. Règles pour un rapport fiable et non biaisé</div><div class="card"><ul class="grl">
+ <div class="sec">4. Nouveautés de l’application</div><div class="card"><ul class="grl">${GUIDE_NEWS.map(([d,t])=>`<li><b>${esc(d)}</b> – ${t}</li>`).join('')}</ul></div>
+ <div class="sec">5. Règles pour un rapport fiable et non biaisé</div><div class="card"><ul class="grl">
   <li><b>Une saisie = un fait réel.</b> Ne saisissez que ce qui a réellement eu lieu, à sa vraie date. Pas de saisie « pour atteindre l’objectif ».</li>
   <li><b>Le jour même.</b> Saisissez juste après la visite : les détails (réaction, objections, quantités) sont exacts.</li>
   <li><b>Des chiffres recopiés, pas estimés.</b> Quantités, lots, péremptions et participants viennent du bon, de la boîte ou du comptage.</li>
