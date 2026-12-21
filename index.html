@@ -630,18 +630,18 @@ let TODO=[],ALR=[],TPL=[];
 /* programme du jour : activités planifiées aujourd'hui et action à faire */
 const isVisPlan=p=>/Visite|Prospection|Démonstration|Formation|Suivi/.test(p.type||'Visite médicale');
 const planTarget=p=>p.prof?1:Math.max(1,num(p.nbObj)||1);
-function planVis(p){return all('vis').filter(v=>v.date===p.date&&v.struct===p.struct&&(!p.prof||v.prof===p.prof))}
-function visPlanOf(v){return all('pln').find(p=>isVisPlan(p)&&p.date===v.date&&p.struct===v.struct&&(!p.prof||p.prof===v.prof))}
+function planVis(p){return all('vis').filter(v=>v.plnId===p.id||(v.planif!=='Non planifiée'&&!v.plnId&&v.date===p.date&&v.struct===p.struct&&(!p.prof||v.prof===p.prof)))}
+function visPlanOf(v){if(v.planif==='Non planifiée')return null;if(v.plnId){const p=rec(v.plnId);if(p&&!p.del)return p}return all('pln').find(p=>isVisPlan(p)&&p.date===v.date&&p.struct===v.struct&&(!p.prof||p.prof===v.prof))}
 function planState(p){const t=p.date;
  if(p.fait)return{ok:1,txt:'Marquée comme réalisée'};
  const ty=p.type||'Visite médicale';
- if(/Visite|Prospection/.test(ty)&&!p.prof){const vs=planVis(p),n=new Set(vs.map(v=>v.prof||v.id)).size,N=planTarget(p),inc=vs.filter(v=>!visDone(v)),pre={date:t,struct:p.struct,p1:p.p1||'',p2:p.p2||''};
+ if(/Visite|Prospection/.test(ty)&&!p.prof){const vs=planVis(p),n=new Set(vs.map(v=>v.prof||v.id)).size,N=planTarget(p),inc=vs.filter(v=>!visDone(v)),pre={date:t,struct:p.struct,p1:p.p1||'',p2:p.p2||'',planif:'Planifiée',plnId:p.id};
   if(!n)return{lab:'Saisir une visite',txt:'Objectif : '+N+' professionnel(s) à rencontrer · 0 / '+N,fn:()=>openForm('vis',null,pre)};
   if(inc.length)return{part:1,txt:n+' / '+N+' professionnel(s) rencontré(s) · visite à compléter : '+visMiss(inc[0]).join(' ; '),lab:'Compléter',fn:()=>showReco(rec(inc[0].id))};
   if(n<N)return{part:1,txt:n+' / '+N+' professionnel(s) rencontré(s)',lab:'＋ Autre visite',fn:()=>openForm('vis',null,pre)};
   return{ok:1,txt:n+' / '+N+' professionnel(s) rencontré(s) · objectif atteint',lab:'＋ Visite',fn:()=>openForm('vis',null,pre)}}
  if(/Visite|Prospection/.test(ty)){const v=all('vis').find(v=>v.date===t&&v.struct===p.struct&&(!p.prof||v.prof===p.prof));
-  if(!v)return{lab:'Saisir la visite',fn:()=>openForm('vis',null,{date:t,struct:p.struct,prof:p.prof||'',p1:p.p1||'',p2:p.p2||''})};
+  if(!v)return{lab:'Saisir la visite',fn:()=>openForm('vis',null,{date:t,struct:p.struct,prof:p.prof||'',p1:p.p1||'',p2:p.p2||'',planif:'Planifiée',plnId:p.id})};
   if(!visDone(v))return{part:1,txt:'Visite saisie, à compléter : '+visMiss(v).join(' ; '),lab:'Compléter',fn:()=>showReco(rec(v.id))};
   return{ok:1,txt:'Visite saisie et terminée'}}
  if(/Réunion|Séance/.test(ty)){const a=all('act').find(a=>a.date===t&&(!p.struct||!a.struct||a.struct===p.struct));
@@ -1148,14 +1148,14 @@ function vSet(){
 }
 
 /* ============ Formulaires ============ */
-const LST={str:()=>all('str').map(s=>s.nom).sort(),pro:()=>all('pro').map(s=>s.nom).sort(),prd:()=>all('prd').filter(p=>p.statut!=='Inactif').map(s=>s.nom),
+const LST={plnDay:()=>{const t0=today();return all('pln').filter(p=>isVisPlan(p)&&Math.abs(diffD(p.date,t0))<=3).sort((a,b)=>a.date<b.date?-1:1).map(p=>[p.id,fd(p.date)+' · '+(p.type||'Visite')+' – '+(p.struct||'')+(p.prof?' · '+p.prof:num(p.nbObj)?' · '+num(p.nbObj)+' prof.':'')])},str:()=>all('str').map(s=>s.nom).sort(),pro:()=>all('pro').map(s=>s.nom).sort(),prd:()=>all('prd').filter(p=>p.statut!=='Inactif').map(s=>s.nom),
  sem:()=>{const w=wk(today());const o=[];for(let i=-8;i<=4;i++)o.push(wk(addD(w.mon,i*7)).id);return o.reverse()},
  vis:()=>all('vis').sort((a,b)=>a.date<b.date?1:-1).slice(0,60).map(v=>[v.id,fd(v.date)+' · '+(v.prof||v.struct)]),
  plaRef:()=>all('pla').filter(p=>!p.auto&&(p.statut!=='Fait'||p.sem>=wk(today()).id)).sort((a,b)=>String(b.sem).localeCompare(String(a.sem))).slice(0,60).map(p=>[p.id,p.sem+' · '+String(p.desc||'').slice(0,60)])};
 /* lien plan d'action -> planification */
 const plnDone=p=>all('vis').some(v=>v.date===p.date&&v.struct===p.struct)||all('act').some(a=>a.date===p.date&&a.struct===p.struct);
 const plaLinks=id=>all('pln').filter(p=>p.pla===id).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-function refVal(x,v){if(!v)return v;if(x==='visite'){const vv=rec(v);if(vv)return visCode(vv)}if(x==='pla'){const pp=rec(v);if(pp)return pp.desc||v}return v}
+function refVal(x,v){if(!v)return v;if(x==='plnId'){const p=rec(v);return p?fd(p.date)+' · '+(p.type||'Visite')+' – '+(p.struct||'')+(p.prof?' · '+p.prof:''):v}if(x==='visite'){const vv=rec(v);if(vv)return visCode(vv)}if(x==='pla'){const pp=rec(v);if(pp)return pp.desc||v}return v}
 /* intégration systématique : chaque activité planifiée a sa ligne dans le plan d'action (auto, liée, statut suivi) */
 function autoPlaFields(p){return{sem:wk(p.date).id,elem:'Activité planifiée',desc:[(p.type||'Activité')+' – '+(p.struct||''),p.prof,p.p1?'('+[p.p1,p.p2].filter(Boolean).join(', ')+')':''].filter(Boolean).join(' – '),objq:p.obj||'',ech:p.date,resp:'Délégué médical'}}
 let syncing=false;
@@ -1175,7 +1175,7 @@ function planifierAction(a){const t=today(),d=addD(t,1);const date=a.ech&&d>a.ec
  openForm('pln',null,{pla:a.id,date,type:'Visite médicale',obj:[a.desc,a.objq].filter(Boolean).join(' – ').slice(0,200),prio:a.elem==='Activité prioritaire'?'Haute':undefined})}
 const F={
  stc:[['date','Date','date',1],['mvt','Type de mouvement','chips:mvtStc',1],['prod','Produit commercial','sel:prd',1],['qte','Quantité (unités)','num',1],['lot','N° de lot','text'],['perem','Date de péremption','date'],['struct','Structure bénéficiaire / cliente','sel:str'],['doc','N° bon de livraison / facture','text'],['motif','Motif (pertes / ajustements)','sel:motifsAjust'],['obs','Observations','area']],
- vis:[['date','Date de visite','date',1],['struct','Structure sanitaire','sel:str',1],['prof','Professionnel rencontré','sel:pro',1],['type','Type de visite','chips:typesVisite'],
+ vis:[['date','Date de visite','date',1],['planif','Visite planifiée ou non planifiée ?','chips:planifVis',1],['plnId','Activité planifiée concernée','sel:plnDay',0,'planif=Planifiée'],['struct','Structure sanitaire','sel:str',1],['prof','Professionnel rencontré','sel:pro',1],['type','Type de visite','chips:typesVisite'],
   ['#','Produits présentés'],['p1','Produit 1','sel:prd'],['p2','Produit 2','sel:prd'],['p3','Produit 3','sel:prd'],['msg','Messages promotionnels transmis','area'],
   ['#','Réaction du professionnel'],['interet','Intérêt','chips:interet'],['reaction','Réaction','chips:reactions'],['objection','Objection principale','sel:objections'],['besoin','Besoin principal','sel:besoins'],
   ['besoins','Besoins identifiés (détail)','area'],['engag','Engagements obtenus','text'],['opp','Opportunité commerciale ?','chips:ouinon'],['oppDesc','Opportunité (description)','text','','opp=Oui'],
@@ -1238,7 +1238,7 @@ function quickAddOpt(k,onOk){
  wrap.querySelector('#qa').onclick=()=>{const v=wrap.querySelector('#qv').value.trim(),r=wrap.querySelector('#qr');if(listAdd(k,v,r&&r.value.trim())){closeTop();toast('Option ajoutée');onOk(v)}};
  setTimeout(()=>wrap.querySelector('#qv').focus(),60);
 }
-const LSRC=k=>k==='ouinon'?['Oui','Non']:k==='objections'?L.objections.map(x=>x[0]):k==='besoins'?L.besoins.map(x=>x[0]):(LST[k]?LST[k]():L[k]||[]);
+const LSRC=k=>k==='ouinon'?['Oui','Non']:k==='planifVis'?['Planifiée','Non planifiée']:k==='objections'?L.objections.map(x=>x[0]):k==='besoins'?L.besoins.map(x=>x[0]):(LST[k]?LST[k]():L[k]||[]);
 let stack=[];
 function fieldHTML(f,d,t){
  const [k,lab,ty,req,cond]=f;if(k==='#')return `<div class="grp">${esc(lab)}</div>`;
@@ -1337,13 +1337,14 @@ function mlUI(pn,t,force){const host=pn.querySelector('#mlots');if(!host)return;
 function mlRead(host){if(host._rows){const r=host._rows;host._rows=null;return r}return [...host.querySelectorAll('.mlr')].map(el=>{const s0=el.querySelector('.mls'),l=el.querySelector('.mll');const nw=el.dataset.nw==='1'||s0.value==='__newlot';return{lot:(nw?l.value:s0.value).trim(),nw,per:el.querySelector('.mlp').value,q:el.querySelector('.mlq').value.trim()}})}
 function goField(pn,k){let el=pn.querySelector('#f_'+k)||pn.querySelector('[data-k="'+k+'"]');if(!el)return;const box=el.closest('.f')||el;if(el.offsetParent===null&&box!==el){const alt=[...box.querySelectorAll('select,input,textarea,button')].find(x=>x.offsetParent!==null);if(alt)el=alt}if(box.style.display==='none')return;box.scrollIntoView({behavior:'smooth',block:'center'});box.classList.remove('flash');void box.offsetWidth;box.classList.add('flash');if(el.focus&&/INPUT|SELECT|TEXTAREA/.test(el.tagName))setTimeout(()=>el.focus({preventScroll:true}),350)}
 function ckGo(t,m){if(/stock initial/i.test(m)&&/(Saisissez|Aucun stock initial)/.test(m))return '@ini';if(/Stock (commercial )?insuffisant/.test(m)&&!/lot/.test(m))return '@rec';if(/Stock insuffisant/.test(m)&&t==='mat')return '@rec';
- const R0=[[/nombre de professionnels à rencontrer/,'nbObj'],[/rattaché|professionnel/i,'prof'],[/même produit/,'p2'],[/date de suivi/,'dSuivi'],[/quantité livrée/,'qLiv'],[/N° de lot|lot « /,'lot'],[/péremption/i,'perem'],[/structure bénéficiaire|Indiquez la structure/,'struct'],[/bénéficiaire/,'benef'],[/motif/,'motif'],[/transmission/,'dTrans'],[/date de livraison/,'dLiv'],[/visite liée/,'visite'],[/Opportunité/,'oppDesc'],[/date planifiée/,'date'],[/quantité|Quantité/,'qte'],[/Inactif/,t==='vis'||t==='pln'?'p1':'prod'],[/participants/,'part']];
+ const R0=[[/activité planifiée concernée/,'plnId'],[/nombre de professionnels à rencontrer/,'nbObj'],[/rattaché|professionnel/i,'prof'],[/même produit/,'p2'],[/date de suivi/,'dSuivi'],[/quantité livrée/,'qLiv'],[/N° de lot|lot « /,'lot'],[/péremption/i,'perem'],[/structure bénéficiaire|Indiquez la structure/,'struct'],[/bénéficiaire/,'benef'],[/motif/,'motif'],[/transmission/,'dTrans'],[/date de livraison/,'dLiv'],[/visite liée/,'visite'],[/Opportunité/,'oppDesc'],[/date planifiée/,'date'],[/quantité|Quantité/,'qte'],[/Inactif/,t==='vis'||t==='pln'?'p1':'prod'],[/participants/,'part']];
  for(const [re,k] of R0)if(re.test(m))return k;return ''}
 function coherence(t,v,ex){const E=[],W=[];const pr=n=>prdBy(n),pf=n=>proBy(n),exId=ex&&ex.id;
  const chkProf=()=>{if(v.prof&&v.struct){const p=pf(v.prof);if(p&&!proAt(p,v.struct))W.push(v.prof+' n’est pas encore rattaché(e) à « '+v.struct+' »'+(proStructs(p).length?' (exerce à '+proStructs(p).join(', ')+')':'')+' : cette structure sera ajoutée à sa fiche à l’enregistrement.')}};
  const chkPrd=(...ks)=>{const vs=ks.map(k=>v[k]).filter(Boolean);if(new Set(vs).size<vs.length)E.push('Le même produit est choisi plusieurs fois : chaque produit présenté doit être différent.');
   vs.forEach(n=>{const p=pr(n);if(p&&p.statut==='Inactif')W.push('Le produit « '+n+' » est marqué Inactif dans le registre des produits.')})};
  if(t==='vis'){chkProf();chkPrd('p1','p2','p3');if(v.dSuivi&&v.date&&v.dSuivi<v.date)E.push('La date de suivi prévue est antérieure à la date de visite.');if(v.opp==='Oui'&&!v.oppDesc)W.push('Opportunité de commande « Oui » sans description.')}
+ if(t==='vis'&&v.planif==='Planifiée'){if(!v.plnId)E.push('Visite planifiée : choisissez l’activité planifiée concernée (ou indiquez « Non planifiée »).');else{const p=rec(v.plnId);if(p&&v.struct&&p.struct!==v.struct)W.push('La structure saisie diffère de celle de l’activité planifiée ('+p.struct+').');if(p&&p.prof&&v.prof&&p.prof!==v.prof)W.push('Le professionnel saisi diffère de celui planifié ('+p.prof+').')}}
  if(t==='pln'){if(isVisPlan(v)&&!v.prof&&!(num(v.nbObj)>0))E.push('Visite : choisissez le professionnel ciblé, ou indiquez le nombre de professionnels à rencontrer dans la structure.');if(v.prof)chkProf();chkPrd('p1','p2');if(!ex&&v.date&&v.date<today())W.push('La date planifiée est déjà passée.')}
  if(t==='ech'){const q=num(v.qte);if(!(q>0))E.push('La quantité doit être supérieure à 0.');
   const p=pr(v.prod);if(p&&p.statut==='Inactif'&&MV_OUT.includes(v.mvt))W.push('Le produit « '+v.prod+' » est marqué Inactif.');
@@ -1377,7 +1378,7 @@ function coherence(t,v,ex){const E=[],W=[];const pr=n=>prdBy(n),pf=n=>proBy(n),e
  return{E,W}}
 function readForm(pn){const d={};pn.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.hasAttribute('data-multi')){d[k]=[...el.querySelectorAll('.chip.on')].map(x=>x.dataset.v).join(SEP)}else if(el.hasAttribute('data-chips')){const on=el.querySelector('.chip.on');d[k]=on?on.dataset.v:''}else d[k]=el.value.trim()});return d}
 let STEP_NA=null;
-function openForm(t,id,pre,onDone,resumed){if(isDG()){toast('Accès en consultation seule : aucune saisie possible',1);return}if(t==='pln'&&!id&&!(pre&&pre.type))pre=Object.assign({type:'Visite médicale'},pre||{});const stepNA=STEP_NA;STEP_NA=null;
+function openForm(t,id,pre,onDone,resumed){if(isDG()){toast('Accès en consultation seule : aucune saisie possible',1);return}if(t==='pln'&&!id&&!(pre&&pre.type))pre=Object.assign({type:'Visite médicale'},pre||{});if(t==='vis'&&!id&&!(pre&&pre.planif)&&!all('pln').some(p=>isVisPlan(p)&&p.date===today()))pre=Object.assign({planif:'Non planifiée'},pre||{});const stepNA=STEP_NA;STEP_NA=null;
  const ex=id?rec(id):null;const d=Object.assign({},ex||{},pre||{});
  if(!ex){if(TYPES[t].k==='date'&&!d.date)d.date=today();if(['sui','pla'].includes(t)&&!d.sem)d.sem=t==='pla'?wk(addD(today(),7)).id:wk(today()).id;if(t==='sem'&&!d.wk)d.wk=wk(today()).id;if(t==='sem'&&(d.jt==null||d.jt===''))d.jt=joursAuto(wkFromId(d.wk)).length;
   if(t==='vis'&&!d.type)d.type='Suivi';if(t==='vis'&&!isAdmin())d.date=today();if(t==='cde'){d.statut=d.statut||'Reçue';d.resp=d.resp||'Délégué médical'}if(t==='act'&&!d.nature)d.nature='Individuelle';if(t==='stc'&&!d.mvt)d.mvt='Livraison / Vente';if(t==='pro'){d.seg=d.seg||'C';d.freq=d.freq??2}if(t==='prd')d.statut=d.statut||'Actif';if(t==='sem')d.zone=d.zone||cfg().zone}
@@ -1406,6 +1407,7 @@ function openForm(t,id,pre,onDone,resumed){if(isDG()){toast('Accès en consultat
  /* infos automatiques mises à jour pendant la frappe : évite un décalage de mise en page au moment de toucher un autre champ */
  {let iT=0;pn.addEventListener('input',e=>{if(e.target.tagName==='INPUT'){clearTimeout(iT);iT=setTimeout(refresh,150)}})}
  pn.addEventListener('change',e=>{const s=e.target;if(s.tagName==='SELECT'&&s.value==='__opt'){s.value='';quickAddOpt(s.dataset.src,v=>{const o=document.createElement('option');o.value=o.textContent=v;s.insertBefore(o,s.lastElementChild);s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}))});return}
+ if(s.tagName==='SELECT'&&s.id==='f_plnId'&&s.value){const p=rec(s.value);if(p){const setv=(k,v)=>{const el=pn.querySelector('#f_'+k);if(el&&v&&!el.value){if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o)}el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))}};setv('date',p.date);setv('struct',p.struct);setv('prof',p.prof);setv('p1',p.p1);setv('p2',p.p2)}}
  if(s.tagName==='SELECT'&&s.value==='__other'){const tx=(prompt('Précisez l’objectif spécifique :')||'').trim();if(!tx){s.value='';return}const o=document.createElement('option');o.value=tx;o.textContent=tx;s.insertBefore(o,s.querySelector('option[value="__other"]'));s.value=tx;s.dispatchEvent(new Event('change',{bubbles:true}));return}
  if(s.tagName==='SELECT'&&s.value==='__new'){s.value='';const tt=s.dataset.src;const pre2={};if(tt==='pro'){const st0=pn.querySelector('#f_struct');if(st0&&st0.value)pre2.struct=st0.value}
    openForm(tt,null,pre2,nr=>{const o=document.createElement('option');o.value=o.textContent=nr.nom;s.insertBefore(o,s.lastElementChild);s.value=nr.nom;refresh()});return}
@@ -1490,7 +1492,8 @@ function visitGuide(d){
  L0.push(!nP?it('wa','Aucun produit au référentiel',['prd','+ Ajouter']):d.p1?it('ok','Produit présenté : <b>'+esc([d.p1,d.p2,d.p3].filter(Boolean).join(', '))+'</b>',0,'p1'):it('to','Choisir au moins un produit présenté',0,'p1'));
  if(d.p1){const sk=all('ech').filter(e=>e.prod===d.p1).reduce((a,e)=>a+delta(e.mvt,e.qte),0);if(sk>0)L0.push(it('ok','Échantillons '+esc(d.p1)+' en stock : <b>'+sk+'</b>'));else L0.push(it('wa','Pas d’échantillons de '+esc(d.p1)+' en stock : enregistrez une réception (ou le stock initial) si vous en remettez. Sinon, ignorez ce point.',['ech','＋ Enregistrer']))}
  const pl=all('pln').find(p=>p.date===(d.date||today())&&((d.prof&&p.prof===d.prof)||(d.struct&&p.struct===d.struct)));
- {const pv=all('pln').find(p=>isVisPlan(p)&&p.date===(d.date||today())&&d.struct&&p.struct===d.struct&&(!p.prof||!d.prof||p.prof===d.prof));
+ {const pv=d.planif==='Non planifiée'?null:d.plnId?rec(d.plnId):all('pln').find(p=>isVisPlan(p)&&p.date===(d.date||today())&&d.struct&&p.struct===d.struct&&(!p.prof||!d.prof||p.prof===d.prof));
+ if(!d.planif)L0.push(it('to','Préciser s’il s’agit d’une visite planifiée ou non planifiée',0,'planif'));else if(d.planif==='Planifiée'&&!d.plnId)L0.push(it('to','Choisir l’activité planifiée concernée',0,'plnId'));else
  L0.push(pv?it('ok','Visite planifiée'+(pv.prof?'':' (par structure : '+new Set(planVis(pv).filter(v=>v.id!==d.id).map(v=>v.prof)).size+' / '+planTarget(pv)+' professionnel(s) déjà rencontré(s))')+(pv.obj?' – objectif : '+esc(pv.obj):'')):it('in','Visite non planifiée : elle sera enregistrée et comptée comme telle dans le rapport (aucune planification nécessaire)'))}
  L0.push(d.interet&&d.reaction?it('ok','Intérêt et réaction renseignés : la recommandation sera précise',0,'interet'):it('to','Renseigner '+(d.interet?'la réaction':d.reaction?'l’intérêt':'l’intérêt et la réaction')+' (nécessaires pour la recommandation)',0,d.interet?'reaction':'interet'));
  const req=F.vis.filter(f=>f[3]&&f[0]!=='date'),ok=req.filter(f=>d[f[0]]).length;
@@ -1580,7 +1583,7 @@ function bindView(){
  const v=$('#view');
  v.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>openForm(b.dataset.new));
  v.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=TPL[+b.dataset.tpl];if(x&&x.x.fn)x.x.fn()});
- v.querySelectorAll('[data-hpvis]').forEach(b=>b.onclick=e=>{e.stopPropagation();openForm('vis',null,{date:today()})});
+ v.querySelectorAll('[data-hpvis]').forEach(b=>b.onclick=e=>{e.stopPropagation();openForm('vis',null,{date:today(),planif:'Non planifiée'})});
  v.querySelectorAll('[data-tprep]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=TPL[+b.dataset.tprep];if(x)reportPlan(x.p.id)});
  v.querySelectorAll('[data-tpr]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=TPL[+b.dataset.tpr];if(x)openForm('pln',x.p.id)});
  bindAna(v);
