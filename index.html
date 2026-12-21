@@ -25,7 +25,7 @@ if(DMC){var R0=document.documentElement.style;[['--bg','#0a2a52'],['--s1','#1237
 <style>
 :root{color-scheme:dark;--bg:#054a22;--s1:#0a5a2c;--s2:#106a36;--ln:#2e8549;--ink:#fff;--mut:#c4dfb3;--sky:#b5e26a;--pk:#7bb318;--on:#05331a;--bad:#ff7a6b;--ok:#b5e26a;--wa:#ffd166;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Times New Roman",Times,"Liberation Serif","Noto Serif","Droid Serif",Georgia,serif;overflow-x:clip}
 h1,h2,h3{margin:0;line-height:1.1;font-weight:800}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -856,11 +856,11 @@ async function stkPDF(){const R0=stkRange(),S=stkSrc(stkM),prod=stkProd;toast('P
  const c=cfg(),rs=S.rs.filter(r=>r.prod===prod).sort((p,q)=>String(p.date).localeCompare(String(q.date))||(p.u||0)-(q.u||0));let sol=0;const A0=rs.map(r=>{const d=S.d(r);sol+=d;return{r,d,sol}});
  const iniIn=A0.filter(x=>x.r.mvt==='Stock initial'&&String(x.r.date)>=R0.a&&String(x.r.date)<=R0.b),ini=A0.filter(x=>String(x.r.date)<R0.a).reduce((a,x)=>a+x.d,0)+iniIn.reduce((a,x)=>a+x.d,0),inP=A0.filter(x=>String(x.r.date)>=R0.a&&String(x.r.date)<=R0.b&&x.r.mvt!=='Stock initial'),fin=ini+inP.reduce((a,x)=>a+x.d,0);
  const doc=new J.jsPDF({unit:'mm',format:'a4',compress:true});const G=DMC?[10,60,120]:[3,96,42],M=12;let y=12;const logo=document.querySelector('header .logo');if(logo&&logo.src.startsWith('data:image/png')){try{doc.addImage(logo.src,'PNG',M,y,22,18)}catch(e){}}
- doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...G);doc.text(P('FICHE DE STOCK – '+(stkM==='com'?'PRODUIT COMMERCIAL':'ÉCHANTILLONS')),M+26,y+7);
- doc.setFontSize(9.5);doc.setFont('helvetica','normal');doc.setTextColor(40);doc.text(P('Produit : '+prod+'   ·   Période : '+(stkPer==='jour'?dfr(R0.a):'du '+dfr(R0.a)+' au '+dfr(R0.b))),M+26,y+13);
+ doc.setFont('times','bold');doc.setFontSize(14);doc.setTextColor(...G);doc.text(P('FICHE DE STOCK – '+(stkM==='com'?'PRODUIT COMMERCIAL':'ÉCHANTILLONS')),M+26,y+7);
+ doc.setFontSize(9.5);doc.setFont('times','normal');doc.setTextColor(40);doc.text(P('Produit : '+prod+'   ·   Période : '+(stkPer==='jour'?dfr(R0.a):'du '+dfr(R0.a)+' au '+dfr(R0.b))),M+26,y+13);
  doc.text(P('Délégué médical : '+(c.delegue||'')+'   ·   Zone : '+(c.zone||'')+'   ·   Stock début : '+ini+'   ·   Stock fin : '+fin),M+26,y+18);y+=26;
  doc.autoTable({startY:y,head:[['Date','Mouvement','Lot','Péremption','Entrée','Sortie','Solde',S.whoL].map(P)],body:[[iniIn.length?dfr(iniIn[0].r.date):'',iniIn.length?'Stock au début de la période (stock initial)':'Stock au début de la période',iniIn.length?(iniIn[0].r.lot||''):'',iniIn.length?dfr(iniIn[0].r.perem):'','','',String(ini),iniIn.length?S.who(iniIn[0].r):'']].concat(inP.map(x=>[dfr(x.r.date),x.r.mvt||'',x.r.lot||'',dfr(x.r.perem),x.d>0?String(x.d):'',x.d<0?String(-x.d):'',String(x.sol),S.who(x.r)+(x.r.doc?' (doc '+x.r.doc+')':'')])).concat([['','Stock à la fin de la période','','','','',String(fin),'']]).map(r=>r.map(P)),
-  margin:{left:M,right:M},theme:'grid',styles:{fontSize:8,cellPadding:1.6,lineColor:[200,210,205],lineWidth:.2,textColor:30},headStyles:{fillColor:G,textColor:255,fontStyle:'bold'},columnStyles:{4:{halign:'right'},5:{halign:'right'},6:{halign:'right',fontStyle:'bold'}}});
+  margin:{left:M,right:M},theme:'grid',styles:{font:'times',fontSize:8,cellPadding:1.6,lineColor:[200,210,205],lineWidth:.2,textColor:30},headStyles:{fillColor:G,textColor:255,fontStyle:'bold'},columnStyles:{4:{halign:'right'},5:{halign:'right'},6:{halign:'right',fontStyle:'bold'}}});
  y=doc.lastAutoTable.finalY+14;if(y>270){doc.addPage();y=20}doc.text(P('Signature du délégué médical :'),M,y);doc.text(P('Visa du superviseur :'),110,y);
  await saveFile('Fiche de stock '+(stkM==='com'?'commercial ':'echantillons ')+prod.replace(/[\\/:*?"<>|]+/g,' ')+' '+R0.a+'.pdf',doc.output('blob'),'Fiche de stock enregistrée')}
 function vReg(){
@@ -1049,12 +1049,12 @@ async function pdfCompiled(){
  toast('Préparation du PDF…');let J;try{J=await loadPDF()}catch(e){toast('Réseau indisponible pour préparer le PDF',1);return}
  const [l1,l2]=recvLabel();const doc=new J.jsPDF({unit:'mm',format:'a4',compress:true});const G=DMC?[10,60,120]:[3,96,42],GL=DMC?[228,238,250]:[230,242,234],W=210,M=12;let y=12;
  const logo=document.querySelector('header .logo');if(logo&&logo.src.startsWith('data:image/png')){try{doc.addImage(logo.src,'PNG',M,y,24,20)}catch(e){}}
- doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...G);doc.text(P(sel1()?'RAPPORT DU DÉLÉGUÉ – SYNTHÈSE':recvSel.length?'RAPPORT COMPILÉ – DÉLÉGUÉS SÉLECTIONNÉS':'RAPPORT COMPILÉ – ÉQUIPE DES DÉLÉGUÉS'),M+28,y+7);
- doc.setFontSize(9.5);doc.setTextColor(40);doc.setFont('helvetica','normal');
+ doc.setFont('times','bold');doc.setFontSize(14);doc.setTextColor(...G);doc.text(P(sel1()?'RAPPORT DU DÉLÉGUÉ – SYNTHÈSE':recvSel.length?'RAPPORT COMPILÉ – DÉLÉGUÉS SÉLECTIONNÉS':'RAPPORT COMPILÉ – ÉQUIPE DES DÉLÉGUÉS'),M+28,y+7);
+ doc.setFontSize(9.5);doc.setTextColor(40);doc.setFont('times','normal');
  doc.text(P('Période : '+l1+(l2&&perT==='sem'?' ('+l2+')':'')),M+28,y+13);
  doc.text(doc.splitTextToSize(P((sel1()?'Délégué : '+sel1():recvSel.length?'Délégués : '+recvSel.join(', '):'Délégués : tous ('+new Set(D.rows.map(r=>r['Délégué'])).size+')')+'   ·   Rapports reçus : '+D.rows.length),W-M-(M+28)),M+28,y+18);y+=28;
- const head=t=>{if(y>270){doc.addPage();y=14}doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(...G);doc.text(P(t),M,y);y+=2};
- const tbl=(h,b,opt={})=>{doc.autoTable(Object.assign({startY:y,head:h?[h.map(P)]:undefined,body:b.map(r=>r.map(x=>P(typeof x==='number'?fmt(x):x))),margin:{left:M,right:M},theme:'grid',styles:{fontSize:8,cellPadding:1.6,lineColor:[200,210,205],lineWidth:.2,textColor:30,overflow:'linebreak'},headStyles:{fillColor:G,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,250,248]}},opt));y=doc.lastAutoTable.finalY+6};
+ const head=t=>{if(y>270){doc.addPage();y=14}doc.setFont('times','bold');doc.setFontSize(10.5);doc.setTextColor(...G);doc.text(P(t),M,y);y+=2};
+ const tbl=(h,b,opt={})=>{doc.autoTable(Object.assign({startY:y,head:h?[h.map(P)]:undefined,body:b.map(r=>r.map(x=>P(typeof x==='number'?fmt(x):x))),margin:{left:M,right:M},theme:'grid',styles:{font:'times',fontSize:8,cellPadding:1.6,lineColor:[200,210,205],lineWidth:.2,textColor:30,overflow:'linebreak'},headStyles:{fillColor:G,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,250,248]}},opt));y=doc.lastAutoTable.finalY+6};
  const st2=(r,ob)=>!ob?'–':r/ob>=1?'Atteint':r/ob>=.8?'Proche':'Insuffisant';
  head('1. Résultats vs objectifs');
  tbl(['Indicateur','Objectif','Réalisé','Taux','Écart','Statut'],OBJP.map(([a,b])=>[a,D.S(b),D.S(a),pct(D.S(a),D.S(b)),fmt(D.S(a)-D.S(b)),st2(D.S(a),D.S(b))]),{columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'}},didParseCell:d=>{if(d.section==='body'&&d.column.index===5){const v=d.cell.raw;d.cell.styles.textColor=v==='Atteint'?[3,120,50]:v==='Proche'?[170,110,0]:v==='Insuffisant'?[200,30,60]:30;d.cell.styles.fontStyle='bold'}}});
@@ -1070,7 +1070,7 @@ async function pdfCompiled(){
  const Q=D.rows.filter(r=>r['Points forts']||r['Difficultés']||r['Opportunités identifiées']||r['Activités non réalisées']||r['Causes des écarts']||r['Priorités semaine suivante']);
  if(Q.length){head('6. Analyse qualitative');tbl(['Délégué','Semaine','Points forts','Difficultés','Opportunités','Non réalisé / causes','Priorités sem. suivante'],Q.map(r=>[r['Délégué'],r['Semaine'],r['Points forts']||'',r['Difficultés']||'',r['Opportunités identifiées']||'',[r['Activités non réalisées'],r['Causes des écarts']].filter(Boolean).join(' / '),r['Priorités semaine suivante']||'']))}
  if(y>235){doc.addPage();y=14}
- head('Validation');y+=2;const bw=(W-2*M-4)/2;[['Visa du responsable','Date, signature et cachet'],['Observations / décisions','Commentaires']].forEach(([t,b],i)=>{const x=M+i*(bw+4);doc.setDrawColor(...G);doc.setLineWidth(.4);doc.rect(x,y,bw,30);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...G);doc.text(P(t),x+2,y+5);doc.setFont('helvetica','normal');doc.setTextColor(90);doc.text(P(b),x+2,y+27)});
+ head('Validation');y+=2;const bw=(W-2*M-4)/2;[['Visa du responsable','Date, signature et cachet'],['Observations / décisions','Commentaires']].forEach(([t,b],i)=>{const x=M+i*(bw+4);doc.setDrawColor(...G);doc.setLineWidth(.4);doc.rect(x,y,bw,30);doc.setFont('times','bold');doc.setFontSize(8);doc.setTextColor(...G);doc.text(P(t),x+2,y+5);doc.setFont('times','normal');doc.setTextColor(90);doc.text(P(b),x+2,y+27)});
  const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.text(P((DMC?'UNI PHARMA DMC – ':'UNI PHARMA – ')+''+(sel1()||(recvSel.length?recvSel.length+' délégués':'Équipe'))+' – '+l1+' – édité le '+fd(today())+' '+new Date().getFullYear()),M,290);doc.text(P('Page '+i+' / '+np),W-M,290,{align:'right'})}
  await saveFile('Rapport '+(sel1()||(recvSel.length?recvSel.length+' delegues':'compile equipe'))+' '+(perT==='int'?recvFrom+' au '+recvTo:perK)+'.pdf',new Blob([doc.output('blob')],{type:'application/pdf'}),'Fiche PDF enregistrée');
 }
@@ -1743,6 +1743,7 @@ function formGuide(t,d){const L0=[],td=today(),sk=(tb,p)=>all(tb).filter(x=>x.pr
  return `<details class="vguide"${td2?' open':''}><summary>Prérequis et points à vérifier <small>${td2?td2+' à traiter':'tout est prêt'}</small></summary><ul>${L0.join('')}</ul></details>`}
 /* À tenir à jour à chaque évolution de l'application (le plus récent en premier) */
 const GUIDE_NEWS=[
+ ['21/12/2026','Toute l’application et ses PDF (rapports, fiches de stock, guide) utilisent la police <b>Times New Roman</b>.'],
  ['21/12/2026','Le <b>guide d’utilisation se télécharge en PDF</b> (bouton dans le guide ou dans l’onglet Plus), toujours à jour.'],
  ['21/12/2026','Visite : choix <b>Planifiée / Non planifiée</b> dès l’ouverture ; jusqu’à <b>10 produits présentés</b>, repris du planning.'],
  ['21/12/2026','Planification <b>par structure</b> avec un nombre de professionnels à rencontrer ; <b>objectif spécifique</b> en liste déroulante ; jusqu’à 10 produits à promouvoir.'],
@@ -1754,21 +1755,21 @@ const GUIDE_NEWS=[
 async function guidePDF(root){toast('Préparation du PDF…');let J;try{J=await loadPDF()}catch(e){toast('Réseau indisponible pour préparer le PDF',1);return}
  const doc=new J.jsPDF({unit:'mm',format:'a4',compress:true}),G=DMC?[10,60,120]:[3,96,42],M=15,W=210-2*M,H=297;let y=14;
  const need=h=>{if(y+h>H-16){doc.addPage();y=18}};
- const txt=(t,size,style,col,indent,gap)=>{doc.setFont('helvetica',style||'normal');doc.setFontSize(size);doc.setTextColor(...(col||[35,35,35]));const ls=doc.splitTextToSize(P(t),W-(indent||0));const lh=size*0.42;need(ls.length*lh+1);doc.text(ls,M+(indent||0),y+lh*0.8);y+=ls.length*lh+(gap==null?1.5:gap)};
+ const txt=(t,size,style,col,indent,gap)=>{doc.setFont('times',style||'normal');doc.setFontSize(size);doc.setTextColor(...(col||[35,35,35]));const ls=doc.splitTextToSize(P(t),W-(indent||0));const lh=size*0.42;need(ls.length*lh+1);doc.text(ls,M+(indent||0),y+lh*0.8);y+=ls.length*lh+(gap==null?1.5:gap)};
  const logo=document.querySelector('header .logo');if(logo&&logo.src.startsWith('data:image/png')){try{doc.addImage(logo.src,'PNG',M,y,20,16)}catch(e){}}
- doc.setFont('helvetica','bold');doc.setFontSize(17);doc.setTextColor(...G);doc.text(P('Guide d’utilisation'),M+25,y+7);
- doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(70);doc.text(P('Application '+(DMC?'UNI PHARMA DMC':'UNI PHARMA')+' des délégués · édition du '+dfr(today())),M+25,y+13);y+=24;
+ doc.setFont('times','bold');doc.setFontSize(17);doc.setTextColor(...G);doc.text(P('Guide d’utilisation'),M+25,y+7);
+ doc.setFont('times','normal');doc.setFontSize(10);doc.setTextColor(70);doc.text(P('Application '+(DMC?'UNI PHARMA DMC':'UNI PHARMA')+' des délégués · édition du '+dfr(today())),M+25,y+13);y+=24;
  const clean=el=>(el?el.textContent:'').replace(/\s+/g,' ').trim();
  for(const el of root.children){
-  if(el.classList.contains('sec')){y+=2;need(12);doc.setFillColor(...G);doc.rect(M,y,W,7.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(255);doc.text(P(clean(el)),M+2.5,y+5.2);y+=10.5;continue}
+  if(el.classList.contains('sec')){y+=2;need(12);doc.setFillColor(...G);doc.rect(M,y,W,7.5,'F');doc.setFont('times','bold');doc.setFontSize(11.5);doc.setTextColor(255);doc.text(P(clean(el)),M+2.5,y+5.2);y+=10.5;continue}
   if(el.tagName==='P'){txt(clean(el),9.5,'italic',[90,90,90],0,3);continue}
   if(!el.classList.contains('card'))continue;
   const steps=el.querySelectorAll('.gst');
   if(steps.length){steps.forEach(g=>{const n=clean(g.querySelector('i')),t=clean(g.querySelector('b')),d=clean(g.querySelector('small')),ok=g.classList.contains('ok');
-    need(10);doc.setFillColor(...(ok?G:[123,179,24]));doc.circle(M+3,y+3,2.8,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(255);doc.text(P(ok?'OK':n),M+3,y+4.1,{align:'center'});
+    need(10);doc.setFillColor(...(ok?G:[123,179,24]));doc.circle(M+3,y+3,2.8,'F');doc.setFont('times','bold');doc.setFontSize(8.5);doc.setTextColor(255);doc.text(P(ok?'OK':n),M+3,y+4.1,{align:'center'});
     txt(t+(ok?'  (fait)':''),10.5,'bold',[20,40,28],9,0.6);if(d)txt(d,9.5,'normal',[60,60,60],9,0.6);y+=2.5});continue}
   el.querySelectorAll('li').forEach(li=>{need(8);doc.setFillColor(...G);doc.circle(M+2,y+2.4,0.9,'F');txt(clean(li),9.8,'normal',[35,35,35],6,1.6)});y+=1}
- const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text(P('UNI PHARMA · Guide d’utilisation · page '+i+' / '+n),105,H-8,{align:'center'})}
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('times','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text(P('UNI PHARMA · Guide d’utilisation · page '+i+' / '+n),105,H-8,{align:'center'})}
  await saveFile('Guide utilisation '+(DMC?'UNI PHARMA DMC':'UNI PHARMA')+' '+today()+'.pdf',doc.output('blob'),'Guide téléchargé')}
 function guideSheet(){const P=prepSteps(),pk=P.filter(x=>!x.opt),nOk=pk.filter(x=>x.ok).length,w=wk(today()).id,V=all('vis').filter(v=>wk(v.date).id===w),inc=V.filter(v=>!visDone(v));
  const step=(n,st,t,s,btn)=>`<div class="gst ${st}"><i>${st==='ok'?'✓':n}</i><div><b>${t}</b>${s?`<small>${s}</small>`:''}</div>${btn||''}</div>`;
@@ -1928,19 +1929,19 @@ async function pdfWeek(k,opt){
  const doc=new J.jsPDF({unit:'mm',format:'a4',compress:true});const G=DMC?[10,60,120]:[3,96,42],GL=DMC?[228,238,250]:[230,242,234],W=210,M=12;let y=12;
  const logo=document.querySelector('header .logo');
  if(logo&&logo.src.startsWith('data:image/png')){try{doc.addImage(logo.src,'PNG',M,y,24,20)}catch(e){}}
- doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...G);doc.text(P('RAPPORT HEBDOMADAIRE – FICHE DE SYNTHÈSE'),M+28,y+7);
- doc.setFontSize(9.5);doc.setTextColor(40);doc.setFont('helvetica','normal');
+ doc.setFont('times','bold');doc.setFontSize(14);doc.setTextColor(...G);doc.text(P('RAPPORT HEBDOMADAIRE – FICHE DE SYNTHÈSE'),M+28,y+7);
+ doc.setFontSize(9.5);doc.setTextColor(40);doc.setFont('times','normal');
  doc.text(P('Semaine : '+k+'   ·   Du '+fd(w.mon)+' '+w.y+' au '+fd(w.sun)+' '+wk(w.sun).y),M+28,y+13);
  doc.text(P('Délégué médical : '+(c.delegue||'')+'   ·   Zone couverte : '+(s.zone||c.zone||'')+'   ·   Jours travaillés / ouvrables : '+o.jours+' / '+joursOuvr(w)),M+28,y+18);
  y+=26;
- const head=t=>{if(y>270){doc.addPage();y=14}doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(...G);doc.text(P(t),M,y);y+=2};
+ const head=t=>{if(y>270){doc.addPage();y=14}doc.setFont('times','bold');doc.setFontSize(10.5);doc.setTextColor(...G);doc.text(P(t),M,y);y+=2};
  const tbl=(h,b,opt={})=>{doc.autoTable(Object.assign({startY:y,head:h?[h.map(P)]:undefined,body:b.map(r=>r.map(x=>P(typeof x==='number'?fmt(x):x))),margin:{left:M,right:M},theme:'grid',
-  styles:{fontSize:8,cellPadding:1.6,lineColor:[200,210,205],lineWidth:.2,textColor:30,overflow:'linebreak'},headStyles:{fillColor:G,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,250,248]}},opt));y=doc.lastAutoTable.finalY+6};
+  styles:{font:'times',fontSize:8,cellPadding:1.6,lineColor:[200,210,205],lineWidth:.2,textColor:30,overflow:'linebreak'},headStyles:{fillColor:G,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,250,248]}},opt));y=doc.lastAutoTable.finalY+6};
  const kv=pairs=>{const rows=[];for(let i=0;i<pairs.length;i+=4){const r=[];for(let j=0;j<4;j++){const p=pairs[i+j]||['',''];r.push(p[0],p[1])}rows.push(r)}
   tbl(null,rows,{columnStyles:{0:{fontStyle:'bold',fillColor:GL},2:{fontStyle:'bold',fillColor:GL},4:{fontStyle:'bold',fillColor:GL},6:{fontStyle:'bold',fillColor:GL},1:{halign:'right'},3:{halign:'right'},5:{halign:'right'},7:{halign:'right'}}})};
  const yn=b=>b?'Oui':'Non';
  head('1. Complétude de la saisie de la semaine');
- tbl(['Visites','Activités promo','Échantillons','Matériels','Commandes','Jours travaillés','Planification','Analyse qualitative'],[[yn(vis.length),yn(actW.length),yn(o.ech_?o.ech_.length:all('ech').some(e=>inW(e.date))),yn(all('mat').some(e=>inW(e.date))),yn(cdeW.length),yn(s.jt!=null&&s.jt!==''||o.jours>0),yn(plnW.length),yn(s.forts||s.diff||s.opps||s.nonReal||s.causes)]],{styles:{fontSize:8,halign:'center',cellPadding:1.6}});
+ tbl(['Visites','Activités promo','Échantillons','Matériels','Commandes','Jours travaillés','Planification','Analyse qualitative'],[[yn(vis.length),yn(actW.length),yn(o.ech_?o.ech_.length:all('ech').some(e=>inW(e.date))),yn(all('mat').some(e=>inW(e.date))),yn(cdeW.length),yn(s.jt!=null&&s.jt!==''||o.jours>0),yn(plnW.length),yn(s.forts||s.diff||s.opps||s.nonReal||s.causes)]],{styles:{font:'times',fontSize:8,halign:'center',cellPadding:1.6}});
  head('2. Résultats vs objectifs de la semaine');
  const st2=(r,ob)=>!ob?'–':r/ob>=1?'Atteint':r/ob>=.8?'Proche':'Insuffisant';
  const L2=[['Visites',o.ob.vis,o.vis],['Présentations de produits',o.ob.pres,o.pres],['Nouveaux prescripteurs',o.ob.presc,o.presc],['Nouvelles structures',o.ob.str,o.newStr],['Commandes (nb)',o.ob.cde,o.cde],['Valeur commandes (BIF)',o.ob.val,o.val],['Activités collectives',o.ob.coll,o.coll]];
@@ -1960,7 +1961,7 @@ async function pdfWeek(k,opt){
  const ech=all('ech');const prods=Object.entries(o.byProd);
  tbl(['Produit','Présentations','Nouveaux prescripteurs','Commandes (BIF)','Échantillons distribués','Stock échantillons fin de semaine'],prods.length?prods.map(([n,x])=>[n,x.pres,all('pro').filter(p=>p.prod===n&&inW(p.dIdent)).length,x.val,x.ech,ech.filter(e=>e.prod===n&&e.date<=w.sun).reduce((a,e)=>a+delta(e.mvt,e.qte),0)]):[['Aucun produit','','','','','']],{columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}}});
  head('6. Commandes et livraisons');
- const sc=L.statutCde;tbl(sc,[sc.map(x=>cdeW.filter(c=>c.statut===x).length)],{styles:{fontSize:8,halign:'center',cellPadding:1.6}});
+ const sc=L.statutCde;tbl(sc,[sc.map(x=>cdeW.filter(c=>c.statut===x).length)],{styles:{font:'times',fontSize:8,halign:'center',cellPadding:1.6}});
  const nonSold=all('cde').filter(c=>!['Livrée','Annulée'].includes(c.statut)&&c.date<addD(t0,-14)).length;
  kv([['Volume commandé',o.qte],['Valeur commandée (BIF)',fmt(o.val)],['Volume livré',o.qLiv],['Reste à livrer',Math.max(0,o.qte-o.qLiv)],['Taux de livraison',pct(o.qLiv,o.qte)],['Valeur moyenne / commande',o.cde?fmt(o.val/o.cde):'–'],['Non soldées > 14 j (toutes)',nonSold],['Valeur livrée (BIF)',fmt(o.valLiv)]]);
  head('7. Frais de transport (BIF) – forfait journalier × jours travaillés');
@@ -1975,15 +1976,15 @@ async function pdfWeek(k,opt){
  if(o.objs.length){head('Objections les plus fréquentes et réponses à apporter');tbl(['Objection','Nb','% des visites','Réponse recommandée'],o.objs.map(([n,cn])=>[n,cn,pct(cn,o.vis),objRep(n)]),{columnStyles:{3:{cellWidth:95}}})}
  if(o.bes.length){head('Besoins exprimés et réponses à apporter');tbl(['Besoin','Nb','% des visites','Réponse recommandée'],o.bes.map(([n,cn])=>[n,cn,pct(cn,o.vis),besRep(n)]),{columnStyles:{3:{cellWidth:95}}})}
  head('9. Analyse qualitative');
- tbl(null,[['Activités non réalisées',s.nonReal||''],['Causes des écarts',s.causes||''],['Points forts',s.forts||''],['Difficultés rencontrées',s.diff||''],['Opportunités identifiées',s.opps||'']],{columnStyles:{0:{fontStyle:'bold',fillColor:GL,cellWidth:48}},styles:{fontSize:8.5,cellPadding:2,minCellHeight:8}});
+ tbl(null,[['Activités non réalisées',s.nonReal||''],['Causes des écarts',s.causes||''],['Points forts',s.forts||''],['Difficultés rencontrées',s.diff||''],['Opportunités identifiées',s.opps||'']],{columnStyles:{0:{fontStyle:'bold',fillColor:GL,cellWidth:48}},styles:{font:'times',fontSize:8.5,cellPadding:2,minCellHeight:8}});
  const nk=wk(addD(w.mon,7)).id;head('10. Semaine suivante ('+nk+') : priorités et planification');
- tbl(null,[['Priorités et actions correctives',s.prioSuiv||'']],{columnStyles:{0:{fontStyle:'bold',fillColor:GL,cellWidth:48}},styles:{fontSize:8.5,cellPadding:2,minCellHeight:10}});y-=3;
+ tbl(null,[['Priorités et actions correctives',s.prioSuiv||'']],{columnStyles:{0:{fontStyle:'bold',fillColor:GL,cellWidth:48}},styles:{font:'times',fontSize:8.5,cellPadding:2,minCellHeight:10}});y-=3;
  const pa=all('pln').filter(p=>p.date>=addD(w.mon,7)&&p.date<=addD(w.sun,7)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  tbl(['Date','Activité','Structure','Professionnel','Produits','Objectif','Priorité'],pa.length?pa.map(p=>[fd(p.date),p.type||'',p.struct||'',p.prof||'',[p.p1,p.p2].filter(Boolean).join(', '),p.obj||'',p.prio||'']):[['','Aucune activité planifiée pour '+nk,'','','','','']]);
  if(y>230){doc.addPage();y=14}
  head('11. Signatures et validation');y+=2;
- const bw=(W-2*M-8)/3;[['Établi par : délégué médical',c.delegue||''],['Visa du supérieur hiérarchique',''],['Observations / décision du responsable','']].forEach(([t,n],i)=>{const x=M+i*(bw+4);doc.setDrawColor(...G);doc.setLineWidth(.4);doc.rect(x,y,bw,34);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...G);doc.text(doc.splitTextToSize(P(t),bw-4),x+2,y+5);doc.setFont('helvetica','normal');doc.setTextColor(60);if(n)doc.text(P(n),x+2,y+12);doc.text(P(i===2?'Commentaires':'Date, signature et cachet'),x+2,y+31)});
- const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.setFont('helvetica','normal');doc.text(P((DMC?'UNI PHARMA DMC – ':'UNI PHARMA – ')+'Rapport hebdomadaire '+k+' – '+(c.delegue||'')+' – édité le '+fd(t0)+' '+new Date().getFullYear()),M,290);doc.text(P('Page '+i+' / '+np),W-M,290,{align:'right'})}
+ const bw=(W-2*M-8)/3;[['Établi par : délégué médical',c.delegue||''],['Visa du supérieur hiérarchique',''],['Observations / décision du responsable','']].forEach(([t,n],i)=>{const x=M+i*(bw+4);doc.setDrawColor(...G);doc.setLineWidth(.4);doc.rect(x,y,bw,34);doc.setFont('times','bold');doc.setFontSize(8);doc.setTextColor(...G);doc.text(doc.splitTextToSize(P(t),bw-4),x+2,y+5);doc.setFont('times','normal');doc.setTextColor(60);if(n)doc.text(P(n),x+2,y+12);doc.text(P(i===2?'Commentaires':'Date, signature et cachet'),x+2,y+31)});
+ const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.setFont('times','normal');doc.text(P((DMC?'UNI PHARMA DMC – ':'UNI PHARMA – ')+'Rapport hebdomadaire '+k+' – '+(c.delegue||'')+' – édité le '+fd(t0)+' '+new Date().getFullYear()),M,290);doc.text(P('Page '+i+' / '+np),W-M,290,{align:'right'})}
  const blob=doc.output('blob');
  if(opt&&opt.blob)return new Blob([blob],{type:'application/pdf'});
  await saveFile('Rapport hebdo '+k+' '+(c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:'')+'.pdf',new Blob([blob],{type:'application/pdf'}),'Fiche PDF enregistrée');
@@ -1994,13 +1995,13 @@ async function pdfWeekRaw(k,opt){opt=opt||{};let SN=opt.raw?1:5;const sn=t=>(SN+
  const c=cfg(),o=compute('sem',k),w=wkFromId(k),s=semRec(k)||{},inW=d=>d&&d>=w.mon&&d<=w.sun,nk=wk(addD(w.mon,7)).id;
  const doc=new J.jsPDF({unit:'mm',format:'a4',orientation:'landscape',compress:true});const G=DMC?[10,60,120]:[3,96,42],GL=DMC?[228,238,250]:[230,242,234],W=297,M=10;let y=10;
  const logo=document.querySelector('header .logo');if(logo&&logo.src.startsWith('data:image/png')){try{doc.addImage(logo.src,'PNG',M,y,22,18)}catch(e){}}
- doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...G);doc.text(P(opt.raw?'RAPPORT HEBDOMADAIRE – DONNÉES BRUTES (DÉTAIL DES SAISIES)':'RAPPORT HEBDOMADAIRE DÉTAILLÉ – ANALYSE ET SAISIES'),M+26,y+6);
- doc.setFontSize(9.5);doc.setTextColor(40);doc.setFont('helvetica','normal');
+ doc.setFont('times','bold');doc.setFontSize(14);doc.setTextColor(...G);doc.text(P(opt.raw?'RAPPORT HEBDOMADAIRE – DONNÉES BRUTES (DÉTAIL DES SAISIES)':'RAPPORT HEBDOMADAIRE DÉTAILLÉ – ANALYSE ET SAISIES'),M+26,y+6);
+ doc.setFontSize(9.5);doc.setTextColor(40);doc.setFont('times','normal');
  doc.text(P('Semaine : '+k+'   ·   Du '+fd(w.mon)+' '+w.y+' au '+fd(w.sun)+' '+wk(w.sun).y+'   ·   Délégué médical : '+(c.delegue||'')+((st.recs.cfg||{}).myEmail?' ('+(st.recs.cfg||{}).myEmail+')':'')),M+26,y+12);
  doc.text(P('Zone : '+(s.zone||c.zone||'')+'   ·   Jours travaillés : '+o.jours+(s.jt!=null&&s.jt!==''?' (déclaré)':' (calculé d’après les saisies)')+'   ·   Jours ouvrables : '+joursOuvr(w)+(opt.raw?'   ·   Toutes les saisies de la semaine, sans calcul ni analyse.':'   ·   Résultats, analyses, recommandations et détail de toutes les saisies.')),M+26,y+17);
  y+=25;
- const head=t=>{if(y>185){doc.addPage();y=12}doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(...G);doc.text(P(t),M,y);y+=2};
- const tbl=(h,b,opt={})=>{doc.autoTable(Object.assign({startY:y,head:h?[h.map(P)]:undefined,body:b.map(r=>r.map(x=>P(typeof x==='number'?fmt(x):x))),margin:{left:M,right:M},theme:'grid',styles:{fontSize:7.5,cellPadding:1.4,lineColor:[200,210,205],lineWidth:.2,textColor:30,overflow:'linebreak'},headStyles:{fillColor:G,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,250,248]}},opt));y=doc.lastAutoTable.finalY+6};
+ const head=t=>{if(y>185){doc.addPage();y=12}doc.setFont('times','bold');doc.setFontSize(10.5);doc.setTextColor(...G);doc.text(P(t),M,y);y+=2};
+ const tbl=(h,b,opt={})=>{doc.autoTable(Object.assign({startY:y,head:h?[h.map(P)]:undefined,body:b.map(r=>r.map(x=>P(typeof x==='number'?fmt(x):x))),margin:{left:M,right:M},theme:'grid',styles:{font:'times',fontSize:7.5,cellPadding:1.4,lineColor:[200,210,205],lineWidth:.2,textColor:30,overflow:'linebreak'},headStyles:{fillColor:G,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,250,248]}},opt));y=doc.lastAutoTable.finalY+6};
  if(!opt.raw){
  /* 1. Résultats vs objectifs (taux, écart, statut) */
  const st2=(r,ob)=>!ob?'–':r/ob>=1?'Atteint':r/ob>=.8?'Proche':'Insuffisant';
@@ -2057,7 +2058,7 @@ async function pdfWeekRaw(k,opt){opt=opt||{};let SN=opt.raw?1:5;const sn=t=>(SN+
    if(row.length){row.push({content:'',colSpan:2});body.push(row)}
    const est=9+body.reduce((n,rw)=>n+(rw.some(c=>c&&c.colSpan===3&&String(c.content).length>150)?11:7),0);if(y>12&&y+est>198){doc.addPage();y=12}
    doc.autoTable({startY:y,head:[[{content:P(TYPES[t].one+' '+(i+1)+' / '+rs.length+'  —  '+label(t,r)[0]+(label(t,r)[1]?'  ·  '+label(t,r)[1]:'')),colSpan:4}]],body,margin:{left:M,right:M},theme:'grid',rowPageBreak:'avoid',
-    styles:{fontSize:8.5,cellPadding:1.8,lineColor:[200,210,205],lineWidth:.2,textColor:30,overflow:'linebreak',valign:'top'},headStyles:{fillColor:G,textColor:255,fontStyle:'bold',fontSize:9},
+    styles:{font:'times',fontSize:8.5,cellPadding:1.8,lineColor:[200,210,205],lineWidth:.2,textColor:30,overflow:'linebreak',valign:'top'},headStyles:{fillColor:G,textColor:255,fontStyle:'bold',fontSize:9},
     columnStyles:{0:{cellWidth:LW},1:{cellWidth:VW},2:{cellWidth:LW},3:{cellWidth:VW}}});y=doc.lastAutoTable.finalY+5});
   y+=1};
  const bydate=(t,f)=>all(t).filter(f).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.cr||'').localeCompare(String(b.cr||'')));
@@ -2071,12 +2072,12 @@ async function pdfWeekRaw(k,opt){opt=opt||{};let SN=opt.raw?1:5;const sn=t=>(SN+
  detail(sn('Suivi des produits'),'sui',all('sui').filter(r=>r.sem===k));
  detail(sn('Planification de la semaine suivante ('+nk+')'),'pln',bydate('pln',r=>r.date>=addD(w.mon,7)&&r.date<=addD(w.sun,7)));
  head(sn('Analyse qualitative du délégué'));
- tbl(null,[['Points forts',s.forts||''],['Difficultés rencontrées',s.diff||''],['Opportunités identifiées',s.opps||''],['Activités non réalisées',s.nonReal||''],['Causes des écarts',s.causes||''],['Priorités et actions correctives (semaine suivante)',s.prioSuiv||'']],{columnStyles:{0:{fontStyle:'bold',fillColor:GL,cellWidth:55}},styles:{fontSize:8,cellPadding:2,minCellHeight:7}});
+ tbl(null,[['Points forts',s.forts||''],['Difficultés rencontrées',s.diff||''],['Opportunités identifiées',s.opps||''],['Activités non réalisées',s.nonReal||''],['Causes des écarts',s.causes||''],['Priorités et actions correctives (semaine suivante)',s.prioSuiv||'']],{columnStyles:{0:{fontStyle:'bold',fillColor:GL,cellWidth:55}},styles:{font:'times',fontSize:8,cellPadding:2,minCellHeight:7}});
  const jr=[];for(const t of Object.keys(TYPES))for(const r of all(t))for(const h of (r.hist||[]))if(inW(h.at.slice(0,10)))for(const ch of h.ch)jr.push([fd(h.at.slice(0,10))+' '+h.at.slice(11,16),TYPES[t].n,label(t,r)[0],ch[0],ch[1],ch[2],h.motif||'']);
  if(jr.length){head(sn('Corrections effectuées dans la semaine'));tbl(['Corrigé le','Registre','Enregistrement','Champ','Ancienne valeur','Nouvelle valeur','Motif'],jr)}
  if(y>165){doc.addPage();y=12}
- head('Signatures');y+=2;const bw=(W-2*M-8)/3;[['Établi par : délégué médical',c.delegue||''],['Visa du supérieur hiérarchique',''],['Observations du responsable','']].forEach(([t,n],i)=>{const x=M+i*(bw+4);doc.setDrawColor(...G);doc.setLineWidth(.4);doc.rect(x,y,bw,26);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...G);doc.text(P(t),x+2,y+5);doc.setFont('helvetica','normal');doc.setTextColor(60);if(n)doc.text(P(n),x+2,y+11);doc.text(P(i===2?'Commentaires':'Date et signature'),x+2,y+23)});
- const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.setFont('helvetica','normal');doc.text(P((DMC?'UNI PHARMA DMC – ':'UNI PHARMA – ')+''+(opt.raw?'Données brutes ':'Rapport hebdomadaire détaillé ')+k+' – '+(c.delegue||'')+' – généré le '+fd(today())+' '+new Date().getFullYear()),M,203);doc.text(P('Page '+i+' / '+np),W-M,203,{align:'right'})}
+ head('Signatures');y+=2;const bw=(W-2*M-8)/3;[['Établi par : délégué médical',c.delegue||''],['Visa du supérieur hiérarchique',''],['Observations du responsable','']].forEach(([t,n],i)=>{const x=M+i*(bw+4);doc.setDrawColor(...G);doc.setLineWidth(.4);doc.rect(x,y,bw,26);doc.setFont('times','bold');doc.setFontSize(8);doc.setTextColor(...G);doc.text(P(t),x+2,y+5);doc.setFont('times','normal');doc.setTextColor(60);if(n)doc.text(P(n),x+2,y+11);doc.text(P(i===2?'Commentaires':'Date et signature'),x+2,y+23)});
+ const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(120);doc.setFont('times','normal');doc.text(P((DMC?'UNI PHARMA DMC – ':'UNI PHARMA – ')+''+(opt.raw?'Données brutes ':'Rapport hebdomadaire détaillé ')+k+' – '+(c.delegue||'')+' – généré le '+fd(today())+' '+new Date().getFullYear()),M,203);doc.text(P('Page '+i+' / '+np),W-M,203,{align:'right'})}
  return new Blob([doc.output('blob')],{type:'application/pdf'});
 }
 async function importXLSX(file){
