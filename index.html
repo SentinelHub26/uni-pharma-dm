@@ -243,8 +243,13 @@ let _cs=null,_cv={};function confGet(){let s=null;try{s=localStorage.getItem(PFX
 function confSet(o){try{localStorage.setItem(PFX+'conf',JSON.stringify(o))}catch(e){}}
 const APPURL='https://sentinelhub26.github.io/uni-pharma-dm/';
 function appLink(){let b=APPURL;try{if(/^https:/.test(location.protocol)&&/uni-pharma-dm/.test(location.pathname))b=location.origin+location.pathname.replace(/index\.html$/,'')}catch(e){}return b+'?cat='+(CAT||'med')}
-function qrSVG(txt,px){try{const q=qrcode(0,'M');q.addData(txt);q.make();const n=q.getModuleCount(),m=4,sz=n+2*m;let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+='M'+(c+m)+' '+(r+m)+'h1v1h-1z';
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sz} ${sz}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${sz}" height="${sz}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}catch(e){return ''}}
+function qrSVG(txt,px){try{const lg=document.querySelector('header .logo'),src=lg&&lg.src||'';const q=qrcode(0,src?'H':'M');q.addData(txt);q.make();const n=q.getModuleCount(),m=4,sz=n+2*m;
+ /* zone centrale réservée au logo (≈ 24 % de la largeur ; niveau de correction H) */
+ let k=Math.round(n*0.24);if((n-k)%2)k++;const a=(n-k)/2,b=a+k;const inL=(r,c)=>src&&r>=a&&r<b&&c>=a&&c<b;
+ let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c)&&!inL(r,c))d+='M'+(c+m)+' '+(r+m)+'h1v1h-1z';
+ const pad=0.6,lx=a+m+pad,lw=k-2*pad;
+ const logo=src?`<rect x="${a+m}" y="${a+m}" width="${k}" height="${k}" rx="${k*0.18}" fill="#fff"/><image href="${src}" x="${lx}" y="${lx}" width="${lw}" height="${lw}" preserveAspectRatio="xMidYMid meet"/>`:'';
+ return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${sz} ${sz}" width="${px}" height="${px}" role="img" aria-label="QR code UNI PHARMA"><rect width="${sz}" height="${sz}" fill="#fff"/><path d="${d}" fill="#000" shape-rendering="crispEdges"/>${logo}</svg>`}catch(e){return ''}}
 function qrLocked(){return `<div class="qrc qrl" data-qrbox><div class="qrlk">🔒</div><b>QR code masqué</b><p class="note" style="margin:6px 0 12px">Pour la sécurité, le QR code et le lien de l’application ne s’affichent qu’après saisie de votre code (personnel, d’accès ou administrateur). Ils se masquent de nouveau après 1 minute.</p><button class="btn p" type="button" data-qshow>Afficher le QR code</button></div>`}
 async function qrUnlock(box){if(!window.LOCK||!(window.crypto&&crypto.subtle)){toast('Indisponible sur cet appareil',1);return}const shx=async t=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
  const ok=await LOCK.ask({title:'Code requis',sub:'Saisissez votre code (personnel, d’accès ou administrateur) pour afficher le QR code de connexion d’un autre appareil.',kind:'code',cancel:true,
@@ -1793,6 +1798,7 @@ function formGuide(t,d){const L0=[],td=today(),sk=(tb,p)=>all(tb).filter(x=>x.pr
  return `<details class="vguide"${td2?' open':''}><summary>Prérequis et points à vérifier <small>${td2?td2+' à traiter':'tout est prêt'}</small></summary><ul>${L0.join('')}</ul></details>`}
 /* À tenir à jour à chaque évolution de l'application (le plus récent en premier) */
 const GUIDE_NEWS=[
+ ['23/12/2026','<b>Logo dans le QR code</b> : le QR code de connexion d’un autre appareil affiche désormais le logo UNI PHARMA au centre. Il reste lisible par l’appareil photo des téléphones.'],
  ['23/12/2026','<b>Installer depuis l’écran du code</b> : le bouton 📲 « Installer l’application » est disponible dès l’écran de saisie du code d’accès, avant même la connexion. S’il n’ouvre pas directement l’installation, il indique la marche à suivre (Chrome ou Safari).'],
  ['23/12/2026','<b>Changer le code d’un délégué</b> (administrateur) : Plus → Codes personnels des délégués → « Changer le code » sur la fiche. Saisissez le code de votre choix (6 à 20 lettres, chiffres ou tirets) ou touchez « Générer », puis confirmez. L’ancien code cesse aussitôt de fonctionner ; transmettez le nouveau avec « Copier ».'],
  ['23/12/2026','<b>Messages de connexion plus précis</b> : en cas d’échec, l’application indique la cause (code non reconnu dans les deux portefeuilles, absence de réseau, serveur qui ne répond pas, navigateur trop ancien).'],
@@ -1831,6 +1837,7 @@ async function guidePDF(root){toast('Préparation du PDF…');let J;try{J=await 
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('times','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text(P('UNI PHARMA · Guide d’utilisation · page '+i+' / '+n),105,H-8,{align:'center'})}
  await saveFile('Guide utilisation '+(DMC?'UNI PHARMA DMC':'UNI PHARMA')+' '+today()+'.pdf',doc.output('blob'),'Guide téléchargé')}
 const GUIDE_NEWS_EN=[
+ ['23/12/2026','<b>Logo in the QR code</b>: the QR code used to connect another device now shows the UNI PHARMA logo in the centre. It remains readable by phone cameras.'],
  ['23/12/2026','<b>Install from the code screen</b>: the 📲 “Install the application” button is available on the access-code screen, before logging in. If it cannot open the installation directly, it shows the steps to follow (Chrome or Safari).'],
  ['23/12/2026','<b>Changing a representative’s code</b> (administrator): More → Representatives’ personal codes → “Change code” on the card. Enter the code of your choice (6 to 20 letters, digits or hyphens) or tap “Generate”, then confirm. The previous code stops working immediately; send the new one with “Copy”.'],
  ['23/12/2026','<b>More precise login messages</b>: if login fails, the application states the cause (code not recognised in either portfolio, no network, server not responding, outdated browser).'],
