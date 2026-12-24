@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>UNI PHARMA – Délégué médical</title>
+<title>Inzira Rx – édition UNI PHARMA</title>
 <meta name="claude:search" content="Application mobile de rapportage pour délégué médical : saisie des visites, commandes, échantillons, matériels, activités promotionnelles et planification. Tableau de bord hebdomadaire, rapports par semaine, mois, trimestre, semestre et année, orientations automatiques et export Excel. Interface sombre bleu nuit avec navigation par onglets en bas, comme une application de terrain CRM pharmaceutique.">
 <meta name="theme-color" content="#054a22">
 <script>/* langue de l'interface : fr (défaut) ou en – les données restent en français */
@@ -62,13 +62,13 @@ function setCat(c){try{if(c!==CAT&&localStorage.getItem((c==='dmc'?'unipharmadmc
 function catOK(c){try{return !!localStorage.getItem((c==='dmc'?'unipharmadmc_':'unipharma_')+'akey')}catch(e){return false}}
 if(DMC){var R0=document.documentElement.style;[['--bg','#0a2a52'],['--s1','#123766'],['--s2','#1b4579'],['--ln','#3a69a3'],['--mut','#b9cde6'],['--sky','#8ec5ff'],['--pk','#3d9be9'],['--on','#06203f'],['--ok','#7dd3a0']].forEach(function(x){R0.setProperty(x[0],x[1])});document.documentElement.classList.add('dmc');var tm=document.querySelector('meta[name=theme-color]');if(tm)tm.content='#0a2a52';document.title='UNI PHARMA DMC – Dispositifs et consommables médicaux'}
 </script>
-<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192-v2.png">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="UNI PHARMA DM">
+<meta name="apple-mobile-web-app-title" content="Inzira Rx">
 <style>@font-face{font-family:'Hanken Grotesk';font-weight:300;font-style:normal;font-display:swap;src:url(fonts/hk-300.woff2) format('woff2')}@font-face{font-family:'Hanken Grotesk';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/hk-400.woff2) format('woff2')}@font-face{font-family:'Hanken Grotesk';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/hk-600.woff2) format('woff2')}@font-face{font-family:'Hanken Grotesk';font-weight:800;font-style:normal;font-display:swap;src:url(fonts/hk-800.woff2) format('woff2')}</style>
 <style>
 :root{color-scheme:dark;--bg:#054a22;--s1:#0a5a2c;--s2:#106a36;--ln:#2e8549;--ink:#fff;--mut:#c4dfb3;--sky:#b5e26a;--pk:#7bb318;--on:#05331a;--bad:#ff7a6b;--ok:#b5e26a;--wa:#ffd166;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
@@ -275,7 +275,7 @@ function qrCard(){const u=appLink();return `<div class="qrc"><div class="qrw">${
  <p class="note" style="margin:8px 0 10px">Scannez ce QR code avec l’appareil photo de l’autre téléphone (ou une tablette, un ordinateur) : l’application s’ouvre directement sur la catégorie <b>${DMC?'DMC':'Médicaments'}</b>. Installez-la, puis chaque utilisateur se connecte avec <b>son propre code</b> (le code n’est pas dans le QR code).</p>
  <div class="row"><button class="btn" type="button" data-qcp>Copier le lien</button>${navigator.share?'<button class="btn" type="button" data-qsh>Partager…</button>':''}</div></div>`}
 function bindQR(root){root.querySelectorAll('[data-qshow]').forEach(b=>b.onclick=()=>qrUnlock(b.closest('[data-qrbox]')));root.querySelectorAll('[data-qcp]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(appLink());toast('Lien copié')}catch(e){prompt('Copiez ce lien :',appLink())}});
- root.querySelectorAll('[data-qsh]').forEach(b=>b.onclick=()=>{navigator.share({title:'UNI PHARMA – application des délégués',text:'Application UNI PHARMA'+(DMC?' (DMC)':'')+' : ouvrez ce lien puis installez-la sur votre téléphone.',url:appLink()}).catch(()=>{})})}
+ root.querySelectorAll('[data-qsh]').forEach(b=>b.onclick=()=>{navigator.share({title:'Inzira Rx – édition UNI PHARMA',text:'Application Inzira Rx – édition UNI PHARMA'+(DMC?' (DMC)':'')+' : ouvrez ce lien puis installez-la sur votre téléphone.',url:appLink()}).catch(()=>{})})}
 function showQR(){const wrap=document.createElement('div');wrap.className='sheet';wrap.innerHTML=`<div class="pn" role="dialog" aria-modal="true"><div class="hd"><h3>📲 Connecter un autre appareil</h3><button type="button" data-x aria-label="Fermer">✕</button></div><div class="bd">${qrLocked()}</div></div>`;
  $('#sheets').appendChild(wrap);stack.push(wrap);document.body.style.overflow='hidden';wrap.querySelector('[data-x]').onclick=()=>closeTop();bindQR(wrap)}
 function catBar(big){const o=DMC?'med':'dmc',lab={med:'💊 Médicaments',dmc:'🩺 DMC'},oc=catOK(o);
@@ -549,7 +549,7 @@ function dlSheet(){
    const code=genCode();await run({op:'add',nom,zone,email,code,role});const d=D.dls.find(x=>x.code===code);if(d){shown[d.id]=1;draw();toast('Délégué créé. Son code : '+code)}};
   const cn=wrap.querySelector('[data-cancel]');if(cn)cn.onclick=()=>{edit=null;draw()};
   wrap.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{shown[b.dataset.show]=!shown[b.dataset.show];draw()});
-  wrap.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{const d=by(b.dataset.cp);const t=(DMC?'UNI PHARMA DMC':'UNI PHARMA')+' – application des délégués\n'+location.href.split('#')[0].split('?')[0]+'\nVotre code personnel : '+d.code+'\n(ne le communiquez à personne)';try{await navigator.clipboard.writeText(t);toast('Message copié : collez-le dans un SMS ou WhatsApp')}catch(e){toast('Code : '+d.code)}});
+  wrap.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{const d=by(b.dataset.cp);const t='Inzira Rx – édition '+(DMC?'UNI PHARMA DMC':'UNI PHARMA')+' – application des délégués\n'+location.href.split('#')[0].split('?')[0]+'\nVotre code personnel : '+d.code+'\n(ne le communiquez à personne)';try{await navigator.clipboard.writeText(t);toast('Message copié : collez-le dans un SMS ou WhatsApp')}catch(e){toast('Code : '+d.code)}});
   wrap.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{edit=by(b.dataset.ed);draw();wrap.querySelector('.bd').scrollTo(0,0)});
   wrap.querySelectorAll('[data-appv]').forEach(b=>b.onclick=()=>appAdmSheet(b.dataset.appv,b.dataset.appn));
   wrap.querySelectorAll('[data-asg]').forEach(b=>b.onclick=()=>assignSheet(b.dataset.asg));
@@ -933,8 +933,8 @@ function goStock(m,prod){tab='reg';regT='stk';stkM=m;stkProd=prod||'';q='';windo
 function vHome(){
  const c=cfg(),w=wk(today()),o=compute('sem',w.id);TODO=todo();const al=alerts();ALR=al;
  const p=o.ob.vis?Math.min(100,o.vis/o.ob.vis*100):0;
- $('#hTitle').textContent=c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:(DMC?'Rapportage DMC':'Rapportage DM');$('#hSub').textContent=(DMC?'UNI PHARMA DMC · ':'UNI PHARMA · ')+w.id+(STANDALONE&&ADM&&isAdmin()?' · Admin':'');
- return `${licBanner()}${secuAlertHTML()}${STANDALONE?(()=>{const w=confGet().dl,c0=cfg();return `<div class="who"><span>👤 <b>${esc(w?w.nom:(confGet().admin?'Administrateur':c0.delegue&&!/à renseigner/.test(c0.delegue)?c0.delegue:'Code commun'))}</b>${w&&w.role&&w.role!=='Délégué'?' · '+esc(w.role):''}${isAdmin()?' · Admin':''}</span><button id="logout">Se déconnecter</button></div>${catBar()}`})():''}${(()=>{const P=phIdxS().filter(p=>PMEM[p.id]);return P.length?`<div class="sec" style="display:flex;justify-content:space-between;align-items:center;margin-top:0">📷 Galerie des produits<button class="lnk" id="goGal">Tout voir (${phIdxV().length}) ›</button></div>
+ $('#hTitle').textContent=c.delegue&&!/à renseigner/.test(c.delegue)?c.delegue:(DMC?'Rapportage DMC':'Rapportage DM');$('#hSub').textContent=(DMC?'Inzira Rx · DMC · ':'Inzira Rx · ')+w.id+(STANDALONE&&ADM&&isAdmin()?' · Admin':'');
+ return `${licBanner()}${secuAlertHTML()}${brandNews()}${STANDALONE?(()=>{const w=confGet().dl,c0=cfg();return `<div class="who"><span>👤 <b>${esc(w?w.nom:(confGet().admin?'Administrateur':c0.delegue&&!/à renseigner/.test(c0.delegue)?c0.delegue:'Code commun'))}</b>${w&&w.role&&w.role!=='Délégué'?' · '+esc(w.role):''}${isAdmin()?' · Admin':''}</span><button id="logout">Se déconnecter</button></div>${catBar()}`})():''}${(()=>{const P=phIdxS().filter(p=>PMEM[p.id]);return P.length?`<div class="sec" style="display:flex;justify-content:space-between;align-items:center;margin-top:0">📷 Galerie des produits<button class="lnk" id="goGal">Tout voir (${phIdxV().length}) ›</button></div>
  <div class="pg pgh">${P.map(p=>`<button class="pgi" data-pv="${esc(p.id)}">${phThumb(p,'pgimg')}<span><b>${esc(p.nom)}</b>${p.leg?' · '+esc(p.leg):''}</span></button>`).join('')}</div>`
  :`<button class="btn w" id="goGal" style="margin-top:10px">📷 Galerie des produits${phIdxV().length?' ('+phIdxV().length+' photos)':''}</button>`})()}${argHomeBtn()}${installCard()}<button type="button" class="glink" data-gostats style="margin:0 0 12px">📊 Mes statistiques par produit · en temps réel</button>${(()=>{const P=prepSteps().filter(x=>!x.opt),n=P.filter(x=>x.ok).length;return n<P.length?`<div class="card gprep" data-guide><b>📘 Préparer l’application : ${n}/${P.length} étapes faites</b><small>Prochaine étape : ${esc(P.find(x=>!x.ok).t)}</small><span class="go">Ouvrir le guide</span></div>`:''})()}${todayPlan()}
  <section class="hero"><div class="wk">Semaine ${w.w} · ${esc(fd(w.mon))} → ${esc(fd(w.fri))}</div>
@@ -1369,6 +1369,7 @@ function vSet(){
  <div class="row" style="margin-bottom:10px"><button class="btn p" id="dlman">Codes personnels des délégués</button><button class="btn" id="chgacc">Changer le code d’accès commun</button><button class="btn" id="chgadm">Changer le code administrateur</button></div>
  <div class="row"><button class="btn" id="refx">Exporter le référentiel (JSON)</button><button class="btn" id="refxx">Exporter le référentiel (Excel)</button>${SUBOK()?'<button class="btn g" id="bkon">Restaurer une sauvegarde en ligne</button>':''}<button class="btn g" id="admoff">Quitter le mode administrateur</button></div>`:`<p class="note" style="margin-top:0">Les paramètres, objectifs, validations de remboursement, suppressions, restaurations, imports et effacements sont réservés à l’administrateur.</p><button class="btn g" id="admon">Mode administrateur</button>`}</div>`:''}
  ${A&&STANDALONE?licCard():''}
+ ${brandCard()}
  <div class="sec">Profil et paramètres</div><div class="card" id="params">
  <div class="f"><label>Nom du délégué médical</label><input id="s_del" value="${esc(/à renseigner/.test(c.delegue)?'':c.delegue)}" placeholder="Prénom NOM"${confGet().dl?' readonly style="opacity:.75"':''}>${confGet().dl?'<p class="note">Nom et zone liés à votre code personnel : seul l’administrateur peut les modifier.</p>':STANDALONE?'<button class="btn w" id="mycode" type="button" style="margin-top:6px">J’ai reçu un code personnel</button>':''}</div>
  <div class="f"><label>Mon adresse e-mail</label><input id="s_me" type="email" inputmode="email" autocomplete="email" value="${esc((st.recs.cfg||{}).myEmail||'')}" placeholder="prenom.nom@exemple.com"></div>
@@ -2105,6 +2106,7 @@ function formGuide(t,d){const L0=[],td=today(),sk=(tb,p)=>all(tb).filter(x=>x.pr
  return `<details class="vguide"${td2?' open':''}><summary>Prérequis et points à vérifier <small>${td2?td2+' à traiter':'tout est prêt'}</small></summary><ul>${L0.join('')}</ul></details>`}
 /* À tenir à jour à chaque évolution de l'application (le plus récent en premier) */
 const GUIDE_NEWS=[
+ ['24/12/2026','<b>Nouveau nom : Inzira Rx</b> – édition UNI PHARMA. « Inzira » signifie « le chemin » en kirundi : celui que le délégué parcourt chaque jour d’une structure de santé à l’autre ; « Rx » est le symbole de la prescription et de la pharmacie. Le nom et sa devise « Le reporting médical fiable » apparaissent sur l’écran de connexion, dans le bandeau du haut et dans Plus → À propos. Rien ne change dans vos données ni dans votre code.'],
  ['24/12/2026','<b>Abonnement et paiement en ligne (préparés, non activés)</b> : la plateforme peut désormais gérer un abonnement payable en ligne (mobile money, carte bancaire, virement, PayPal ; prix en BIF, USD ou EUR). Le service reste désactivé : rien ne change pour les utilisateurs tant que le propriétaire de la plateforme ne l’active pas. L’administrateur voit l’état dans Plus → Abonnement.'],
  ['24/12/2026','<b>Rechercher et modifier dans les listes déroulantes</b> : à côté de chaque liste d’un formulaire, le bouton 🔍 ouvre une recherche (quelques lettres suffisent, accents ignorés) ; « ＋ Ajouter » reprend le texte tapé. Sous la liste, « ✎ Modifier l’élément choisi » corrige une structure, un professionnel ou une option de liste (le produit : administrateur seulement). Un nom de structure ou de professionnel corrigé est mis à jour dans les saisies déjà enregistrées. Dans Plus → Listes déroulantes, chaque option a aussi un bouton « Modifier » et une recherche.'],
  ['24/12/2026','<b>Changer de langue depuis l’accueil</b> : le bouton FR / EN est maintenant dans le bandeau du haut, visible sur l’accueil, les tableaux de bord et tous les écrans. Un toucher suffit pour passer du français à l’anglais, sans se reconnecter.'],
@@ -2149,7 +2151,7 @@ async function guidePDF(root){toast('Préparation du PDF…');let J;try{J=await 
  const txt=(t,size,style,col,indent,gap)=>{doc.setFont('times',style||'normal');doc.setFontSize(size);doc.setTextColor(...(col||[35,35,35]));const ls=doc.splitTextToSize(P(t),W-(indent||0));const lh=size*0.42;need(ls.length*lh+1);doc.text(ls,M+(indent||0),y+lh*0.8);y+=ls.length*lh+(gap==null?1.5:gap)};
  const logo=document.querySelector('header .logo');if(logo&&logo.src.startsWith('data:image/png')){try{doc.addImage(logo.src,'PNG',M,y,20,16)}catch(e){}}
  doc.setFont('times','bold');doc.setFontSize(17);doc.setTextColor(...G);doc.text(P('Guide d’utilisation'),M+25,y+7);
- doc.setFont('times','normal');doc.setFontSize(10);doc.setTextColor(70);doc.text(P('Application '+(DMC?'UNI PHARMA DMC':'UNI PHARMA')+' des délégués · édition du '+dfr(today())),M+25,y+13);y+=24;
+ doc.setFont('times','normal');doc.setFontSize(10);doc.setTextColor(70);doc.text(P('Inzira Rx – édition '+(DMC?'UNI PHARMA DMC':'UNI PHARMA')+' · '+(LANG==='en'?'version of ':'version du ')+dfr(today())),M+25,y+13);y+=24;
  const clean=el=>(el?el.textContent:'').replace(/\s+/g,' ').trim();
  for(const el of root.children){
   if(el.classList.contains('sec')){y+=2;need(12);doc.setFillColor(...G);doc.rect(M,y,W,7.5,'F');doc.setFont('times','bold');doc.setFontSize(11.5);doc.setTextColor(255);doc.text(P(clean(el)),M+2.5,y+5.2);y+=10.5;continue}
@@ -2160,9 +2162,10 @@ async function guidePDF(root){toast('Préparation du PDF…');let J;try{J=await 
     need(10);doc.setFillColor(...(ok?G:[123,179,24]));doc.circle(M+3,y+3,2.8,'F');doc.setFont('times','bold');doc.setFontSize(8.5);doc.setTextColor(255);doc.text(P(ok?'OK':n),M+3,y+4.1,{align:'center'});
     txt(t+(ok?'  (fait)':''),10.5,'bold',[20,40,28],9,0.6);if(d)txt(d,9.5,'normal',[60,60,60],9,0.6);y+=2.5});continue}
   el.querySelectorAll('li').forEach(li=>{need(8);doc.setFillColor(...G);doc.circle(M+2,y+2.4,0.9,'F');txt(clean(li),9.8,'normal',[35,35,35],6,1.6)});y+=1}
- const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('times','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text(P('UNI PHARMA · Guide d’utilisation · page '+i+' / '+n),105,H-8,{align:'center'})}
- await saveFile('Guide utilisation '+(DMC?'UNI PHARMA DMC':'UNI PHARMA')+' '+today()+'.pdf',doc.output('blob'),'Guide téléchargé')}
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('times','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text(P('Inzira Rx · Guide d’utilisation · page '+i+' / '+n),105,H-8,{align:'center'})}
+ await saveFile('Guide utilisation Inzira Rx '+(DMC?'DMC ':'')+today()+'.pdf',doc.output('blob'),'Guide téléchargé')}
 const GUIDE_NEWS_EN=[
+ ['24/12/2026','<b>New name: Inzira Rx</b> – UNI PHARMA edition. “Inzira” means “the path” in Kirundi: the route medical representatives travel every day from one health facility to the next; “Rx” is the symbol of prescription and pharmacy. The name and its motto “Reliable medical field reporting” appear on the login screen, in the top bar and in More → About. Nothing changes in your data or your code.'],
  ['24/12/2026','<b>Subscription and online payment (prepared, not enabled)</b>: the platform can now manage a subscription payable online (mobile money, bank card, bank transfer, PayPal; prices in BIF, USD or EUR). The service remains disabled: nothing changes for users until the platform owner enables it. The administrator sees its status in More → Subscription.'],
  ['24/12/2026','<b>Search and edit in drop-down lists</b>: next to each list in a form, the 🔍 button opens a search (a few letters are enough, accents ignored); “＋ Add” reuses the typed text. Below the list, “✎ Edit the selected item” corrects a facility, a professional or a list option (products: administrator only). A corrected facility or professional name is updated in records already saved. In More → Drop-down lists, each option also has an “Edit” button and a search.'],
  ['24/12/2026','<b>Switch language from the home screen</b>: the FR / EN button is now in the top bar, visible on the home screen, dashboards and every screen. One tap switches between French and English, without signing in again.'],
@@ -2206,6 +2209,7 @@ function guideSheet(){const P=prepSteps(),pk=P.filter(x=>!x.opt),nOk=pk.filter(x
  const ob=(o,lab)=>`<button type="button" class="go" data-gopen="${esc(JSON.stringify(o))}">${esc(lab)}</button>`;
  const wrap=document.createElement('div');wrap.className='sheet';
  wrap.innerHTML=`<div class="pn" role="dialog" aria-modal="true"><div class="hd"><h3>📘 Guide d’utilisation</h3><button type="button" data-x aria-label="Fermer">✕</button></div><div class="bd gd">
+ <p class="note" data-notr style="margin-top:0"><b>${BRAND}</b> – ${LANG==='en'?'“Inzira” means “the path” in Kirundi: the route you travel every day to meet health professionals; “Rx” stands for prescription and pharmacy.':'« Inzira » signifie « le chemin » en kirundi : celui que vous parcourez chaque jour à la rencontre des professionnels de santé ; « Rx » évoque la prescription et la pharmacie.'}</p>
  <p class="note" style="margin-top:0">Suivez les étapes dans l’ordre. Chaque formulaire affiche aussi ses <b>prérequis</b> en haut : touchez une ligne pour aller au champ, ou le bouton pour saisir ce qui manque.</p>
  <button type="button" class="btn w" data-gpdf style="margin-bottom:6px">⬇ Télécharger le guide (PDF)</button>
  <div class="sec">1. Avant de commencer (une seule fois) <small>${nOk}/${pk.length}</small></div><div class="card">${P.map((x,i)=>step(i+1,x.ok?'ok':x.opt?'opt':'to',esc(x.t),esc(x.s),x.ok?'':ob(x.open,x.lab))).join('')}</div>
@@ -2553,7 +2557,9 @@ initSync();
 </script>
 <style>
 #lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px calc(24px + var(--sb));text-align:center}
-#lock img{height:110px;width:auto;margin-bottom:22px}
+#lock img{height:110px;width:auto;margin-bottom:12px}
+#lock .brand{margin:0 0 18px;line-height:1.25}#lock .brand b{display:block;font-size:24px;letter-spacing:.5px}#lock .brand small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.brandc b.bn{font-size:20px;display:block}.brandc .tg{display:block;color:var(--mut);margin:2px 0 10px}.brandc p{margin:0 0 8px}
 #lock h2{font-size:26px;margin-bottom:6px}#lock p{color:var(--mut);margin:0 0 18px;max-width:340px}
 #lock .pw{position:relative;width:100%;max-width:320px;margin:0 auto}
 #lock .pw input{padding-left:52px;padding-right:52px}
@@ -2614,12 +2620,25 @@ const ST=true, KK=PFX+'key', PK=PFX+'pin';
 const b64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 const ub=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+/* Nom de la plateforme : Inzira Rx – édition UNI PHARMA */
+const BRAND='Inzira Rx';
+const BRAND_TAG=()=>LANG==='en'?'Reliable medical field reporting':'Le reporting médical fiable';
+const BRAND_SENS=()=>LANG==='en'
+ ?['<b>“Inzira”</b> means <b>“the path”</b> in Kirundi: the route medical representatives travel every day, from one health facility to the next, to meet health professionals.','<b>“Rx”</b> is the universal symbol of prescription and pharmacy.','Inzira Rx accompanies every field visit and turns that path into <b>reliable information</b>: visits, orders, samples and reports, recorded without loss, checked and submitted on time.']
+ :['<b>« Inzira »</b> signifie <b>« le chemin »</b> en kirundi : celui que le délégué médical parcourt chaque jour, d’une structure de santé à l’autre, à la rencontre des professionnels de santé.','<b>« Rx »</b> est le symbole universel de la prescription et de la pharmacie.','Inzira Rx accompagne chaque visite sur le terrain et transforme ce chemin en <b>informations fiables</b> : visites, commandes, échantillons et rapports, enregistrés sans perte, vérifiés et transmis à temps.'];
+try{if(LANG==='en')document.title='Inzira Rx – UNI PHARMA edition'}catch(e){}
+function brandTag(){return '<div class="brand" data-notr><b>'+BRAND+'</b><small>'+BRAND_TAG()+'</small></div>'}
+function brandCard(){const en=LANG==='en';
+ return `<div class="sec">${en?'About':'À propos'}</div><div class="card brandc" data-notr><b class="bn">🧭 ${BRAND}</b><span class="tg">${BRAND_TAG()} · ${en?'UNI PHARMA edition':'édition UNI PHARMA'}${DMC?' (DMC)':''}</span>${BRAND_SENS().map(x=>`<p>${x}</p>`).join('')}<small style="color:var(--mut)">${en?'Platform designed and owned by Dr Ph Israël NIMUBONA.':'Plateforme conçue et détenue par le Dr Ph Israël NIMUBONA.'}</small></div>`}
+function brandNews(){if(ls.get(PFX+'inzira1'))return '';const en=LANG==='en';
+ return `<div class="card brandc" data-notr style="border:1px solid var(--pk);margin-top:12px"><b class="bn">🧭 ${en?'Our platform is now called Inzira Rx':'Notre plateforme s’appelle désormais Inzira Rx'}</b><span class="tg">${BRAND_TAG()}</span>${BRAND_SENS().map(x=>`<p>${x}</p>`).join('')}<button class="btn p" type="button" data-inzok>${en?'Got it':'Compris'}</button></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-inzok]');if(b){e.preventDefault();ls.set(PFX+'inzira1','1');const c=b.closest('.card');if(c)c.remove()}});
 /* écran de verrouillage générique */
 const EYE=['<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>','<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'];
 const LOCK=window.LOCK={open:false,ask(o){return new Promise(res=>{
  LOCK.open=true;const d=document.createElement('div');d.id='lock';
  const logo=document.querySelector('header .logo');
- d.innerHTML=langSw()+(logo?'<img alt="UNI PHARMA">':'')+'<h2></h2><p></p><form><div class="pw"><input autocomplete="off" '+(o.kind==='pin'?'type="password" inputmode="numeric" maxlength="6"':'type="password" autocapitalize="off" autocorrect="off" spellcheck="false"')+'><button type="button" class="eye" data-eye aria-label="Afficher le code" title="Afficher le code" aria-pressed="false">'+EYE[0]+'</button></div><button class="btn" type="submit">Valider</button></form><div class="er" role="alert"></div>'+(o.link?'<button class="lk" type="button"></button>':'')+(o.cancel?'<button class="lk" type="button" data-c>Annuler</button>':'')+(ST&&!INST.installed()&&!INST.done?'<div class="inst"><button class="insb" type="button" data-inst><span class="ico" aria-hidden="true">📲</span><span>Installer l’application</span></button><p class="insh" hidden></p></div>':'');
+ d.innerHTML=langSw()+(logo?'<img alt="UNI PHARMA">':'')+brandTag()+'<h2></h2><p></p><form><div class="pw"><input autocomplete="off" '+(o.kind==='pin'?'type="password" inputmode="numeric" maxlength="6"':'type="password" autocapitalize="off" autocorrect="off" spellcheck="false"')+'><button type="button" class="eye" data-eye aria-label="Afficher le code" title="Afficher le code" aria-pressed="false">'+EYE[0]+'</button></div><button class="btn" type="submit">Valider</button></form><div class="er" role="alert"></div>'+(o.link?'<button class="lk" type="button"></button>':'')+(o.cancel?'<button class="lk" type="button" data-c>Annuler</button>':'')+(ST&&!INST.installed()&&!INST.done?'<div class="inst"><button class="insb" type="button" data-inst><span class="ico" aria-hidden="true">📲</span><span>Installer l’application</span></button><p class="insh" hidden></p></div>':'');
  if(logo)d.querySelector('img').src=logo.src;
  d.querySelector('h2').textContent=o.title;d.querySelector('p').textContent=o.sub||'';
  const inp=d.querySelector('input'),er=d.querySelector('.er');
@@ -2678,7 +2697,7 @@ const PIN=window.PIN={
 };
 (async()=>{
  if(ST&&!CAT){await new Promise(()=>{const d=document.createElement('div');d.id='lock';const logo=document.querySelector('header .logo');
-   d.innerHTML=langSw()+(logo?'<img alt="UNI PHARMA" src="'+logo.src+'">':'')+'<h2>Bienvenue</h2><p>Choisissez la catégorie de produits de votre portefeuille. Si vous gérez les deux, vous pourrez passer de l’une à l’autre à tout moment (onglet Plus ou accueil).</p>'+
+   d.innerHTML=langSw()+(logo?'<img alt="UNI PHARMA" src="'+logo.src+'">':'')+brandTag()+'<h2>Bienvenue</h2><p>Choisissez la catégorie de produits de votre portefeuille. Si vous gérez les deux, vous pourrez passer de l’une à l’autre à tout moment (onglet Plus ou accueil).</p>'+
     '<button class="btn" data-c="med" style="width:100%;max-width:340px;margin:8px auto;display:block;padding:16px;background:#7bb318;color:#05331a">💊 Médicaments</button>'+
     '<button class="btn" data-c="dmc" style="width:100%;max-width:340px;margin:8px auto;display:block;padding:16px;background:#3d9be9;color:#06203f">🩺 Dispositifs, consommables, réactifs et équipements (DMC)</button>';
    document.body.appendChild(d);d.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>setCat(b.dataset.c))})}

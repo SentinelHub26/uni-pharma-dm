@@ -1,4 +1,4 @@
-UNI PHARMA – APPLICATION DU DÉLÉGUÉ MÉDICAL (version autonome)
+INZIRA RX – ÉDITION UNI PHARMA – APPLICATION DU DÉLÉGUÉ MÉDICAL (version autonome)
 ==============================================================
 
 Cette application fonctionne sans Claude et sans compte, sur Android et iPhone.
