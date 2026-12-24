@@ -462,6 +462,93 @@ function compute(type,k){
  return o;
 }
 
+/* ============ Tableau de bord de l'accueil ============ */
+let DASHP=(()=>{try{return localStorage.getItem(PFX+'dashp')||'sem'}catch(e){return 'sem'}})(),DSEL=-1,DWK=null;
+const DCOL={vis:'#4FC3F7',cde:'#FFB74D',ech:'#CE93D8'},RCOL=['#b5e26a','#7bb318','#e0e0e0','#FFB74D','#ff7a6b'];
+const DL=(f,e)=>LANG==='en'?e:f;
+const RLAB_EN={'Très favorable':'Very favourable','Favorable':'Favourable','Neutre':'Neutral','Réservée':'Reserved','Défavorable':'Unfavourable'};
+const dRl=x=>LANG==='en'?(RLAB_EN[x]||x):x;
+const dMoney=v=>v>=1e6?(Math.round(v/1e4)/100).toLocaleString(LANG==='en'?'en-GB':'fr-FR')+' M':fmt(v);
+const dFd=x=>{if(!x)return '';if(LANG!=='en')return fd(x);const d=pd(x);return d.getDate()+' '+MOIS_EN[d.getMonth()]};
+const dPct=(a,b)=>b?Math.min(100,Math.round(a/b*100)):0;
+const MOIS_FR=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'],MOIS_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function dashKey(){return DASHP==='mois'?pkey('mois',today()):wk(today()).id}
+function dashSeries(){const c=cfg(),V=all('vis'),out=[];
+ if(DASHP==='mois'){const t=new Date(today()+'T12:00:00');for(let i=7;i>=0;i--){const d=new Date(t.getFullYear(),t.getMonth()-i,15,12),k=d.getFullYear()+'-'+pad(d.getMonth()+1);
+   const ws=weeksOf('mois',k),obj=ws.reduce((a,w)=>{const s=semRec(w.id)||{};return a+num(s.ov??c.obj.vis)},0);
+   out.push({k,lab:(LANG==='en'?MOIS_EN:MOIS_FR)[d.getMonth()],v:V.filter(v=>v.date&&pkey('mois',v.date)===k).length,obj})}}
+ else{for(let i=7;i>=0;i--){const w=wk(addD(today(),-7*i)),s=semRec(w.id)||{};out.push({k:w.id,lab:(LANG==='en'?'W':'S')+w.w,v:V.filter(v=>v.date&&wk(v.date).id===w.id).length,obj:num(s.ov??c.obj.vis),w})}}
+ return out}
+function dashData(){const k=dashKey(),o=compute(DASHP,k);const vis=o.vis_||[];
+ const RL=(L.reactions||['Très favorable','Favorable','Neutre','Réservée','Défavorable']).slice(0,5);
+ const react=RL.map(r=>vis.filter(v=>v.reaction===r).length);
+ const prods=Object.entries(o.byProd||{}).filter(([n,x])=>x.pres>0).sort((a,b)=>b[1].pres-a[1].pres).slice(0,5);
+ return {k,o,RL,react,prods,ser:dashSeries()}}
+function dashHTML(){const D=dashData(),o=D.o,en=LANG==='en',w=wk(today());
+ const per=DASHP==='mois'?(()=>{const t=new Date(today()+'T12:00:00');return (en?MOIS_EN:['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'])[t.getMonth()]+' '+t.getFullYear()})():DL('Semaine '+w.w+' · '+dFd(w.mon)+' → '+dFd(w.fri),'Week '+w.w+' · '+dFd(w.mon)+' → '+dFd(w.fri));
+ const jt=o.jours?' · '+o.jours+DL(' j travaillés',' working days'):'';
+ const kp=[
+  ['vis',DL('Visites','Visits'),o.vis,' / '+fmt(o.ob.vis),dPct(o.vis,o.ob.vis)+DL(' % de l’objectif','% of target'),dPct(o.vis,o.ob.vis),DCOL.vis],
+  ['pres',DL('Présentations','Presentations'),o.pres,' / '+fmt(o.ob.pres),dPct(o.pres,o.ob.pres)+DL(' % de l’objectif','% of target'),dPct(o.pres,o.ob.pres),'var(--sky)'],
+  ['cde',DL('Commandes','Orders'),o.cde,'',dMoney(o.val)+' BIF'+(o.ob.val?DL(' sur ',' of ')+dMoney(o.ob.val):''),dPct(o.val,o.ob.val),DCOL.cde],
+  ['ech',DMC?DL('Échantillons / démo','Samples / demo'):DL('Échantillons','Samples'),o.echDist+(DMC?o.demoPret:0),DL(' u.',' u.'),DMC&&o.demoPret?o.demoPret+DL(' prêtées en démo',' lent for demo'):DL('distribués','distributed'),null,DCOL.ech]];
+ const cards=kp.map(([k,l,v,of,sub,pc,col])=>`<button type="button" class="kc" data-dopen="${k}" aria-label="${esc(l+' : '+v+of)}"><span class="kl"><i style="background:${col}"></i>${esc(l)}</span><span class="kv">${fmt(v)}<small>${esc(of)}</small></span><span class="ks">${esc(sub)}</span>${pc==null?'':`<span class="kb"><i style="width:${pc}%;background:${col}"></i></span>`}</button>`).join('');
+ // anneau
+ const tot=D.react.reduce((a,b)=>a+b,0),C=2*Math.PI*42;let acc=0,segs='',leg='';
+ D.react.forEach((v,i)=>{const len=tot?v/tot*C:0;if(len>0)segs+=`<circle data-dseg="${i}" cx="60" cy="60" r="42" fill="none" stroke="${RCOL[i]}" stroke-width="${DSEL===i?17:12}" stroke-dasharray="${Math.max(0,len-1.5).toFixed(2)} ${(C-len+1.5).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}"></circle>`;acc+=len;
+  leg+=`<button type="button" data-dseg="${i}" class="${DSEL===i?'on':''}" aria-pressed="${DSEL===i}"><i style="background:${RCOL[i]}"></i><span>${esc(dRl(D.RL[i]))}</span><b>${v}</b></button>`});
+ const cv=DSEL>=0&&tot?dPct(D.react[DSEL],tot)+' %':String(tot),cl=DSEL>=0?dRl(D.RL[DSEL]):DL('visites','visits');
+ const donut=tot?`<div class="dn"><svg width="132" height="132" viewBox="0 0 120 120" role="img" aria-label="${esc(D.RL.map((r,i)=>dRl(r)+' '+D.react[i]).join(', '))}"><g transform="rotate(-90 60 60)"><circle cx="60" cy="60" r="42" fill="none" stroke="var(--s2)" stroke-width="12"></circle>${segs}</g><text x="60" y="58" text-anchor="middle" fill="currentColor" font-size="22" font-weight="700">${esc(cv)}</text><text x="60" y="76" text-anchor="middle" fill="var(--mut)" font-size="10.5">${esc(cl)}</text></svg><div class="lg">${leg}</div></div>`:`<div class="em">${DL('Aucune réaction renseignée sur la période.','No reactions recorded for this period.')}</div>`;
+ // barres
+ const pm=D.prods.length?D.prods[0][1].pres:1;
+ const bars=D.prods.length?D.prods.map(([n,x])=>`<button type="button" class="pb" data-dopen="prod" data-dprod="${esc(n)}"><span><span>${esc(n)}</span><b>${x.pres}</b></span><span class="bt"><i style="width:${Math.round(x.pres/pm*100)}%"></i></span></button>`).join(''):`<div class="em">${DL('Aucune présentation de produit sur la période.','No product presentations for this period.')}</div>`;
+ // courbe
+ const S=D.ser,n=S.length,W=326,H=150,mx=Math.max(1,...S.map(x=>Math.max(x.v,x.obj)))*1.12,X=i=>14+i*(W-28)/(n-1),Y=v=>H-14-v/mx*(H-44);
+ const wi=DWK==null||DWK>=n?n-1:DWK;
+ const pts=S.map((x,i)=>X(i).toFixed(1)+','+Y(x.v).toFixed(1)).join(' ');
+ const objs=S.map((x,i)=>X(i).toFixed(1)+','+Y(x.obj).toFixed(1)).join(' ');
+ const tx=Math.min(W-36,Math.max(36,X(wi))),ty=Math.max(4,Y(S[wi].v)-36);
+ const line=`<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(S.map(x=>x.lab+' '+x.v).join(', '))}" style="display:block;margin-top:8px"><path d="M${X(0).toFixed(1)},${H-14} L${pts.split(' ').join(' L')} L${X(n-1).toFixed(1)},${H-14} Z" fill="${DCOL.vis}" fill-opacity="0.16"></path><polyline points="${objs}" fill="none" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="5 5"></polyline><polyline points="${pts}" fill="none" stroke="${DCOL.vis}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></polyline>${S.map((x,i)=>`<circle data-dwk="${i}" cx="${X(i).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="${i===wi?6:4}" fill="${i===wi?DCOL.vis:'var(--s1)'}" stroke="${DCOL.vis}" stroke-width="2.5" style="cursor:pointer"></circle>`).join('')}<rect x="${(tx-34).toFixed(1)}" y="${ty.toFixed(1)}" width="68" height="26" rx="8" fill="#fff"></rect><text x="${tx.toFixed(1)}" y="${(ty+18).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--on)">${S[wi].v} ${DL('visites','visits')}</text></svg>`;
+ const xl=`<div class="xl" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${S.map((x,i)=>`<button type="button" data-dwk="${i}" class="${i===wi?'on':''}" aria-pressed="${i===wi}">${esc(x.lab)}</button>`).join('')}</div>`;
+ return `<section class="dash" id="dash" data-notr>
+ <div class="dh"><div><b>${DL('Mon tableau de bord','My dashboard')}</b><small>${esc(per+jt)}</small></div><div class="seg" role="group" aria-label="${DL('Période','Period')}"><button type="button" data-dper="sem" class="${DASHP==='sem'?'on':''}" aria-pressed="${DASHP==='sem'}">${DL('Semaine','Week')}</button><button type="button" data-dper="mois" class="${DASHP==='mois'?'on':''}" aria-pressed="${DASHP==='mois'}">${DL('Mois','Month')}</button></div></div>
+ <div class="kg">${cards}</div>
+ <div class="dc"><div class="dt"><b>${DL('Réactions des prescripteurs','Prescriber reactions')}</b><button type="button" class="lk" data-dopen="react">${DL('Détail','Details')} ›</button></div>${donut}</div>
+ <div class="dc"><div class="dt"><b>${DL('Produits les plus présentés','Most presented products')}</b><small>${DL('présentations','presentations')}</small></div><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${bars}</div></div>
+ <div class="dc"><div class="dt"><b>${DASHP==='mois'?DL('Visites par mois','Visits per month'):DL('Visites par semaine','Visits per week')}</b><small><i style="width:16px;border-top:2px dashed var(--mut)"></i>${DL('objectif','target')}</small></div>${line}${xl}<button type="button" class="ob" data-dopen="wk">${DL('Voir le détail','See details')} · ${esc(S[wi].lab)} ›</button></div>
+</section>`}
+function dashRefresh(){const d=document.getElementById('dash');if(!d)return;const t=document.createElement('div');t.innerHTML=dashHTML();d.replaceWith(t.firstElementChild)}
+function dashGo(t){closeTop();if(t==='stats'){const b=document.querySelector('[data-gostats]');if(b){b.click();return}tab='rep';render();return}tab='reg';regT=t;q='';window.scrollTo(0,0);render()}
+function dashSheet(key,prod){const D=dashData(),o=D.o,en=LANG==='en',tot=D.react.reduce((a,b)=>a+b,0);
+ const R=(a,b)=>`<div class="dr"><span>${esc(a)}</span><b>${esc(String(b))}</b></div>`;
+ const inP=d=>d&&pkey(DASHP,d)===D.k;let title='',sub='',body='',cta=null;
+ const days=vs=>{const w=wk(today()),lb=en?['Mon','Tue','Wed','Thu','Fri']:['Lun','Mar','Mer','Jeu','Ven'],c=[0,1,2,3,4].map(i=>vs.filter(v=>v.date===addD(w.mon,i)).length),m=Math.max(1,...c);
+  return `<div class="dd" style="grid-template-columns:repeat(5,minmax(0,1fr))">${c.map(x=>`<div><b style="font-size:13px">${x}</b><span style="height:${Math.round(x/m*80)}px"></span></div>`).join('')}</div><div class="dl" style="grid-template-columns:repeat(5,minmax(0,1fr))">${lb.map(x=>`<span>${x}</span>`).join('')}</div>`};
+ if(key==='vis'){title=DL('Visites','Visits');sub=o.vis+DL(' visites sur ',' visits out of ')+fmt(o.ob.vis)+DL(' prévues',' planned')+' · '+dPct(o.vis,o.ob.vis)+' %';
+  body=(DASHP==='sem'?days(o.vis_||[]):'')+R(DL('Visites non planifiées','Unplanned visits'),o.horsPlan)+R(DL('Professionnels rencontrés','Professionals met'),o.profs)+R(DL('Structures visitées','Facilities visited'),o.structs)+R(DL('Opportunités commerciales','Business opportunities'),o.opp)+R(DL('Nouveaux prescripteurs','New prescribers'),o.presc)
+   +[...(o.vis_||[])].sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,4).map(v=>R((v.prof||v.struct||'')+' · '+dFd(v.date),dRl(v.reaction||'—'))).join('');cta=['vis',DL('Ouvrir le registre des visites','Open the visits register')]}
+ else if(key==='pres'){title=DL('Présentations','Presentations');sub=o.pres+DL(' présentations · objectif ',' presentations · target ')+fmt(o.ob.pres);body=D.prods.map(([n,x])=>R(n,x.pres)).join('')||R(DL('Aucune présentation','No presentations'),'');cta=['stats',DL('Voir les statistiques par produit','See statistics by product')]}
+ else if(key==='cde'){title=DL('Commandes','Orders');sub=o.cde+DL(' commandes · ',' orders · ')+bif(o.val);const C=all('cde').filter(x=>inP(x.date)),st={};C.forEach(x=>{const s0=x.statut||'—';st[s0]=(st[s0]||0)+1});
+  body=Object.entries(st).sort((a,b)=>b[1]-a[1]).map(([a,b])=>R(a,b)).join('')+R(DL('Objectif (valeur)','Target (value)'),bif(o.ob.val))+R(DL('Clients','Customers'),o.clients)+R(DL('Taux de livraison','Delivery rate'),dPct(o.qLiv,o.qte)+' %')+R(DL('Opportunités converties','Opportunities converted'),o.opp?dPct(o.cde,o.opp)+' %':'—');cta=['cde',DL('Ouvrir le registre des commandes','Open the orders register')]}
+ else if(key==='ech'){title=DMC?DL('Échantillons / démo','Samples / demo'):DL('Échantillons','Samples');sub=o.echDist+DL(' unités distribuées',' units distributed');const E=Object.entries(o.byProd||{}).filter(([n,x])=>x.ech>0).sort((a,b)=>b[1].ech-a[1].ech).slice(0,6);
+  body=(DMC?R(DL('Unités prêtées en démo','Units lent for demo'),o.demoPret):'')+R(DL('Unités reçues','Units received'),o.echRecu)+E.map(([n,x])=>R(n,x.ech+' u.')).join('');cta=['ech',DL('Ouvrir le registre des échantillons','Open the samples register')]}
+ else if(key==='react'){title=DL('Réactions des prescripteurs','Prescriber reactions');sub=tot+DL(' visites renseignées',' visits recorded');body=D.RL.map((r,i)=>R(dRl(r),D.react[i]+(tot?' ('+dPct(D.react[i],tot)+' %)':''))).join('');cta=['vis',DL('Ouvrir le registre des visites','Open the visits register')]}
+ else if(key==='prod'){const x=(o.byProd||{})[prod]||{pres:0,ech:0,val:0,qte:0};title=prod;sub=x.pres+DL(' présentations',' presentations');
+  const pr=new Set((o.vis_||[]).filter(v=>visProds(v).includes(prod)).map(v=>v.prof).filter(Boolean)).size;
+  body=R(DL('Prescripteurs touchés','Prescribers reached'),pr)+R(DL('Échantillons remis','Samples given'),x.ech+' u.')+R(DL('Commandes (quantité)','Orders (quantity)'),fmt(x.qte)+' u.')+R(DL('Commandes (valeur)','Orders (value)'),bif(x.val));cta=['stats',DL('Voir les statistiques par produit','See statistics by product')]}
+ else if(key==='wk'){const S=D.ser,wi=DWK==null||DWK>=S.length?S.length-1:DWK,x=S[wi];title=DL('Visites','Visits')+' · '+x.lab;sub=x.v+DL(' visites · objectif ',' visits · target ')+fmt(x.obj)+' · '+dPct(x.v,x.obj)+' %';
+  const vs=all('vis').filter(v=>v.date&&(DASHP==='mois'?pkey('mois',v.date)===x.k:wk(v.date).id===x.k));
+  body=(DASHP==='sem'&&x.w?(()=>{const lb=en?['Mon','Tue','Wed','Thu','Fri']:['Lun','Mar','Mer','Jeu','Ven'];return lb.map((l,i)=>R(l+' '+dFd(addD(x.w.mon,i)),vs.filter(v=>v.date===addD(x.w.mon,i)).length)).join('')})():'')+R(DL('Professionnels rencontrés','Professionals met'),new Set(vs.map(v=>v.prof).filter(Boolean)).size)+R(DL('Structures visitées','Facilities visited'),new Set(vs.map(v=>v.struct).filter(Boolean)).size);cta=['vis',DL('Ouvrir le registre des visites','Open the visits register')]}
+ const wrap=document.createElement('div');wrap.className='sheet';$('#sheets').appendChild(wrap);stack.push(wrap);
+ wrap.innerHTML=`<div class="pn dsh" role="dialog" aria-modal="true" data-notr><div class="hd"><h3>${esc(title)}</h3><button type="button" data-x aria-label="${DL('Fermer','Close')}">✕</button></div><div class="bd"><p class="note" style="margin-top:0">${esc(sub)}</p>${body}${cta?`<button type="button" class="btn p w" data-dgo="${cta[0]}" style="margin-top:14px">${esc(cta[1])} ›</button>`:''}</div></div>`;
+ wrap.querySelector('[data-x]').onclick=()=>closeTop();
+ wrap.addEventListener('click',e=>{if(e.target===wrap)closeTop();const g=e.target.closest('[data-dgo]');if(g)dashGo(g.dataset.dgo)});
+}
+document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest('#dash');if(!d)return;
+ const p=e.target.closest('[data-dper]');if(p){DASHP=p.dataset.dper;DSEL=-1;DWK=null;try{localStorage.setItem(PFX+'dashp',DASHP)}catch(x){}dashRefresh();return}
+ const sg=e.target.closest('[data-dseg]');if(sg){const i=+sg.dataset.dseg;DSEL=DSEL===i?-1:i;dashRefresh();return}
+ const wkb=e.target.closest('[data-dwk]');if(wkb){DWK=+wkb.dataset.dwk;dashRefresh();return}
+ const op=e.target.closest('[data-dopen]');if(op){dashSheet(op.dataset.dopen,op.dataset.dprod);return}});
 /* ============ Alertes et choses à faire ============ */
 /* ============ Soumission du rapport hebdomadaire à l'administrateur (Google Sheets) ============ */
 const SUB=SEED.submit||{};
@@ -937,10 +1024,7 @@ function vHome(){
  return `${licBanner()}${secuAlertHTML()}${brandNews()}${STANDALONE?(()=>{const w=confGet().dl,c0=cfg();return `<div class="who"><span>👤 <b>${esc(w?w.nom:(confGet().admin?'Administrateur':c0.delegue&&!/à renseigner/.test(c0.delegue)?c0.delegue:'Code commun'))}</b>${w&&w.role&&w.role!=='Délégué'?' · '+esc(w.role):''}${isAdmin()?' · Admin':''}</span><button id="logout">Se déconnecter</button></div>${catBar()}`})():''}${(()=>{const P=phIdxS().filter(p=>PMEM[p.id]);return P.length?`<div class="sec" style="display:flex;justify-content:space-between;align-items:center;margin-top:0">📷 Galerie des produits<button class="lnk" id="goGal">Tout voir (${phIdxV().length}) ›</button></div>
  <div class="pg pgh">${P.map(p=>`<button class="pgi" data-pv="${esc(p.id)}">${phThumb(p,'pgimg')}<span><b>${esc(p.nom)}</b>${p.leg?' · '+esc(p.leg):''}</span></button>`).join('')}</div>`
  :`<button class="btn w" id="goGal" style="margin-top:10px">📷 Galerie des produits${phIdxV().length?' ('+phIdxV().length+' photos)':''}</button>`})()}${argHomeBtn()}${installCard()}<button type="button" class="glink" data-gostats style="margin:0 0 12px">📊 Mes statistiques par produit · en temps réel</button>${(()=>{const P=prepSteps().filter(x=>!x.opt),n=P.filter(x=>x.ok).length;return n<P.length?`<div class="card gprep" data-guide><b>📘 Préparer l’application : ${n}/${P.length} étapes faites</b><small>Prochaine étape : ${esc(P.find(x=>!x.ok).t)}</small><span class="go">Ouvrir le guide</span></div>`:''})()}${todayPlan()}
- <section class="hero"><div class="wk">Semaine ${w.w} · ${esc(fd(w.mon))} → ${esc(fd(w.fri))}</div>
- <div class="big"><b>${o.vis}</b><span>visites sur ${fmt(o.ob.vis)} prévues</span></div>
- <div class="track"><i style="width:${p}%"></i></div>
- <div class="minis"><div><b>${o.pres}</b><span>présentations</span></div><div><b>${o.cde}</b><span>commandes</span></div><div><b>${o.jours}</b><span>jours travaillés</span></div></div></section>
+ ${dashHTML()}
  <div class="qa">
   <button class="main" data-new="vis">${svg('vis')}Visite</button><button data-new="cde">${svg('cde')}Commande</button><button data-new="ech">${svg('ech')}${DMC?'Échant. / démo':'Échantillons'}</button>
   <button data-new="act">${svg('act')}Activité</button><button data-new="pln">${svg('pln')}Planifier</button><button data-new="sem">${svg('sem')}Ma semaine</button></div>
@@ -2106,6 +2190,7 @@ function formGuide(t,d){const L0=[],td=today(),sk=(tb,p)=>all(tb).filter(x=>x.pr
  return `<details class="vguide"${td2?' open':''}><summary>Prérequis et points à vérifier <small>${td2?td2+' à traiter':'tout est prêt'}</small></summary><ul>${L0.join('')}</ul></details>`}
 /* À tenir à jour à chaque évolution de l'application (le plus récent en premier) */
 const GUIDE_NEWS=[
+ ['24/12/2026','<b>Nouveau tableau de bord sur l’accueil</b> : cartes de chiffres clés (visites, présentations, commandes, échantillons) avec leur jauge d’objectif, anneau des réactions des prescripteurs, barres des produits les plus présentés et courbe des visites sur 8 semaines ou 8 mois avec la ligne d’objectif. Choix Semaine / Mois ; touchez une carte, une part de l’anneau, une barre ou un point de la courbe pour ouvrir son détail. Tout se met à jour à chaque saisie.'],
  ['24/12/2026','<b>Nouveau nom : Inzira Rx</b> – édition UNI PHARMA. « Inzira » signifie « le chemin » en kirundi : celui que le délégué parcourt chaque jour d’une structure de santé à l’autre ; « Rx » est le symbole de la prescription et de la pharmacie. Le nom et sa devise « Le reporting médical fiable » apparaissent sur l’écran de connexion, dans le bandeau du haut et dans Plus → À propos. Rien ne change dans vos données ni dans votre code.'],
  ['24/12/2026','<b>Abonnement et paiement en ligne (préparés, non activés)</b> : la plateforme peut désormais gérer un abonnement payable en ligne (mobile money, carte bancaire, virement, PayPal ; prix en BIF, USD ou EUR). Le service reste désactivé : rien ne change pour les utilisateurs tant que le propriétaire de la plateforme ne l’active pas. L’administrateur voit l’état dans Plus → Abonnement.'],
  ['24/12/2026','<b>Rechercher et modifier dans les listes déroulantes</b> : à côté de chaque liste d’un formulaire, le bouton 🔍 ouvre une recherche (quelques lettres suffisent, accents ignorés) ; « ＋ Ajouter » reprend le texte tapé. Sous la liste, « ✎ Modifier l’élément choisi » corrige une structure, un professionnel ou une option de liste (le produit : administrateur seulement). Un nom de structure ou de professionnel corrigé est mis à jour dans les saisies déjà enregistrées. Dans Plus → Listes déroulantes, chaque option a aussi un bouton « Modifier » et une recherche.'],
@@ -2165,6 +2250,7 @@ async function guidePDF(root){toast('Préparation du PDF…');let J;try{J=await 
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('times','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text(P('Inzira Rx · Guide d’utilisation · page '+i+' / '+n),105,H-8,{align:'center'})}
  await saveFile('Guide utilisation Inzira Rx '+(DMC?'DMC ':'')+today()+'.pdf',doc.output('blob'),'Guide téléchargé')}
 const GUIDE_NEWS_EN=[
+ ['24/12/2026','<b>New dashboard on the home screen</b>: key figure cards (visits, presentations, orders, samples) with their target gauge, a ring chart of prescriber reactions, bars for the most presented products and a line of visits over 8 weeks or 8 months with the target line. Week / Month choice; tap a card, a ring segment, a bar or a point on the line to open its details. Everything updates with each entry.'],
  ['24/12/2026','<b>New name: Inzira Rx</b> – UNI PHARMA edition. “Inzira” means “the path” in Kirundi: the route medical representatives travel every day from one health facility to the next; “Rx” is the symbol of prescription and pharmacy. The name and its motto “Reliable medical field reporting” appear on the login screen, in the top bar and in More → About. Nothing changes in your data or your code.'],
  ['24/12/2026','<b>Subscription and online payment (prepared, not enabled)</b>: the platform can now manage a subscription payable online (mobile money, bank card, bank transfer, PayPal; prices in BIF, USD or EUR). The service remains disabled: nothing changes for users until the platform owner enables it. The administrator sees its status in More → Subscription.'],
  ['24/12/2026','<b>Search and edit in drop-down lists</b>: next to each list in a form, the 🔍 button opens a search (a few letters are enough, accents ignored); “＋ Add” reuses the typed text. Below the list, “✎ Edit the selected item” corrects a facility, a professional or a list option (products: administrator only). A corrected facility or professional name is updated in records already saved. In More → Drop-down lists, each option also has an “Edit” button and a search.'],
@@ -2556,6 +2642,36 @@ initSync();
 };
 </script>
 <style>
+.dash{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.dash .dh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dash .dh b{display:block;font-size:20px}.dash .dh small{color:var(--mut);font-size:13px}
+.dash .seg{display:flex;background:var(--s1);border-radius:999px;padding:3px;flex:none}
+.dash .seg button{border:0;border-radius:999px;min-height:36px;padding:0 13px;font:inherit;font-size:14px;font-weight:700;background:transparent;color:var(--ink);cursor:pointer}
+.dash .seg button.on{background:var(--pk);color:var(--on)}
+.dash .kg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dash .kc{text-align:left;border:0;border-radius:18px;background:var(--s1);color:var(--ink);padding:12px 12px 10px;display:flex;flex-direction:column;gap:4px;min-height:108px;font:inherit;cursor:pointer}
+.dash .kc:active,.dash .pb:active{transform:scale(.98)}
+.dash .kl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}.dash .kl i{width:9px;height:9px;border-radius:5px;flex:none}
+.dash .kv{font-size:30px;font-weight:700;line-height:1}.dash .kv small{font-size:15px;font-weight:400;color:var(--mut)}
+.dash .ks{font-size:12.5px;color:var(--mut)}
+.dash .kb{margin-top:auto;height:6px;border-radius:3px;background:var(--s2);overflow:hidden}.dash .kb i{display:block;height:100%;border-radius:3px}
+.dash .dc{background:var(--s1);border-radius:18px;padding:14px 16px}
+.dash .dt{display:flex;justify-content:space-between;align-items:center;gap:8px}.dash .dt b{font-size:17px}
+.dash .dt small{color:var(--mut);font-size:12.5px;display:flex;align-items:center;gap:6px}
+.dash .lk{border:0;background:transparent;color:var(--sky);font:inherit;font-size:14px;min-height:44px;padding:0 0 0 8px;cursor:pointer}
+.dash .dn{display:flex;align-items:center;gap:14px}.dash .dn svg{flex:none}.dash .dn svg circle[data-dseg]{cursor:pointer}
+.dash .lg{flex:1;min-width:0;display:flex;flex-direction:column}
+.dash .lg button{display:flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--ink);border-radius:8px;padding:0 6px;min-height:30px;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
+.dash .lg button.on{background:var(--s2)}.dash .lg i{flex:none;width:10px;height:10px;border-radius:5px}.dash .lg span{flex:1}
+.dash .pb{border:0;background:transparent;color:var(--ink);padding:4px 0;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:44px;font:inherit;width:100%;cursor:pointer}
+.dash .pb span:first-child{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.dash .bt{height:10px;border-radius:5px;background:var(--s2);overflow:hidden}.dash .bt i{display:block;height:100%;background:var(--sky);border-radius:5px}
+.dash .xl{display:grid;margin-top:2px}.dash .xl button{border:0;background:transparent;color:var(--mut);font:inherit;font-size:12px;font-weight:700;min-height:32px;padding:0;cursor:pointer}.dash .xl button.on{color:var(--ink)}
+.dash .ob{width:100%;margin-top:8px;border:1px solid var(--ln);background:transparent;color:var(--sky);border-radius:12px;min-height:44px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.dash .em{color:var(--mut);font-size:14px;padding:10px 0}
+.dsh .dr{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--s2);font-size:14.5px}.dsh .dr b{text-align:right}
+.dsh .dd{display:grid;gap:8px;align-items:end;height:110px;margin:6px 0 2px}.dsh .dd div{display:flex;flex-direction:column;align-items:center;gap:3px;justify-content:flex-end;height:100%}
+.dsh .dd span{width:100%;border-radius:7px 7px 3px 3px;background:#4FC3F7;min-height:3px}.dsh .dl{display:grid;gap:8px;text-align:center;font-size:12.5px;color:var(--mut)}
 #lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px calc(24px + var(--sb));text-align:center}
 #lock img{height:110px;width:auto;margin-bottom:12px}
 #lock .brand{margin:0 0 18px;line-height:1.25}#lock .brand b{display:block;font-size:24px;letter-spacing:.5px}#lock .brand small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
