@@ -62,14 +62,25 @@ function setCat(c){try{if(c!==CAT&&localStorage.getItem((c==='dmc'?'unipharmadmc
 function catOK(c){try{return !!localStorage.getItem((c==='dmc'?'unipharmadmc_':'unipharma_')+'akey')}catch(e){return false}}
 if(DMC){var R0=document.documentElement.style;[['--bg','#0a2a52'],['--s1','#123766'],['--s2','#1b4579'],['--ln','#3a69a3'],['--mut','#b9cde6'],['--sky','#8ec5ff'],['--pk','#3d9be9'],['--on','#06203f'],['--ok','#7dd3a0']].forEach(function(x){R0.setProperty(x[0],x[1])});document.documentElement.classList.add('dmc');var tm=document.querySelector('meta[name=theme-color]');if(tm)tm.content='#0a2a52';document.title='Inzira Rx – édition UNI PHARMA DMC'}
 var BGS=[['auto','Couleur du portefeuille','Portfolio colour',null],
- ['vert','Vert forêt','Forest green',['#054a22','#0a5a2c','#106a36','#2e8549','#c4dfb3','#043b1b']],
- ['bleu','Bleu nuit','Midnight blue',['#0a2a52','#123766','#1b4579','#3a69a3','#b9cde6','#082447']],
- ['ardoise','Gris ardoise','Slate grey',['#1f2933','#2b3742','#36444f','#52626e','#c9d3db','#151d24']],
- ['bordeaux','Bordeaux','Burgundy',['#4a1028','#5c1834','#6e2241','#8f3a5c','#e6c3d1','#360a1c']],
- ['violet','Violet profond','Deep purple',['#2a1850','#35215f','#412b70','#5d4691','#d2c6ec','#1d103a']],
- ['noir','Noir (économise la batterie)','Black (saves battery)',['#000000','#121212','#1e1e1e','#333333','#bdbdbd','#000000']]];
+ ['vert', 'Vert forêt', 'Forest green', ['#0e3e22', '#13502c', '#176236', '#2d8652', '#cbe6d7', '#0a2c18']],
+ ['emeraude', 'Émeraude', 'Emerald', ['#0f3d2f', '#144f3d', '#18614b', '#2f856b', '#cbe6de', '#0b2b21']],
+ ['sarcelle', 'Sarcelle', 'Teal', ['#0f3c3c', '#134d4d', '#185f5f', '#2e8282', '#cbe6e6', '#0b2a2a']],
+ ['petrole', 'Bleu pétrole', 'Petrol blue', ['#113845', '#16495a', '#1c5a6e', '#357e97', '#cbdfe6', '#0c2831']],
+ ['ocean', 'Bleu océan', 'Ocean blue', ['#102d46', '#153a5b', '#1a4870', '#336999', '#cbdae6', '#0c2032']],
+ ['nuit', 'Bleu nuit', 'Midnight blue', ['#102446', '#152f5b', '#1a3970', '#335999', '#cbd5e6', '#0c1a32']],
+ ['indigo', 'Indigo', 'Indigo', ['#161741', '#1c1e54', '#222567', '#3d408f', '#cbcce6', '#0f102e']],
+ ['violet', 'Violet profond', 'Deep purple', ['#261641', '#311c54', '#3c2267', '#5b3d8f', '#d5cbe6', '#1b0f2e']],
+ ['prune', 'Prune', 'Plum', ['#38183f', '#491f51', '#5a2664', '#7e418b', '#e2cbe6', '#28112c']],
+ ['framboise', 'Framboise', 'Raspberry', ['#43142b', '#571938', '#6b1f45', '#933966', '#e6cbd9', '#2f0e1f']],
+ ['bordeaux', 'Bordeaux', 'Burgundy', ['#461021', '#5b152a', '#701a34', '#993352', '#e6cbd3', '#320c17']],
+ ['brique', 'Brique', 'Brick', ['#431a14', '#572119', '#6b291f', '#934539', '#e6cfcb', '#2f120e']],
+ ['cacao', 'Cacao', 'Cocoa', ['#3f2818', '#51341f', '#644026', '#8b6041', '#e6d7cb', '#2c1c11']],
+ ['olive', 'Olive', 'Olive', ['#343a16', '#434b1c', '#525c23', '#74803c', '#e2e6cb', '#25290f']],
+ ['ardoise', 'Gris ardoise', 'Slate grey', ['#242b33', '#2e3842', '#384551', '#576675', '#d2d9e0', '#191f24']],
+ ['graphite', 'Graphite', 'Graphite', ['#2b2b2b', '#383838', '#454545', '#666666', '#d9d9d9', '#1f1f1f']],
+ ['noir', 'Noir (économise la batterie)', 'Black (saves battery)', ['#000000', '#121212', '#1e1e1e', '#333333', '#bdbdbd', '#000000']]];
 function bgKey(){return (DMC?'unipharmadmc_':'unipharma_')+'bg'}
-function bgGet(){try{return localStorage.getItem(bgKey())||'auto'}catch(e){return 'auto'}}
+function bgGet(){try{var v=localStorage.getItem(bgKey())||'auto';return v==='bleu'?'nuit':v}catch(e){return 'auto'}}
 function bgApply(id){var R=document.documentElement.style,b=null;for(var i=0;i<BGS.length;i++)if(BGS[i][0]===id)b=BGS[i][3];
  var base=DMC?['#0a2a52','#123766','#1b4579','#3a69a3','#b9cde6']:['#054a22','#0a5a2c','#106a36','#2e8549','#c4dfb3'],v=b||base;
  ['--bg','--s1','--s2','--ln','--mut'].forEach(function(k,j){R.setProperty(k,v[j])});if(b)R.setProperty('--nav',b[5]);else R.removeProperty('--nav');var tm=document.querySelector('meta[name=theme-color]');if(tm)tm.content=v[0]}
@@ -475,11 +486,18 @@ function compute(type,k){
  return o;
 }
 
-function bgCard(){const en=LANG==='en',cur=bgGet();
- return `<div class="sec">${en?'Appearance':'Apparence'}</div><div class="card" data-notr><b style="display:block;font-size:16px">${en?'Background colour':'Couleur du fond'}</b><p class="note" style="margin:2px 0 10px">${en?'Applies to this phone only. Text and buttons stay easy to read.':'S’applique à ce téléphone uniquement. Les textes et les boutons restent bien lisibles.'}</p><div class="bgs" role="group" aria-label="${en?'Background colour':'Couleur du fond'}">${BGS.map(b=>{const c=b[3]||(DMC?['#0a2a52','#123766']:['#054a22','#0a5a2c']);return `<button type="button" data-bg="${b[0]}" class="${cur===b[0]?'on':''}" aria-pressed="${cur===b[0]}"><i style="background:linear-gradient(135deg,${c[0]} 50%,${c[1]} 50%)"></i><span>${esc(en?b[2]:b[1])}</span>${cur===b[0]?'<b aria-hidden="true">✓</b>':''}</button>`}).join('')}</div></div>`}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bg]');if(!b)return;const id=b.dataset.bg;try{localStorage.setItem(bgKey(),id)}catch(x){}bgApply(id);
- b.closest('.bgs').querySelectorAll('[data-bg]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);const k=x.querySelector('b');if(on&&!k)x.insertAdjacentHTML('beforeend','<b aria-hidden="true">✓</b>');if(!on&&k)k.remove()});
- toast(LANG==='en'?'Background colour changed':'Couleur du fond modifiée')});
+function bgName(id){const b=BGS.find(x=>x[0]===id)||BGS[0];return LANG==='en'?b[2]:b[1]}
+function bgSw(id){const b=BGS.find(x=>x[0]===id)||BGS[0],c=b[3]||(DMC?['#0a2a52','#123766']:['#054a22','#0a5a2c']);return c}
+function bgCard(){const en=LANG==='en',cur=bgGet(),c=bgSw(cur);
+ return `<button type="button" class="bgrow" data-bgopen data-notr aria-haspopup="dialog"><i style="background:linear-gradient(135deg,${c[0]} 50%,${c[1]} 50%)"></i><span><b>${en?'Background colour':'Couleur du fond'}</b><small id="bgcur">${esc(bgName(cur))}</small></span><em aria-hidden="true">›</em></button>`}
+function bgSheet(){const en=LANG==='en';const wrap=document.createElement('div');wrap.className='sheet';$('#sheets').appendChild(wrap);stack.push(wrap);
+ const tiles=()=>BGS.map(b=>{const c=b[3]||(DMC?['#0a2a52','#123766','#1b4579','#3a69a3','#b9cde6']:['#054a22','#0a5a2c','#106a36','#2e8549','#c4dfb3']),on=bgGet()===b[0];
+  return `<button type="button" data-bg="${b[0]}" class="${on?'on':''}" aria-pressed="${on}" aria-label="${esc(en?b[2]:b[1])}"><span class="bgpv" style="background:${c[0]}"><span style="background:${c[1]}"><b>Aa</b><small style="color:${c[4]}">Aa</small></span></span><span class="nm">${esc(en?b[2]:b[1])}</span>${on?'<b class="ck" aria-hidden="true">✓</b>':''}</button>`}).join('');
+ wrap.innerHTML=`<div class="pn" role="dialog" aria-modal="true" data-notr><div class="hd"><h3>${en?'Background colour':'Couleur du fond'}</h3><button type="button" data-x aria-label="${en?'Close':'Fermer'}">✕</button></div><div class="bd"><p class="note" style="margin-top:0">${en?'Tap a colour to try it. Every option keeps text and buttons easy to read. Applies to this phone only.':'Touchez une couleur pour l’essayer. Toutes gardent les textes et les boutons bien lisibles. S’applique à ce téléphone uniquement.'}</p><div class="bgg" role="group">${tiles()}</div><button type="button" class="btn p w" data-x2 style="margin-top:14px">${en?'Done':'Terminé'}</button></div></div>`;
+ const done=()=>closeTop();wrap.querySelector('[data-x]').onclick=done;wrap.querySelector('[data-x2]').onclick=done;
+ wrap.addEventListener('click',e=>{if(e.target===wrap){done();return}const t=e.target.closest('[data-bg]');if(!t)return;const id=t.dataset.bg;try{localStorage.setItem(bgKey(),id)}catch(x){}bgApply(id);
+  wrap.querySelector('.bgg').innerHTML=tiles();const r=document.querySelector('.bgrow');if(r)r.outerHTML=bgCard()})}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-bgopen]'))bgSheet()});
 /* ============ Tableau de bord de l'accueil ============ */
 let DASHP=(()=>{try{return localStorage.getItem(PFX+'dashp')||'sem'}catch(e){return 'sem'}})(),DSEL=-1,DWK=null;
 const DCOL={vis:'#4FC3F7',cde:'#FFB74D',ech:'#CE93D8'},RCOL=['#b5e26a','#7bb318','#e0e0e0','#FFB74D','#ff7a6b'];
@@ -2209,7 +2227,7 @@ function formGuide(t,d){const L0=[],td=today(),sk=(tb,p)=>all(tb).filter(x=>x.pr
  return `<details class="vguide"${td2?' open':''}><summary>Prérequis et points à vérifier <small>${td2?td2+' à traiter':'tout est prêt'}</small></summary><ul>${L0.join('')}</ul></details>`}
 /* À tenir à jour à chaque évolution de l'application (le plus récent en premier) */
 const GUIDE_NEWS=[
- ['26/12/2026','<b>Couleur du fond au choix</b> : Plus → Apparence → Couleur du fond. Sept choix (couleur du portefeuille, vert forêt, bleu nuit, gris ardoise, bordeaux, violet profond, noir qui économise la batterie). Le changement est immédiat et ne concerne que votre téléphone ; les textes et les boutons restent bien lisibles.'],
+ ['26/12/2026','<b>Couleur du fond au choix</b> : dans Plus, touchez la ligne « Couleur du fond » pour ouvrir la palette. Dix-huit choix (couleur du portefeuille, verts, bleus, violets, rouges, bruns, gris et noir qui économise la batterie), tous vérifiés pour garder les textes bien lisibles. Le changement est immédiat et ne concerne que votre téléphone.'],
  ['24/12/2026','<b>Nouveau tableau de bord sur l’accueil</b> : cartes de chiffres clés (visites, présentations, commandes, échantillons) avec leur jauge d’objectif, anneau des réactions des prescripteurs, barres des produits les plus présentés et courbe des visites sur 8 semaines ou 8 mois avec la ligne d’objectif. Choix Semaine / Mois ; touchez une carte, une part de l’anneau, une barre ou un point de la courbe pour ouvrir son détail. Tout se met à jour à chaque saisie.'],
  ['24/12/2026','<b>Nouveau nom : Inzira Rx</b> – édition UNI PHARMA. « Inzira » signifie « le chemin » en kirundi : celui que le délégué parcourt chaque jour d’une structure de santé à l’autre ; « Rx » est le symbole de la prescription et de la pharmacie. Le nom et sa devise « Le reporting médical fiable » apparaissent sur l’écran de connexion, dans le bandeau du haut et dans Plus → À propos. Rien ne change dans vos données ni dans votre code.'],
  ['24/12/2026','<b>Abonnement et paiement en ligne (préparés, non activés)</b> : la plateforme peut désormais gérer un abonnement payable en ligne (mobile money, carte bancaire, virement, PayPal ; prix en BIF, USD ou EUR). Le service reste désactivé : rien ne change pour les utilisateurs tant que le propriétaire de la plateforme ne l’active pas. L’administrateur voit l’état dans Plus → Abonnement.'],
@@ -2270,7 +2288,7 @@ async function guidePDF(root){toast('Préparation du PDF…');let J;try{J=await 
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('times','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text(P('Inzira Rx · Guide d’utilisation · page '+i+' / '+n),105,H-8,{align:'center'})}
  await saveFile('Guide utilisation Inzira Rx '+(DMC?'DMC ':'')+today()+'.pdf',doc.output('blob'),'Guide téléchargé')}
 const GUIDE_NEWS_EN=[
- ['26/12/2026','<b>Choice of background colour</b>: More → Appearance → Background colour. Seven options (portfolio colour, forest green, midnight blue, slate grey, burgundy, deep purple, black that saves battery). The change is immediate and applies to your phone only; text and buttons stay easy to read.'],
+ ['26/12/2026','<b>Choice of background colour</b>: in More, tap the “Background colour” row to open the palette. Eighteen options (portfolio colour, greens, blues, purples, reds, browns, greys and black that saves battery), all checked to keep text easy to read. The change is immediate and applies to your phone only.'],
  ['24/12/2026','<b>New dashboard on the home screen</b>: key figure cards (visits, presentations, orders, samples) with their target gauge, a ring chart of prescriber reactions, bars for the most presented products and a line of visits over 8 weeks or 8 months with the target line. Week / Month choice; tap a card, a ring segment, a bar or a point on the line to open its details. Everything updates with each entry.'],
  ['24/12/2026','<b>New name: Inzira Rx</b> – UNI PHARMA edition. “Inzira” means “the path” in Kirundi: the route medical representatives travel every day from one health facility to the next; “Rx” is the symbol of prescription and pharmacy. The name and its motto “Reliable medical field reporting” appear on the login screen, in the top bar and in More → About. Nothing changes in your data or your code.'],
  ['24/12/2026','<b>Subscription and online payment (prepared, not enabled)</b>: the platform can now manage a subscription payable online (mobile money, bank card, bank transfer, PayPal; prices in BIF, USD or EUR). The service remains disabled: nothing changes for users until the platform owner enables it. The administrator sees its status in More → Subscription.'],
@@ -2693,7 +2711,10 @@ initSync();
 .dsh .dr{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--s2);font-size:14.5px}.dsh .dr b{text-align:right}
 .dsh .dd{display:grid;gap:8px;align-items:end;height:110px;margin:6px 0 2px}.dsh .dd div{display:flex;flex-direction:column;align-items:center;gap:3px;justify-content:flex-end;height:100%}
 .dsh .dd span{width:100%;border-radius:7px 7px 3px 3px;background:#4FC3F7;min-height:3px}.dsh .dl{display:grid;gap:8px;text-align:center;font-size:12.5px;color:var(--mut)}
-.bgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bgs button{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px;border-radius:14px;border:2px solid var(--s2);background:var(--s2);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}.bgs button.on{border-color:var(--pk)}.bgs button i{flex:none;width:26px;height:26px;border-radius:13px;border:1px solid rgba(255,255,255,.5)}.bgs button span{flex:1;line-height:1.2}.bgs button b{color:var(--sky)}
+.bgrow{display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 4px;min-height:56px;padding:8px 14px;border:0;border-radius:16px;background:var(--s1);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.bgrow i{flex:none;width:30px;height:30px;border-radius:15px;border:1px solid rgba(255,255,255,.55)}.bgrow span{flex:1;min-width:0}.bgrow b{display:block;font-size:16px}.bgrow small{display:block;color:var(--mut);font-size:13px}.bgrow em{font-style:normal;font-size:22px;color:var(--mut)}
+.bgg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.bgg button{position:relative;display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:14px;border:2px solid transparent;background:var(--s2);color:var(--ink);font:inherit;cursor:pointer;min-height:44px}.bgg button.on{border-color:var(--pk)}
+.bgg .bgpv{display:block;height:54px;border-radius:9px;padding:9px 7px 0;box-sizing:border-box;border:1px solid rgba(255,255,255,.25)}.bgg .bgpv span{display:flex;align-items:baseline;gap:6px;height:100%;border-radius:7px 7px 0 0;padding:5px 7px;box-sizing:border-box}.bgg .bgpv b{color:#fff;font-size:16px}.bgg .bgpv small{font-size:13px}
+.bgg .nm{font-size:12.5px;line-height:1.2;text-align:center;min-height:30px;display:flex;align-items:center;justify-content:center}.bgg .ck{position:absolute;top:2px;right:6px;color:var(--sky);font-size:15px}
 #lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px calc(24px + var(--sb));text-align:center}
 #lock img{height:110px;width:auto;margin-bottom:12px}
 #lock .brand{margin:0 0 18px;line-height:1.25}#lock .brand b{display:block;font-size:24px;letter-spacing:.5px}#lock .brand small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
