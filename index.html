@@ -60,7 +60,20 @@ addEventListener('beforeinstallprompt',function(e){e.preventDefault();INST.e=e;I
 function codeVars(v){v=String(v||'').trim();var n=v.toUpperCase().replace(/\s+/g,'').replace(/[\u2010-\u2015_]/g,'-');var m=n.match(/^DM-?([A-Z0-9]{6})$/);if(m)n='DM-'+m[1];var o=[v];if(n&&n!==v)o.push(n);return o}
 function setCat(c){try{if(c!==CAT&&localStorage.getItem((c==='dmc'?'unipharmadmc_':'unipharma_')+'akey'))localStorage.setItem('unipharma_catpend',c);localStorage.setItem('unipharma'+'_cat',c)}catch(e){}location.reload()}
 function catOK(c){try{return !!localStorage.getItem((c==='dmc'?'unipharmadmc_':'unipharma_')+'akey')}catch(e){return false}}
-if(DMC){var R0=document.documentElement.style;[['--bg','#0a2a52'],['--s1','#123766'],['--s2','#1b4579'],['--ln','#3a69a3'],['--mut','#b9cde6'],['--sky','#8ec5ff'],['--pk','#3d9be9'],['--on','#06203f'],['--ok','#7dd3a0']].forEach(function(x){R0.setProperty(x[0],x[1])});document.documentElement.classList.add('dmc');var tm=document.querySelector('meta[name=theme-color]');if(tm)tm.content='#0a2a52';document.title='UNI PHARMA DMC – Dispositifs et consommables médicaux'}
+if(DMC){var R0=document.documentElement.style;[['--bg','#0a2a52'],['--s1','#123766'],['--s2','#1b4579'],['--ln','#3a69a3'],['--mut','#b9cde6'],['--sky','#8ec5ff'],['--pk','#3d9be9'],['--on','#06203f'],['--ok','#7dd3a0']].forEach(function(x){R0.setProperty(x[0],x[1])});document.documentElement.classList.add('dmc');var tm=document.querySelector('meta[name=theme-color]');if(tm)tm.content='#0a2a52';document.title='Inzira Rx – édition UNI PHARMA DMC'}
+var BGS=[['auto','Couleur du portefeuille','Portfolio colour',null],
+ ['vert','Vert forêt','Forest green',['#054a22','#0a5a2c','#106a36','#2e8549','#c4dfb3','#043b1b']],
+ ['bleu','Bleu nuit','Midnight blue',['#0a2a52','#123766','#1b4579','#3a69a3','#b9cde6','#082447']],
+ ['ardoise','Gris ardoise','Slate grey',['#1f2933','#2b3742','#36444f','#52626e','#c9d3db','#151d24']],
+ ['bordeaux','Bordeaux','Burgundy',['#4a1028','#5c1834','#6e2241','#8f3a5c','#e6c3d1','#360a1c']],
+ ['violet','Violet profond','Deep purple',['#2a1850','#35215f','#412b70','#5d4691','#d2c6ec','#1d103a']],
+ ['noir','Noir (économise la batterie)','Black (saves battery)',['#000000','#121212','#1e1e1e','#333333','#bdbdbd','#000000']]];
+function bgKey(){return (DMC?'unipharmadmc_':'unipharma_')+'bg'}
+function bgGet(){try{return localStorage.getItem(bgKey())||'auto'}catch(e){return 'auto'}}
+function bgApply(id){var R=document.documentElement.style,b=null;for(var i=0;i<BGS.length;i++)if(BGS[i][0]===id)b=BGS[i][3];
+ var base=DMC?['#0a2a52','#123766','#1b4579','#3a69a3','#b9cde6']:['#054a22','#0a5a2c','#106a36','#2e8549','#c4dfb3'],v=b||base;
+ ['--bg','--s1','--s2','--ln','--mut'].forEach(function(k,j){R.setProperty(k,v[j])});if(b)R.setProperty('--nav',b[5]);else R.removeProperty('--nav');var tm=document.querySelector('meta[name=theme-color]');if(tm)tm.content=v[0]}
+try{if(bgGet()!=='auto')bgApply(bgGet())}catch(e){}
 </script>
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192-v2.png">
@@ -90,7 +103,7 @@ header .t{flex:1;min-width:0}header .t b,header .t span{display:block;overflow:h
 #sync{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px;background:var(--s1);padding:6px 10px;border-radius:99px;border:0}
 #sync i{width:8px;height:8px;border-radius:50%;background:var(--wa)}#sync.on i{background:var(--ok)}#sync.err i{background:var(--bad)}
 main{max-width:760px;margin:0 auto;padding:16px 16px calc(96px + var(--sb))}
-nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;background:#043b1b;border-top:1px solid var(--s2);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + var(--sb))}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--nav,#043b1b);border-top:1px solid var(--s2);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + var(--sb))}
 nav.tabs button{background:none;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;padding:6px 0;min-height:52px}
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button.on{color:var(--sky)}
@@ -224,7 +237,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .pvt button,.pvb button{background:#ffffff22;border:0;color:#fff;border-radius:99px;min-width:44px;height:44px;font-size:22px}.pvi{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;touch-action:pinch-zoom}.pvi img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}
 .pvb{display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 14px calc(14px + var(--sb));color:#fff}.pvb .pve{font-size:15px;padding:0 16px}
 .toast.e{background:var(--bad);color:#2a0805}
-html.dmc nav.tabs{background:#082447}html.dmc .toast{color:#072040}html.dmc .track{background:#06203f40}html.dmc .minis div{background:#06203f2a}
+html.dmc nav.tabs{background:var(--nav,#082447)}html.dmc .toast{color:#072040}html.dmc .track{background:#06203f40}html.dmc .minis div{background:#06203f2a}
 .qrc{text-align:center}.qrlk{font-size:34px;margin-bottom:4px}.qrw{display:inline-block;background:#fff;padding:8px;border-radius:14px;line-height:0}.qru{display:block;color:var(--mut);margin-top:6px;word-break:break-all}.qrc .row{justify-content:center}
 .gd .sec small{font-weight:400;color:var(--mut);margin-left:6px}.gst{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--s2)}.gst:last-child{border-bottom:0}.gst>i{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;background:#8fd3ff;color:#06263d}.gst.ok>i{background:var(--pk);color:var(--on)}.gst.opt>i,.gst.in>i{background:var(--s2);color:var(--sky)}.gst>div{flex:1;min-width:0}.gst b{display:block}.gst small{display:block;color:var(--mut);margin-top:2px;line-height:1.4}.gst .go,.gprep .go{background:var(--pk);color:var(--on);border:0;border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;font-weight:700;flex:none;max-width:40%}.grl{margin:0;padding-left:18px;line-height:1.5}.grl li{margin:6px 0}.glink{display:block;width:100%;margin-top:12px;background:var(--s1);border:1px dashed var(--ln);color:var(--sky);border-radius:12px;padding:12px;font:inherit;font-weight:700}.gprep{display:flex;flex-direction:column;gap:4px;border:1px solid #8fd3ff;cursor:pointer}.gprep small{color:var(--mut)}.gprep .go{align-self:flex-start;margin-top:6px}
 .dgb{border:1px solid var(--sky)}.dgb small{display:block;color:var(--mut);margin-top:4px}
@@ -462,6 +475,11 @@ function compute(type,k){
  return o;
 }
 
+function bgCard(){const en=LANG==='en',cur=bgGet();
+ return `<div class="sec">${en?'Appearance':'Apparence'}</div><div class="card" data-notr><b style="display:block;font-size:16px">${en?'Background colour':'Couleur du fond'}</b><p class="note" style="margin:2px 0 10px">${en?'Applies to this phone only. Text and buttons stay easy to read.':'S’applique à ce téléphone uniquement. Les textes et les boutons restent bien lisibles.'}</p><div class="bgs" role="group" aria-label="${en?'Background colour':'Couleur du fond'}">${BGS.map(b=>{const c=b[3]||(DMC?['#0a2a52','#123766']:['#054a22','#0a5a2c']);return `<button type="button" data-bg="${b[0]}" class="${cur===b[0]?'on':''}" aria-pressed="${cur===b[0]}"><i style="background:linear-gradient(135deg,${c[0]} 50%,${c[1]} 50%)"></i><span>${esc(en?b[2]:b[1])}</span>${cur===b[0]?'<b aria-hidden="true">✓</b>':''}</button>`}).join('')}</div></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bg]');if(!b)return;const id=b.dataset.bg;try{localStorage.setItem(bgKey(),id)}catch(x){}bgApply(id);
+ b.closest('.bgs').querySelectorAll('[data-bg]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);const k=x.querySelector('b');if(on&&!k)x.insertAdjacentHTML('beforeend','<b aria-hidden="true">✓</b>');if(!on&&k)k.remove()});
+ toast(LANG==='en'?'Background colour changed':'Couleur du fond modifiée')});
 /* ============ Tableau de bord de l'accueil ============ */
 let DASHP=(()=>{try{return localStorage.getItem(PFX+'dashp')||'sem'}catch(e){return 'sem'}})(),DSEL=-1,DWK=null;
 const DCOL={vis:'#4FC3F7',cde:'#FFB74D',ech:'#CE93D8'},RCOL=['#b5e26a','#7bb318','#e0e0e0','#FFB74D','#ff7a6b'];
@@ -1454,6 +1472,7 @@ function vSet(){
  <div class="row"><button class="btn" id="refx">Exporter le référentiel (JSON)</button><button class="btn" id="refxx">Exporter le référentiel (Excel)</button>${SUBOK()?'<button class="btn g" id="bkon">Restaurer une sauvegarde en ligne</button>':''}<button class="btn g" id="admoff">Quitter le mode administrateur</button></div>`:`<p class="note" style="margin-top:0">Les paramètres, objectifs, validations de remboursement, suppressions, restaurations, imports et effacements sont réservés à l’administrateur.</p><button class="btn g" id="admon">Mode administrateur</button>`}</div>`:''}
  ${A&&STANDALONE?licCard():''}
  ${brandCard()}
+ ${bgCard()}
  <div class="sec">Profil et paramètres</div><div class="card" id="params">
  <div class="f"><label>Nom du délégué médical</label><input id="s_del" value="${esc(/à renseigner/.test(c.delegue)?'':c.delegue)}" placeholder="Prénom NOM"${confGet().dl?' readonly style="opacity:.75"':''}>${confGet().dl?'<p class="note">Nom et zone liés à votre code personnel : seul l’administrateur peut les modifier.</p>':STANDALONE?'<button class="btn w" id="mycode" type="button" style="margin-top:6px">J’ai reçu un code personnel</button>':''}</div>
  <div class="f"><label>Mon adresse e-mail</label><input id="s_me" type="email" inputmode="email" autocomplete="email" value="${esc((st.recs.cfg||{}).myEmail||'')}" placeholder="prenom.nom@exemple.com"></div>
@@ -2190,6 +2209,7 @@ function formGuide(t,d){const L0=[],td=today(),sk=(tb,p)=>all(tb).filter(x=>x.pr
  return `<details class="vguide"${td2?' open':''}><summary>Prérequis et points à vérifier <small>${td2?td2+' à traiter':'tout est prêt'}</small></summary><ul>${L0.join('')}</ul></details>`}
 /* À tenir à jour à chaque évolution de l'application (le plus récent en premier) */
 const GUIDE_NEWS=[
+ ['26/12/2026','<b>Couleur du fond au choix</b> : Plus → Apparence → Couleur du fond. Sept choix (couleur du portefeuille, vert forêt, bleu nuit, gris ardoise, bordeaux, violet profond, noir qui économise la batterie). Le changement est immédiat et ne concerne que votre téléphone ; les textes et les boutons restent bien lisibles.'],
  ['24/12/2026','<b>Nouveau tableau de bord sur l’accueil</b> : cartes de chiffres clés (visites, présentations, commandes, échantillons) avec leur jauge d’objectif, anneau des réactions des prescripteurs, barres des produits les plus présentés et courbe des visites sur 8 semaines ou 8 mois avec la ligne d’objectif. Choix Semaine / Mois ; touchez une carte, une part de l’anneau, une barre ou un point de la courbe pour ouvrir son détail. Tout se met à jour à chaque saisie.'],
  ['24/12/2026','<b>Nouveau nom : Inzira Rx</b> – édition UNI PHARMA. « Inzira » signifie « le chemin » en kirundi : celui que le délégué parcourt chaque jour d’une structure de santé à l’autre ; « Rx » est le symbole de la prescription et de la pharmacie. Le nom et sa devise « Le reporting médical fiable » apparaissent sur l’écran de connexion, dans le bandeau du haut et dans Plus → À propos. Rien ne change dans vos données ni dans votre code.'],
  ['24/12/2026','<b>Abonnement et paiement en ligne (préparés, non activés)</b> : la plateforme peut désormais gérer un abonnement payable en ligne (mobile money, carte bancaire, virement, PayPal ; prix en BIF, USD ou EUR). Le service reste désactivé : rien ne change pour les utilisateurs tant que le propriétaire de la plateforme ne l’active pas. L’administrateur voit l’état dans Plus → Abonnement.'],
@@ -2250,6 +2270,7 @@ async function guidePDF(root){toast('Préparation du PDF…');let J;try{J=await 
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('times','normal');doc.setFontSize(8);doc.setTextColor(130);doc.text(P('Inzira Rx · Guide d’utilisation · page '+i+' / '+n),105,H-8,{align:'center'})}
  await saveFile('Guide utilisation Inzira Rx '+(DMC?'DMC ':'')+today()+'.pdf',doc.output('blob'),'Guide téléchargé')}
 const GUIDE_NEWS_EN=[
+ ['26/12/2026','<b>Choice of background colour</b>: More → Appearance → Background colour. Seven options (portfolio colour, forest green, midnight blue, slate grey, burgundy, deep purple, black that saves battery). The change is immediate and applies to your phone only; text and buttons stay easy to read.'],
  ['24/12/2026','<b>New dashboard on the home screen</b>: key figure cards (visits, presentations, orders, samples) with their target gauge, a ring chart of prescriber reactions, bars for the most presented products and a line of visits over 8 weeks or 8 months with the target line. Week / Month choice; tap a card, a ring segment, a bar or a point on the line to open its details. Everything updates with each entry.'],
  ['24/12/2026','<b>New name: Inzira Rx</b> – UNI PHARMA edition. “Inzira” means “the path” in Kirundi: the route medical representatives travel every day from one health facility to the next; “Rx” is the symbol of prescription and pharmacy. The name and its motto “Reliable medical field reporting” appear on the login screen, in the top bar and in More → About. Nothing changes in your data or your code.'],
  ['24/12/2026','<b>Subscription and online payment (prepared, not enabled)</b>: the platform can now manage a subscription payable online (mobile money, bank card, bank transfer, PayPal; prices in BIF, USD or EUR). The service remains disabled: nothing changes for users until the platform owner enables it. The administrator sees its status in More → Subscription.'],
@@ -2672,6 +2693,7 @@ initSync();
 .dsh .dr{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--s2);font-size:14.5px}.dsh .dr b{text-align:right}
 .dsh .dd{display:grid;gap:8px;align-items:end;height:110px;margin:6px 0 2px}.dsh .dd div{display:flex;flex-direction:column;align-items:center;gap:3px;justify-content:flex-end;height:100%}
 .dsh .dd span{width:100%;border-radius:7px 7px 3px 3px;background:#4FC3F7;min-height:3px}.dsh .dl{display:grid;gap:8px;text-align:center;font-size:12.5px;color:var(--mut)}
+.bgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bgs button{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px;border-radius:14px;border:2px solid var(--s2);background:var(--s2);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}.bgs button.on{border-color:var(--pk)}.bgs button i{flex:none;width:26px;height:26px;border-radius:13px;border:1px solid rgba(255,255,255,.5)}.bgs button span{flex:1;line-height:1.2}.bgs button b{color:var(--sky)}
 #lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px calc(24px + var(--sb));text-align:center}
 #lock img{height:110px;width:auto;margin-bottom:12px}
 #lock .brand{margin:0 0 18px;line-height:1.25}#lock .brand b{display:block;font-size:24px;letter-spacing:.5px}#lock .brand small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
